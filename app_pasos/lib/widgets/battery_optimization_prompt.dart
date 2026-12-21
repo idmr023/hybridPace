@@ -35,7 +35,8 @@ Future<void> ensureBatteryOptimizationExemption(BuildContext context) async {
           'Con el celular desconectado del cargador, el ahorro de batería de '
           'Android puede pausar el GPS o los datos de HybridPace y tus '
           'espectadores dejarían de verte.\n\n'
-          'Pulsa "Permitir" y acepta en el aviso del sistema.\n\n'
+          'Pulsa "Abrir ajustes", busca HybridPace en la lista (elige '
+          '"Todas las apps" si no aparece) y márcala como "Sin optimizar".\n\n'
           'En Xiaomi, Redmi o POCO activa además "Inicio automático" y en '
           'Ahorro de batería elige "Sin restricciones". En Samsung, ve a '
           'Batería y quita HybridPace de las apps en suspensión. En Huawei, '
@@ -54,7 +55,7 @@ Future<void> ensureBatteryOptimizationExemption(BuildContext context) async {
         ),
         ElevatedButton(
           onPressed: () => Navigator.pop(ctx, 'allow'),
-          child: const Text('Permitir'),
+          child: const Text('Abrir ajustes'),
         ),
       ],
     ),

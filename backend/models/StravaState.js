@@ -16,6 +16,11 @@ const stravaStateSchema = new mongoose.Schema({
     type: Boolean,
     default: false
   },
+  // 'capacity' = Strava rechazó por cupo de atletas lleno (la app lo avisa).
+  error: {
+    type: String,
+    default: null
+  },
   expiresAt: {
     type: Date,
     default: () => new Date(Date.now() + 10 * 60 * 1000) // 10 minutes

@@ -99,14 +99,18 @@ class RouteProvider with ChangeNotifier {
     }
   }
 
-  Future<bool> checkStravaStatus(String state) async {
-    if (_token == null) return false;
+  /// 'connected', 'capacity' (Strava rechazó: cupo de atletas lleno) o
+  /// 'pending' (aún sin autorizar, o error al consultar).
+  Future<String> checkStravaStatus(String state) async {
+    if (_token == null) return 'pending';
     try {
       final service = RouteService(_token!);
       final result = await service.checkStravaStatus(state);
-      return result['connected'] == true;
+      if (result['connected'] == true) return 'connected';
+      if (result['error'] == 'capacity') return 'capacity';
+      return 'pending';
     } catch (e) {
-      return false;
+      return 'pending';
     }
   }
 

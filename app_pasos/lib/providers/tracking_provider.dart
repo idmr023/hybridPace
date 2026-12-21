@@ -220,6 +220,10 @@ class TrackingProvider extends ChangeNotifier with WidgetsBindingObserver {
   /// La carrera actual usa un recorrido simulado (modo de prueba).
   bool get isSimulated => _simulator != null;
 
+  /// App visible. Con la app en segundo plano el GPS no se reinicia entero
+  /// (ver el watchdog en [_startGpsWatchdog]).
+  bool _inForeground = true;
+
   Stream<Position> _openGpsStream() =>
       _simulator?.stream() ?? _locationService.startTracking();
 
@@ -365,8 +369,16 @@ class TrackingProvider extends ChangeNotifier with WidgetsBindingObserver {
       }
       // Si el stream de GPS murió (servicio de ubicación apagado y vuelto a
       // encender, el SO lo cortó…), se reinicia sin perder la distancia.
+      // En segundo plano solo se reinicia el GPS crudo: apagar el servicio en
+      // primer plano ahí lo mataría (Android no deja volver a arrancarlo sin
+      // "Permitir todo el tiempo"). Al volver a la app, si sigue sin fixes,
+      // el siguiente tick hace el reinicio completo.
       if (stale && last != null && DateTime.now().difference(last) > const Duration(seconds: 90)) {
-        _restartGpsStream();
+        if (_inForeground || _simulator != null) {
+          _restartGpsStream();
+        } else {
+          _locationService.restartRawGps();
+        }
         _lastFixAt = DateTime.now(); // espera otros 90 s antes de reintentar
       }
     });
@@ -488,6 +500,7 @@ class TrackingProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    _inForeground = state == AppLifecycleState.resumed;
     if (state == AppLifecycleState.resumed &&
         _roomCode != null &&
         !_trackingStopped) {

@@ -12,8 +12,8 @@ import 'coach_panel_screen.dart' show adherenceColor, pctLabel, riskColor, riskL
 import 'session_comments.dart';
 
 // Detalle de un atleta para el coach (Sprint 7): sus sesiones de las últimas
-// 3 semanas y las próximas 2 con el origen de cada una (app, GPX, Strava o
-// marcada a mano), comentarios por sesión y sus ritmos.
+// 3 semanas y las próximas 2 con el origen de cada una (app, GPX o marcada a
+// mano; nunca Strava, sus términos no lo permiten), comentarios por sesión y sus ritmos.
 // Backend: GET /clubs/:id/groups/:gid/athletes/:uid. Ver docs/PANEL.md.
 
 const _statusLabel = {'done': 'Hecha', 'missed': 'Sin hacer', 'before': 'Antes de empezar', 'today': 'Hoy', 'upcoming': 'Próxima'};
@@ -179,14 +179,13 @@ class _CoachAthleteScreenState extends State<CoachAthleteScreen> {
     final load = r['load'] as Map;
     final c = r['compliance'] as Map?;
     final risk = load['risk'] as Map;
-    final synced = d['stravaSyncedAt'];
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(
         d['planName'] == null ? 'Sin plan activo' : '${d['planName']}${d['following'] == true ? ' · sigue el plan del grupo' : ' · plan propio'}',
         style: AppTheme.bodySmall.copyWith(color: d['following'] == true ? AppTheme.tertiary : AppTheme.grey),
       ),
       Text(
-        d['hasStrava'] == true ? 'Strava conectado${synced != null ? ' · al día ${timeAgo(synced)}' : ''}' : 'Sin Strava: cuentan sus carreras de la app, .gpx y las marcadas a mano',
+        'Cuentan sus carreras de la app, .gpx/.fit y las marcadas a mano (Strava no se comparte con el coach)',
         style: AppTheme.bodySmall.copyWith(color: AppTheme.grey),
       ),
       const SizedBox(height: 12),

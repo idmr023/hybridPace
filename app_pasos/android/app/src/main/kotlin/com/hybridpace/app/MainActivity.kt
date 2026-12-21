@@ -1,6 +1,5 @@
 package com.hybridpace.app
 
-import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -41,16 +40,16 @@ class MainActivity : FlutterActivity() {
         return pm.isIgnoringBatteryOptimizations(packageName)
     }
 
-    @SuppressLint("BatteryLife")
+    // Abre la lista de optimización de batería del sistema; el usuario busca
+    // HybridPace y la deja "Sin optimizar". No usa el diálogo directo
+    // (ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS) porque exige el permiso
+    // REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, que Google Play restringe.
     private fun requestIgnoreBatteryOptimizations(): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return true
         if (isIgnoringBatteryOptimizations()) return true
-        val direct = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
-            .setData(Uri.parse("package:$packageName"))
-        if (tryStart(direct)) return true
-        // Algunas capas de fabricante bloquean el diálogo directo: abrir la
-        // lista general de optimización de batería.
-        return tryStart(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+        if (tryStart(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))) return true
+        // Algunas capas de fabricante no tienen esa lista: ajustes de la app.
+        return openAppSettings()
     }
 
     private fun openAppSettings(): Boolean {

@@ -180,6 +180,32 @@ function templateView(t) {
 const SOURCE_LABEL = { app: 'App', gpx: 'GPX', strava: 'Strava', manual: 'Manual' };
 
 /**
+ * Copia del plan sin nada que venga de Strava, para el coach y para la IA.
+ * Los términos de la API de Strava solo dejan mostrar los datos de un usuario
+ * a ese usuario y prohíben usarlos en modelos de IA: el coach y Gemini ven lo
+ * registrado en HybridPace (carreras de la app, .gpx/.fit,
+ * manual y sesiones marcadas a mano). Una sesión que solo cumplió una
+ * actividad de Strava queda como no hecha; si otra entrada del mismo día la
+ * cumple (≥ 60 % de los km, como removeLogEntry), se muestra con esos km.
+ */
+function planWithoutStrava(plan) {
+  if (!plan) return plan;
+  const p = typeof plan.toObject === 'function' ? plan.toObject() : { ...plan };
+  const all = p.log || [];
+  const log = all.filter((e) => e.source !== 'strava');
+  const stravaSessions = new Set(all.filter((e) => e.source === 'strava' && e.planSessionId).map((e) => String(e.planSessionId)));
+  p.log = log;
+  p.sessions = (p.sessions || []).map((s) => {
+    if (!s.done || !stravaSessions.has(String(s._id))) return s;
+    const other = log.find((e) => (e.planSessionId && String(e.planSessionId) === String(s._id))
+      || (e.date === s.date && e.km >= (s.distanceKm || 0) * 0.6));
+    return other ? { ...s, doneKm: other.km } : { ...s, done: false, doneKm: undefined, sessionCode: undefined };
+  });
+  delete p.stravaSyncedAt;
+  return p;
+}
+
+/**
  * Sesiones del plan de `from` a `to` (inclusive) con: hecho/no, km, origen
  * (de la bitácora: app, GPX, Strava o manual; "a mano" si se marcó sin
  * entrada), ritmo objetivo y comentarios del día. También los entrenos de la
@@ -283,5 +309,5 @@ function groupReportCsv(group, rows, today) {
 module.exports = {
   PACE_KEYS, fmtPace, parsePace, suggestPaces, normalizePaces, pacesView, paceForSession,
   templateFromPlan, planFromTemplate, templateView,
-  athleteWindow, commentView, normalizeComment, groupReportCsv, addDays,
+  athleteWindow, planWithoutStrava, commentView, normalizeComment, groupReportCsv, addDays,
 };

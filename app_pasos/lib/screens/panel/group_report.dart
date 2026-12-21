@@ -111,7 +111,7 @@ Future<Uint8List> buildGroupReportPdf(String groupName, Map<String, dynamic> dat
         ),
       pw.SizedBox(height: 12),
       pw.Text(
-        'Cumplimiento: sesiones del plan hechas (con la app, .gpx, Strava o marcadas a mano) sobre las que ya tocaban. '
+        'Cumplimiento: sesiones del plan hechas (con la app, .gpx/.fit o marcadas a mano) sobre las que ya tocaban. '
         'Riesgo: relación carga aguda/crónica (ACWR); sobre 1,3 conviene bajar la carga.',
         style: const pw.TextStyle(fontSize: 7, color: PdfColors.grey700),
       ),

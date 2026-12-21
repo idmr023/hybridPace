@@ -15,9 +15,8 @@ const PlanTemplate = require('../models/PlanTemplate');
 const { freshenPlan } = require('../services/planSync');
 const {
   suggestPaces, normalizePaces, pacesView, templateFromPlan, planFromTemplate, templateView,
-  athleteWindow, commentView, normalizeComment, groupReportCsv, addDays,
+  athleteWindow, planWithoutStrava, commentView, normalizeComment, groupReportCsv, addDays,
 } = require('../utils/coachTools');
-const { hasStrava } = require('../services/stravaClient');
 const { bodyForCoach } = require('../services/bodyLog');
 const ChangeRequest = require('../models/ChangeRequest');
 const NutritionPlan = require('../models/NutritionPlan');
@@ -168,7 +167,7 @@ async function athleteRows(group, tz, now = new Date()) {
   const [runs, plans, unread, pending] = await Promise.all([
     TrackingSession.find({ runner: { $in: ids }, status: 'completed', deletedAt: null, sport: { $ne: 'ride' }, startedAt: { $gte: since } })
       .select('runner startedAt endedAt totalDistance avgPace').lean(),
-    TrainingPlan.find({ user: { $in: ids }, active: true }).select('user group source sessions raceName raceDate createdAt').lean(),
+    TrainingPlan.find({ user: { $in: ids }, active: true }).select('user group source sessions log raceName raceDate createdAt').lean(),
     SessionComment.aggregate([
       { $match: { group: group._id, fromCoach: false, readAt: null } },
       { $group: { _id: '$athlete', n: { $sum: 1 } } },
@@ -185,7 +184,7 @@ async function athleteRows(group, tz, now = new Date()) {
     if (!runsBy.has(k)) runsBy.set(k, []);
     runsBy.get(k).push(r);
   }
-  const planBy = new Map(plans.map((p) => [String(p.user), p]));
+  const planBy = new Map(plans.map((p) => [String(p.user), planWithoutStrava(p)])); // sin datos de Strava
   const unreadBy = new Map(unread.map((u) => [String(u._id), u.n]));
   const rows = group.members.map((m) => {
     const plan = planBy.get(String(m._id)) || null;
@@ -463,9 +462,9 @@ router.get('/groups/:gid/report.csv', auth, async (req, res) => {
 
 // GET /api/clubs/:id/groups/:gid/athletes/:uid?tz → detalle para el coach:
 // sesiones de las últimas 3 semanas y las próximas 2 con su origen
-// (app, GPX, Strava, a mano), comentarios y ritmos. Pone al día la bitácora
-// (carreras de la app y Strava si pasaron 6 h) y marca como leídos los
-// comentarios del atleta.
+// (app, GPX, a mano), comentarios y ritmos. Pone al día la bitácora con las
+// carreras de la app y marca como leídos los comentarios del atleta. Nada de
+// Strava: sus términos no dejan mostrar esos datos al coach (planWithoutStrava).
 router.get('/groups/:gid/athletes/:uid', auth, async (req, res) => {
   try {
     const ctx = await coachContext(req, res);
@@ -490,7 +489,7 @@ router.get('/groups/:gid/athletes/:uid', auth, async (req, res) => {
       NutritionPlan.findOne({ user: uid }).populate('coach', USER_FIELDS).lean(),
     ]);
     if (!athlete) return fail(res, 404, 'Atleta no encontrado');
-    if (plan && await freshenPlan(athlete, plan, { now })) {
+    if (plan && await freshenPlan(athlete, plan, { now, strava: false })) {
       plan.markModified('sessions');
       await plan.save();
     }
@@ -499,7 +498,7 @@ router.get('/groups/:gid/athletes/:uid', auth, async (req, res) => {
       .sort({ createdAt: 1 }).populate('author', USER_FIELDS).lean();
     const paces = pacesOf(group, uid);
     const since = plan?.createdAt ? localDateStr(plan.createdAt, tz) : null;
-    const win = athleteWindow(plan, comments.map((c) => commentView(c, req.user._id)), paces, { from, to, today, since });
+    const win = athleteWindow(planWithoutStrava(plan), comments.map((c) => commentView(c, req.user._id)), paces, { from, to, today, since });
     res.json({
       today,
       from,
@@ -507,8 +506,6 @@ router.get('/groups/:gid/athletes/:uid', auth, async (req, res) => {
       user: person(athlete),
       following: !!plan && same(plan.group, group._id),
       planName: plan ? plan.raceName || 'Plan propio' : null,
-      hasStrava: hasStrava(athlete),
-      stravaSyncedAt: plan?.stravaSyncedAt || null,
       paces: pacesView(paces),
       suggested: suggestPaces(runs, now),
       body,

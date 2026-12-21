@@ -426,11 +426,16 @@ En el Panel del coach, tocar un atleta abre su detalle
 - Sesiones de las últimas 3 semanas y las próximas 2, con su estado (hecha,
   sin hacer, hoy, próxima o **antes de empezar**: lo anterior al día en que
   empezó a seguir el plan no cuenta como fallado, igual que el cumplimiento).
-- **De dónde salió cada "hecha"**: carrera grabada en la app, `.gpx`,
-  Strava o marcada a mano (con km y duración). Al abrir el detalle se pone al
-  día su bitácora: carreras de la app y, si tiene Strava conectado y pasaron
-  6 h, sus actividades de Strava (con su propia conexión; si Strava falla,
-  se muestra lo que había). También los entrenos fuera del plan.
+- **De dónde salió cada "hecha"**: carrera grabada en la app, `.gpx`/`.fit`
+  o marcada a mano (con km y duración). Al abrir el detalle se pone al día
+  su bitácora con las carreras de la app. También los entrenos fuera del plan.
+- **El coach nunca ve datos de Strava**: los términos de la API de Strava
+  solo dejan mostrar los datos de un usuario a ese usuario. `planWithoutStrava`
+  (`utils/coachTools.js`) quita de la bitácora lo que vino de Strava y deja
+  como no hecha la sesión que solo cumplió una actividad de Strava (lista,
+  detalle, cumplimiento y reporte); `freshenPlan(…, { strava: false })` no
+  consulta Strava desde el panel. El atleta sí ve su Strava en su bitácora.
+  Test: `backend/tests/planWithoutStrava.test.js`.
 - Carga, cumplimiento, riesgo y última carrera (lo que antes era la hoja).
 
 ### Comentarios por sesión
