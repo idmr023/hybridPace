@@ -9,6 +9,8 @@ import '../../providers/gym_provider.dart';
 import '../../models/routine.dart';
 import '../../models/workout.dart';
 import '../../models/exercise_progress.dart';
+import '../../services/active_workout_store.dart';
+import '../../services/tts_service.dart';
 import '../../widgets/glass_card.dart';
 import '../../widgets/workout_timer.dart';
 
@@ -17,12 +19,15 @@ class WorkoutScreen extends StatefulWidget {
   final List<RoutineExercise> exercises;
   /// Rutina guardada de origen (para que el backend lea rango e incremento).
   final String? routineId;
+  /// Entrenamiento guardado en el teléfono para continuarlo donde quedó.
+  final ActiveWorkout? resume;
 
   const WorkoutScreen({
     super.key,
     required this.routineName,
     required this.exercises,
     this.routineId,
+    this.resume,
   });
 
   @override
@@ -30,7 +35,7 @@ class WorkoutScreen extends StatefulWidget {
 }
 
 class _WorkoutScreenState extends State<WorkoutScreen>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   int _currentExerciseIndex = 0;
   int _currentSet = 1;
   bool _isResting = false;
@@ -103,7 +108,22 @@ class _WorkoutScreenState extends State<WorkoutScreen>
     if (touched) _touchedWeights.add(key);
     _weightControllers[key]?.text = _fmtInput(i, kg);
   }
-  final Stopwatch _totalTimer = Stopwatch();
+  /// Segundos reales de cada serie por tiempo (cuenta atrás).
+  final Map<String, int> _setSeconds = {};
+  /// Los tiempos son horas reales: siguen bien si Android cierra la app.
+  late DateTime _startedAt;
+  Duration? _finalElapsed;
+  Duration get _elapsed => _finalElapsed ?? DateTime.now().difference(_startedAt);
+  DateTime? _restEndsAt;
+  int? _restPausedRemaining;
+  /// Cuenta atrás de la serie [_timedKey] (fin si corre, segundos si está en pausa).
+  String? _timedKey;
+  DateTime? _timedEndsAt;
+  int? _timedPausedRemaining;
+  Timer? _persistTimer;
+  bool _discarding = false;
+  bool _saveFailed = false;
+  Map<String, dynamic>? _payload;
   late AnimationController _confettiController;
   late Animation<double> _confettiAnimation;
   final _confettiColors = [
@@ -119,7 +139,10 @@ class _WorkoutScreenState extends State<WorkoutScreen>
     super.initState();
     // Mantener la pantalla encendida; si el navegador no lo permite, seguir igual.
     WakelockPlus.enable().catchError((_) {});
-    _totalTimer.start();
+    WidgetsBinding.instance.addObserver(this);
+    _startedAt = DateTime.now();
+    final resume = widget.resume;
+    if (resume != null) _restore(resume);
     _confettiController = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 3),
@@ -129,7 +152,89 @@ class _WorkoutScreenState extends State<WorkoutScreen>
       curve: Curves.easeOut,
     );
     _loadPr();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _loadProgress());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _loadProgress();
+      // Retomado con todas las series hechas (p. ej. falló el guardado): terminar.
+      if (resume != null && _completedSets.length >= widget.exercises.fold<int>(0, (a, e) => a + e.sets)) {
+        _finishWorkout();
+      } else {
+        _persistNow();
+      }
+    });
+  }
+
+  void _restore(ActiveWorkout w) {
+    _startedAt = w.startedAt;
+    _currentExerciseIndex = w.exerciseIndex.clamp(0, widget.exercises.length - 1);
+    _currentSet = w.currentSet;
+    _isResting = w.resting;
+    _restEndsAt = w.restEndsAt;
+    _restPausedRemaining = w.restPausedRemaining;
+    _timedKey = w.timedKey;
+    _timedEndsAt = w.timedEndsAt;
+    _timedPausedRemaining = w.timedPausedRemaining;
+    _completedSets.addAll(w.completedSets);
+    _setWeights.addAll(w.setWeights);
+    _setReps.addAll(w.setReps);
+    _setRir.addAll(w.setRir);
+    _setSeconds.addAll(w.setSeconds);
+    _touchedWeights.addAll(w.touchedWeights);
+    _unitByExercise.addAll(w.unitByExercise);
+    _calibrated.addAll(w.calibrated);
+    _totalXpGained = w.xp;
+  }
+
+  ActiveWorkout _snapshot() => ActiveWorkout(
+        routineName: widget.routineName,
+        routineId: widget.routineId,
+        exercises: widget.exercises,
+        startedAt: _startedAt,
+        exerciseIndex: _currentExerciseIndex,
+        currentSet: _currentSet,
+        resting: _isResting,
+        restEndsAt: _restEndsAt,
+        restPausedRemaining: _restPausedRemaining,
+        timedKey: _timedKey,
+        timedEndsAt: _timedEndsAt,
+        timedPausedRemaining: _timedPausedRemaining,
+        completedSets: _completedSets,
+        setWeights: _setWeights,
+        setReps: _setReps,
+        setRir: _setRir,
+        setSeconds: _setSeconds,
+        touchedWeights: _touchedWeights,
+        unitByExercise: _unitByExercise,
+        calibrated: _calibrated,
+        xp: _totalXpGained,
+      );
+
+  /// Cada cambio de estado se guarda en el teléfono (como mucho 1 vez/s).
+  @override
+  void setState(VoidCallback fn) {
+    super.setState(fn);
+    _schedulePersist();
+  }
+
+  void _schedulePersist() {
+    if (_isComplete || _discarding) return;
+    _persistTimer ??= Timer(const Duration(seconds: 1), _persistNow);
+  }
+
+  Future<void> _persistNow() async {
+    _persistTimer?.cancel();
+    _persistTimer = null;
+    if (_isComplete || _discarding) return;
+    await ActiveWorkoutStore.save(_snapshot());
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Al ir a segundo plano se guarda ya: Android puede cerrar la app sin avisar.
+    if (state != AppLifecycleState.resumed) {
+      _persistNow();
+    } else if (mounted) {
+      setState(() {});
+    }
   }
 
   /// Carga la progresión de los ejercicios y precarga el peso sugerido por serie.
@@ -144,6 +249,8 @@ class _WorkoutScreenState extends State<WorkoutScreen>
         for (int s = 1; s <= widget.exercises[i].sets; s++) {
           final key = _setKey(i, s);
           if (_touchedWeights.contains(key) || _completedSets.contains(key)) continue;
+          // Al retomar, el peso que ya tenía la serie se respeta.
+          if (widget.resume != null && _setWeights.containsKey(key)) continue;
           final w = p.weightForSet(s);
           if (w > 0) _setWeight(i, s, w);
         }
@@ -173,7 +280,11 @@ class _WorkoutScreenState extends State<WorkoutScreen>
   @override
   void dispose() {
     WakelockPlus.disable().catchError((_) {});
-    _totalTimer.stop();
+    WidgetsBinding.instance.removeObserver(this);
+    if (!_isComplete && !_discarding) {
+      ActiveWorkoutStore.save(_snapshot());
+    }
+    _persistTimer?.cancel();
     _confettiController.dispose();
     for (final c in _weightControllers.values) {
       c.dispose();
@@ -192,6 +303,12 @@ class _WorkoutScreenState extends State<WorkoutScreen>
 
     setState(() {
       _setReps.putIfAbsent(key, () => _targetRepsFor(idx));
+      if (widget.exercises[idx].isTimed) {
+        _setSeconds.putIfAbsent(key, () => _timedElapsed(key, _targetSecondsFor(idx)));
+      }
+      _timedKey = null;
+      _timedEndsAt = null;
+      _timedPausedRemaining = null;
       _completedSets.add(key);
       _totalXpGained += 5;
     });
@@ -206,8 +323,31 @@ class _WorkoutScreenState extends State<WorkoutScreen>
     if (_isLastSetOfCurrentExercise && _currentExerciseIndex + 1 >= widget.exercises.length) {
       _finishWorkout();
     } else {
-      setState(() => _isResting = true);
+      setState(() {
+        _isResting = true;
+        _restEndsAt = DateTime.now().add(Duration(seconds: _currentExercise.restTime));
+        _restPausedRemaining = null;
+      });
     }
+  }
+
+  /// Segundos hechos en la serie por tiempo [key] (el objetivo si no usó la cuenta atrás).
+  int _timedElapsed(String key, int target) {
+    if (_timedKey != key) return target;
+    final remaining = _timedEndsAt != null
+        ? max(0, (_timedEndsAt!.difference(DateTime.now()).inMilliseconds / 1000).ceil())
+        : (_timedPausedRemaining ?? target);
+    final done = target - remaining;
+    return done <= 0 ? target : done;
+  }
+
+  /// La cuenta atrás terminó (o tocó "Terminé"): se registra y pasa al descanso.
+  void _onTimedComplete(int idx, String key, int target) {
+    if (!mounted || _currentExerciseIndex != idx || _completedSets.contains(key)) return;
+    final secs = _timedElapsed(key, target);
+    if (secs >= target) TtsService().speak('¡Tiempo!').catchError((_) {});
+    _setSeconds[key] = secs;
+    _markSetComplete();
   }
 
   void _onRestComplete() {
@@ -219,6 +359,8 @@ class _WorkoutScreenState extends State<WorkoutScreen>
       }
       setState(() {
         _isResting = false;
+        _restEndsAt = null;
+        _restPausedRemaining = null;
         _currentExerciseIndex = nextIdx;
         _currentSet = 1;
         while (_currentSet <= widget.exercises[_currentExerciseIndex].sets &&
@@ -231,6 +373,8 @@ class _WorkoutScreenState extends State<WorkoutScreen>
       setState(() {
         _carryWeight(_currentExerciseIndex, _currentSet);
         _isResting = false;
+        _restEndsAt = null;
+        _restPausedRemaining = null;
         _currentSet++;
       });
     }
@@ -308,13 +452,19 @@ class _WorkoutScreenState extends State<WorkoutScreen>
         _currentExerciseIndex--;
         _currentSet = 1;
         _isResting = false;
+        _restEndsAt = null;
+        _restPausedRemaining = null;
         _loadPr();
       });
     }
   }
 
   Future<void> _finishWorkout() async {
-    _totalTimer.stop();
+    if (_isComplete) return;
+    _finalElapsed = _elapsed;
+    // Queda guardado en el teléfono hasta que el servidor confirme.
+    await _persistNow();
+    if (!mounted) return;
     setState(() => _isComplete = true);
     _confettiController.forward();
 
@@ -328,7 +478,7 @@ class _WorkoutScreenState extends State<WorkoutScreen>
         logs.add(WorkoutSet(
           weightKg: _setWeights[key] ?? 0,
           reps: e.isTimed ? 0 : (_setReps[key] ?? _targetRepsFor(i)),
-          seconds: e.isTimed ? _targetSecondsFor(i) : 0,
+          seconds: e.isTimed ? (_setSeconds[key] ?? _targetSecondsFor(i)) : 0,
           rir: _setRir[key],
         ));
       }
@@ -351,15 +501,92 @@ class _WorkoutScreenState extends State<WorkoutScreen>
       });
     }
 
-    setState(() => _savingWorkout = true);
-    final gym = context.read<GymProvider>();
-    await gym.logWorkout({
+    _payload = {
       'routineName': widget.routineName,
       if (widget.routineId != null && widget.routineId!.isNotEmpty) 'routineId': widget.routineId,
-      'duration': _totalTimer.elapsed.inSeconds,
+      'duration': _elapsed.inSeconds,
       'exercises': completedExercises,
+    };
+    await _saveWorkout();
+  }
+
+  /// Envía el entrenamiento; si falla, sigue guardado en el teléfono para reintentar.
+  Future<void> _saveWorkout() async {
+    final payload = _payload;
+    if (payload == null) return;
+    setState(() {
+      _savingWorkout = true;
+      _saveFailed = false;
     });
-    if (mounted) setState(() => _savingWorkout = false);
+    final ok = await context.read<GymProvider>().logWorkout(payload);
+    if (ok) await ActiveWorkoutStore.clear();
+    if (mounted) {
+      setState(() {
+        _savingWorkout = false;
+        _saveFailed = !ok;
+      });
+    }
+  }
+
+  /// Salir sin perder nada: seguir, dejarlo para después, terminar o descartar.
+  Future<void> _confirmExit() async {
+    final hasSets = _completedSets.isNotEmpty;
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: AppTheme.surface,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(4))),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 16, 8, 8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Text('¿Salir del entrenamiento?', style: AppTheme.titleMedium),
+              ),
+              ListTile(
+                leading: const Icon(Icons.play_arrow, color: AppTheme.primary),
+                title: const Text('Seguir entrenando'),
+                onTap: () => Navigator.pop(ctx, 'stay'),
+              ),
+              ListTile(
+                leading: const Icon(Icons.pause_circle_outline),
+                title: const Text('Salir y continuar después'),
+                subtitle: const Text('Queda guardado en el teléfono'),
+                onTap: () => Navigator.pop(ctx, 'later'),
+              ),
+              if (hasSets)
+                ListTile(
+                  leading: const Icon(Icons.flag_outlined),
+                  title: const Text('Terminar y guardar lo hecho'),
+                  subtitle: Text('${_completedSets.length} series completadas'),
+                  onTap: () => Navigator.pop(ctx, 'finish'),
+                ),
+              ListTile(
+                leading: const Icon(Icons.delete_outline, color: AppTheme.error),
+                title: const Text('Descartar entrenamiento', style: TextStyle(color: AppTheme.error)),
+                onTap: () => Navigator.pop(ctx, 'discard'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (!mounted || choice == null || choice == 'stay') return;
+    switch (choice) {
+      case 'later':
+        await _persistNow();
+        if (mounted) Navigator.pop(context);
+      case 'finish':
+        _finishWorkout();
+      case 'discard':
+        _discarding = true;
+        _persistTimer?.cancel();
+        await ActiveWorkoutStore.clear();
+        if (mounted) Navigator.pop(context);
+    }
   }
 
   @override
@@ -369,8 +596,14 @@ class _WorkoutScreenState extends State<WorkoutScreen>
     }
 
     final ex = _currentExercise;
+    final setKey = _setKey(_currentExerciseIndex, _currentSet);
 
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _confirmExit();
+      },
+      child: Scaffold(
       body: Container(
         decoration: const BoxDecoration(
           color: AppTheme.background,
@@ -392,6 +625,10 @@ class _WorkoutScreenState extends State<WorkoutScreen>
                       const SizedBox(height: 16),
                       _buildWeightInput(),
                       const SizedBox(height: 16),
+                      if (ex.isTimed && !_isResting && !_completedSets.contains(setKey)) ...[
+                        _buildTimedCountdown(),
+                        const SizedBox(height: 16),
+                      ],
                       if (_isResting)
                         _buildRestTimer()
                       else
@@ -405,19 +642,19 @@ class _WorkoutScreenState extends State<WorkoutScreen>
           ),
         ),
       ),
+      ),
     );
   }
 
   Widget _buildTopBar() {
-    final totalMins = (_totalTimer.elapsed.inSeconds ~/ 60);
-    final totalSecs = (_totalTimer.elapsed.inSeconds % 60);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
       child: Row(
         children: [
           IconButton(
             icon: const Icon(Icons.close, color: Colors.white70),
-            onPressed: () => Navigator.pop(context),
+            tooltip: 'Salir',
+            onPressed: _confirmExit,
           ),
           const SizedBox(width: 8),
           Expanded(
@@ -425,10 +662,7 @@ class _WorkoutScreenState extends State<WorkoutScreen>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(widget.routineName, style: AppTheme.titleMedium),
-                Text(
-                  '${totalMins.toString().padLeft(2, '0')}:${totalSecs.toString().padLeft(2, '0')}',
-                  style: AppTheme.bodySmall,
-                ),
+                _ElapsedText(startedAt: _startedAt),
               ],
             ),
           ),
@@ -805,14 +1039,7 @@ class _WorkoutScreenState extends State<WorkoutScreen>
               ),
             ),
           const SizedBox(height: 12),
-          if (ex.isTimed)
-            Text(
-              'Objetivo: ${_targetSecondsFor(idx)} s',
-              style: AppTheme.labelLarge,
-              textAlign: TextAlign.center,
-            )
-          else
-            _buildRepsSelector(key, idx),
+          if (!ex.isTimed) _buildRepsSelector(key, idx),
         ],
       ),
     );
@@ -913,10 +1140,62 @@ class _WorkoutScreenState extends State<WorkoutScreen>
         ),
         const SizedBox(height: 16),
         WorkoutTimer(
+          key: ValueKey('rest-$_currentExerciseIndex-$_currentSet'),
           totalSeconds: _currentExercise.restTime,
+          endsAt: _restEndsAt,
+          pausedRemaining: _restPausedRemaining,
+          onStateChanged: (endsAt, remaining) {
+            _restEndsAt = endsAt;
+            _restPausedRemaining = endsAt == null ? remaining : null;
+            _schedulePersist();
+          },
           onComplete: _onRestComplete,
         ),
       ],
+    );
+  }
+
+  /// Cuenta atrás de un ejercicio por tiempo (plancha, isométricos…).
+  Widget _buildTimedCountdown() {
+    final idx = _currentExerciseIndex;
+    final key = _setKey(idx, _currentSet);
+    final target = _targetSecondsFor(idx);
+    final mine = _timedKey == key;
+    return GlassCard(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.timer_outlined, color: AppTheme.primary, size: 18),
+              const SizedBox(width: 8),
+              Expanded(child: Text('CUENTA ATRÁS', style: AppTheme.labelLarge)),
+              Text('Objetivo: $target s', style: AppTheme.bodySmall),
+            ],
+          ),
+          const SizedBox(height: 16),
+          WorkoutTimer(
+            key: ValueKey('timed-$key-$target'),
+            totalSeconds: target,
+            autoStart: false,
+            endsAt: mine ? _timedEndsAt : null,
+            pausedRemaining: mine ? _timedPausedRemaining : null,
+            startLabel: 'INICIAR',
+            skipLabel: 'TERMINÉ',
+            onStateChanged: (endsAt, remaining) {
+              _timedKey = key;
+              _timedEndsAt = endsAt;
+              _timedPausedRemaining = endsAt == null ? remaining : null;
+              _schedulePersist();
+            },
+            onComplete: () => _onTimedComplete(idx, key, target),
+          ),
+          const SizedBox(height: 8),
+          Text('Al llegar a cero la serie se marca sola y empieza el descanso.',
+              style: AppTheme.bodySmall, textAlign: TextAlign.center),
+        ],
+      ),
     );
   }
 
@@ -977,8 +1256,8 @@ class _WorkoutScreenState extends State<WorkoutScreen>
   }
 
   Widget _buildCompleteScreen() {
-    final mins = (_totalTimer.elapsed.inSeconds ~/ 60);
-    final secs = (_totalTimer.elapsed.inSeconds % 60);
+    final mins = (_elapsed.inSeconds ~/ 60);
+    final secs = (_elapsed.inSeconds % 60);
 
     return Scaffold(
       body: Container(
@@ -1032,6 +1311,32 @@ class _WorkoutScreenState extends State<WorkoutScreen>
                         ),
                         const SizedBox(height: 16),
                         _buildNextSession(),
+                        if (_saveFailed) ...[
+                          const SizedBox(height: 16),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: AppTheme.error.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(4),
+                              border: Border.all(color: AppTheme.error.withValues(alpha: 0.4)),
+                            ),
+                            child: Column(
+                              children: [
+                                Text('No se pudo guardar en el servidor', style: AppTheme.titleMedium),
+                                const SizedBox(height: 4),
+                                Text('Tu entrenamiento sigue guardado en el teléfono. Reintenta cuando tengas conexión.',
+                                    style: AppTheme.bodySmall, textAlign: TextAlign.center),
+                                const SizedBox(height: 12),
+                                OutlinedButton.icon(
+                                  onPressed: _saveWorkout,
+                                  icon: const Icon(Icons.refresh, size: 18),
+                                  label: const Text('Reintentar'),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                         const SizedBox(height: 32),
                         SizedBox(
                           width: double.infinity,
@@ -1137,5 +1442,40 @@ class _WorkoutScreenState extends State<WorkoutScreen>
         );
       },
     );
+  }
+}
+
+/// Reloj total del entrenamiento; se refresca solo cada segundo.
+class _ElapsedText extends StatefulWidget {
+  final DateTime startedAt;
+  const _ElapsedText({required this.startedAt});
+
+  @override
+  State<_ElapsedText> createState() => _ElapsedTextState();
+}
+
+class _ElapsedTextState extends State<_ElapsedText> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final total = DateTime.now().difference(widget.startedAt).inSeconds.clamp(0, 359999);
+    final h = total ~/ 3600, m = (total % 3600) ~/ 60, sec = total % 60;
+    String two(int v) => v.toString().padLeft(2, '0');
+    return Text(h > 0 ? '$h:${two(m)}:${two(sec)}' : '${two(m)}:${two(sec)}', style: AppTheme.bodySmall);
   }
 }

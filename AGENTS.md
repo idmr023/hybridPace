@@ -70,7 +70,7 @@ flutter analyze
 ### Módulo Gimnasio
 - **Librería de ejercicios**: 1,327+ ejercicios desde WorkoutX API con GIFs animados y nombres/descripciones en español, en 4 categorías (calentamiento, fuerza, cardio, flexibilidad) + 322 ejercicios predefinidos en español del seed
 - **Rutinas**: flujo de 3 pasos para crear rutinas — (1) seleccionar ejercicios en `ExerciseLibraryScreen`, (2) configurar nombre/series/reps/descanso global en `RoutineConfigScreen`, (3) confirmar y guardar en `RoutineConfirmScreen`. Editar rutinas existentes con `RoutineBuilderScreen`.
-- **Workout**: ejecutar rutinas paso a paso con temporizador real basado en DateTime.now() (preciso incluso con celular bloqueado)
+- **Workout**: ejecutar rutinas paso a paso con temporizador real basado en DateTime.now() (preciso incluso con celular bloqueado). **Sobrevive al cierre de Android**: se guarda en el teléfono con cada cambio y al ir a segundo plano (`ActiveWorkoutStore`), se ofrece continuar al abrir la app y en Gimnasio, y solo se borra cuando el servidor confirma. **Cuenta atrás** en ejercicios por tiempo (`45s`), marca la serie sola al llegar a cero
 - **Progresión de carga**: el workout registra peso y reps reales por serie (`setLogs`); el motor `backend/services/progressionService.js` (doble progresión, puente en saltos > 20 %, estancamiento → −10 %, calibración de la base) guarda `ExerciseProgress` y la app precarga el peso sugerido, muestra "Objetivo de hoy" y "Próxima sesión". Rango e incremento por ejercicio en el editor de rutinas. Detalle: `docs/GYM_MODULE.md`
 - **Racha semanal**: seguimiento de semanas consecutivas entrenando (limitado a 52 workouts)
 - **Wakelock**: pantalla encendida durante el workout

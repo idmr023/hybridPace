@@ -9,7 +9,7 @@ import '../../widgets/glass_card.dart';
 import '../../widgets/neon_button.dart';
 import '../../widgets/screen_top_bar.dart';
 import 'routine_builder_screen.dart';
-import 'workout_screen.dart';
+import 'active_workout_resume.dart';
 
 const double _kgPerLb = 0.453592;
 
@@ -77,12 +77,7 @@ class _RoutineDetailScreenState extends State<RoutineDetailScreen> {
   Future<void> _start() async {
     final r = _routine;
     if (r.exercises.isEmpty) return;
-    await Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => WorkoutScreen(routineName: r.name, exercises: r.exercises, routineId: r.id),
-      ),
-    );
+    await startWorkoutSafely(context, routineName: r.name, exercises: r.exercises, routineId: r.id);
     if (mounted) _loadProgress();
   }
 

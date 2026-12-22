@@ -10,6 +10,7 @@ import '../../widgets/neon_button.dart';
 import 'exercise_library_screen.dart';
 import 'routine_config_screen.dart';
 import 'routine_confirm_screen.dart';
+import 'active_workout_resume.dart';
 import 'routine_detail_screen.dart';
 import 'routine_import_screen.dart';
 
@@ -90,6 +91,7 @@ class _GymScreenState extends State<GymScreen> {
         child: CustomScrollView(
           slivers: [
             SliverToBoxAdapter(child: _buildHeader(gym)),
+            const SliverToBoxAdapter(child: ActiveWorkoutBanner()),
             if (gym.currentQuote != null)
               SliverToBoxAdapter(child: _buildQuoteBanner(gym)),
             SliverToBoxAdapter(child: _buildStreakCard(gym)),

@@ -9,7 +9,7 @@ import '../../widgets/glass_card.dart';
 import '../../widgets/loading_states.dart';
 import '../../widgets/screen_top_bar.dart';
 import 'exercise_library_screen.dart';
-import 'workout_screen.dart';
+import 'active_workout_resume.dart';
 
 class RoutineBuilderScreen extends StatefulWidget {
   final Routine? editRoutine;
@@ -131,17 +131,11 @@ class _RoutineBuilderScreenState extends State<RoutineBuilderScreen> {
 
   void _startWorkout() {
     if (_exercises.isEmpty) return;
-    Navigator.push(
+    startWorkoutSafely(
       context,
-      MaterialPageRoute(
-        builder: (_) => WorkoutScreen(
-          routineName: _nameController.text.trim().isNotEmpty
-              ? _nameController.text.trim()
-              : 'Rutina',
-          exercises: _exercises,
-          routineId: widget.editRoutine?.id,
-        ),
-      ),
+      routineName: _nameController.text.trim().isNotEmpty ? _nameController.text.trim() : 'Rutina',
+      exercises: _exercises,
+      routineId: widget.editRoutine?.id,
     );
   }
 

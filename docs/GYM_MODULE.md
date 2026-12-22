@@ -159,27 +159,29 @@ Muchas apps de fitness tienen temporizadores imprecisos porque cuentan "ticks" d
 
 ### Solución implementada
 
-```dart
-// 1. Registrar el momento exacto en que empieza
-_startTime = DateTime.now();
-
-// 2. Timer.periodic SOLO para refrescar la UI (cada 100ms)
-_timer = Timer.periodic(Duration(milliseconds: 100), (_) {
-  // 3. Calcular tiempo REAL transcurrido
-  final elapsed = DateTime.now().difference(_startTime).inSeconds;
-  final remaining = max(0, widget.totalSeconds - elapsed);
-  // 4. Mostrar remaining en UI
-});
-```
-
-Esto asegura que aunque el `Timer.periodic` se atrase (lo cual pasa en background), el tiempo mostrado siempre es correcto porque se calcula contra `DateTime.now()`.
+El timer guarda **la hora en que termina** (`endsAt`) y cada 200 ms solo refresca la UI con `endsAt - DateTime.now()`. En pausa guarda los milisegundos que faltan; al reanudar calcula un `endsAt` nuevo. Así el tiempo es correcto con el celular bloqueado, la app en segundo plano o **después de que Android cierre la app**: `WorkoutTimer(endsAt:, pausedRemaining:)` retoma una cuenta atrás guardada y `onStateChanged(endsAt, remaining)` avisa a la pantalla para guardarla.
 
 ### Funcionalidades del timer
 
-- **Play/Pause**: detiene el cálculo elapsed
-- **Skip**: salta al siguiente ejercicio/descanso
-- **Alarma**: suena un beep al terminar (usando `audioplayers`)
-- **Auto-descanso**: al completar un ejercicio, inicia automáticamente el timer de descanso
+- **Iniciar / Pausar / Reanudar** (sin `autoStart` muestra INICIAR y "LISTO")
+- **Saltar** (texto configurable con `skipLabel`; en ejercicios por tiempo es "TERMINÉ")
+- **Alarma**: vibración + beep al terminar (usando `audioplayers`)
+- **Auto-descanso**: al completar una serie, empieza el descanso
+
+### Cuenta atrás en ejercicios por tiempo
+
+Los ejercicios con reps tipo `45s` (`RoutineExercise.isTimed`) muestran la tarjeta **CUENTA ATRÁS** (objetivo, anillo, Iniciar/Pausar/Terminé). Al llegar a cero vibra, suena, dice "¡Tiempo!" por voz y marca la serie sola (luego viene el descanso). Si se toca "Terminé" o "Completar serie" antes, se registran los segundos hechos. El `setLog.seconds` guarda los segundos reales (`_setSeconds`), no solo el objetivo.
+
+### Entrenamiento que sobrevive al cierre de la app
+
+Android cierra apps en segundo plano a los pocos minutos (sobre todo Xiaomi/Samsung/Huawei). Para no perder el progreso (`lib/services/active_workout_store.dart`):
+
+- `WorkoutScreen` guarda una foto completa (`ActiveWorkout`: rutina, ejercicio y serie actual, series hechas, pesos, reps, RIR, segundos, unidades, calibración, XP, inicio, fin del descanso y de la cuenta atrás) en SharedPreferences (`gym_active_workout_v1`) con cada cambio (`setState` sobrescrito, máx. 1 vez/s) y **al instante** al pasar a segundo plano (`WidgetsBindingObserver`).
+- Todos los tiempos son horas reales (inicio, `restEndsAt`, `timedEndsAt`): al volver, el reloj total, el descanso y la cuenta atrás siguen como si nada.
+- Retomar (`lib/screens/gym/active_workout_resume.dart`): diálogo al abrir la app (`MainShell`), aviso **Entrenamiento en curso** arriba de Gimnasio (Continuar / Descartar) y, al empezar otra rutina con uno a medias, pregunta Continuar ese / Empezar nuevo (`startWorkoutSafely`).
+- Salir con la X o el gesto atrás (`PopScope`) pregunta: Seguir entrenando / Salir y continuar después / Terminar y guardar lo hecho / Descartar.
+- Se borra solo cuando el servidor confirma el `POST /gym/workouts`; si falla, la pantalla final muestra **Reintentar** y queda guardado. Los guardados de más de 18 h se descartan.
+- Lo que no puede hacer: que el timer suene con la app ya cerrada. Para eso haría falta un servicio en primer plano o notificaciones programadas (pendiente, nueva dependencia).
 
 ### Wakelock
 
@@ -240,7 +242,9 @@ La app siempre previsualiza antes de guardar: el usuario puede cambiar el ejerci
 | `lib/screens/gym/routine_builder_screen.dart` | RoutineBuilderScreen | Crear/editar rutina, elegir ejercicios, configurar |
 | `lib/screens/gym/workout_screen.dart` | WorkoutScreen | Ejecutar rutina paso a paso con timer |
 | `lib/screens/gym/routine_import_screen.dart` | RoutineImportScreen | Importar CSV con vista previa e imágenes; exportar y plantilla |
-| `lib/widgets/workout_timer.dart` | WorkoutTimer | Widget reutilizable de cronómetro |
+| `lib/widgets/workout_timer.dart` | WorkoutTimer | Cuenta atrás por hora real (descanso y ejercicios por tiempo) |
+| `lib/services/active_workout_store.dart` | ActiveWorkoutStore | Guarda el entrenamiento en curso en el teléfono |
+| `lib/screens/gym/active_workout_resume.dart` | ActiveWorkoutBanner | Retomar/descartar el entrenamiento guardado |
 
 ---
 

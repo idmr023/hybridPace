@@ -14,6 +14,7 @@ import '../providers/tracking_provider.dart';
 import 'menu_screen.dart';
 import 'home_screen.dart';
 import 'gym/gym_screen.dart';
+import 'gym/active_workout_resume.dart';
 import 'chat/chat_screen.dart';
 import 'tracking/live_hub_screen.dart';
 import 'coach/weekly_checkin_screen.dart';
@@ -134,6 +135,8 @@ class _MainShellState extends State<MainShell>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _initProviders();
       _onReminderTap(); // la app pudo abrirse desde una notificación
+      // Android pudo cerrar la app a mitad de un entrenamiento: ofrecer seguir.
+      promptResumeActiveWorkout(context);
     });
     CoachReminders.instance.tapped.addListener(_onReminderTap);
   }
