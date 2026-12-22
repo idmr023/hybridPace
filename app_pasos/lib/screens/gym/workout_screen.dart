@@ -14,6 +14,7 @@ import '../../models/workout.dart';
 import '../../providers/gym_provider.dart';
 import '../../services/audio_ducking.dart';
 import '../../services/tts_service.dart';
+import '../../services/workout_alerts.dart';
 import '../../services/workout_draft.dart';
 import '../../widgets/plate_calculator_sheet.dart';
 import 'workout_summary_screen.dart';
@@ -166,6 +167,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> with WidgetsBindingObserv
     }
     WorkoutScreen.isOpen = true;
     WidgetsBinding.instance.addObserver(this);
+    WorkoutAlerts.cancel();
     useDucking(_player);
     WakelockPlus.enable();
     _ticker = Timer.periodic(const Duration(milliseconds: 500), (_) => _tick());
@@ -174,6 +176,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> with WidgetsBindingObserv
       gym.loadExerciseDetails(_items.map((e) => e.ex.exerciseId).toList());
       await _loadProgress();
       if (mounted && _items.isNotEmpty && _restEnd == null) _announce(_items[_page]);
+      if (mounted) WorkoutAlerts.ensurePermissions(context);
     });
   }
 
@@ -182,6 +185,42 @@ class _WorkoutScreenState extends State<WorkoutScreen> with WidgetsBindingObserv
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) _persistDraft();
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
+      _notifyBackground();
+    } else if (state == AppLifecycleState.resumed) {
+      WorkoutAlerts.cancel();
+    }
+  }
+
+  /// En segundo plano: cuenta atrás del descanso (o de la serie por tiempo)
+  /// en la barra de notificaciones y aviso con sonido al terminar, aunque
+  /// Android cierre la app. Ver [WorkoutAlerts].
+  void _notifyBackground() {
+    if (_draftClosed) return;
+    final hold = _holdIt, holdStart = _holdStart;
+    if (hold != null && holdStart != null) {
+      final name = hold.ex.exerciseName.isNotEmpty ? hold.ex.exerciseName : 'Serie por tiempo';
+      WorkoutAlerts.onBackground(
+        routineName: widget.routineName,
+        startedAt: _startedAt,
+        endsAt: holdStart.add(Duration(seconds: _holdTotal)),
+        runningTitle: '$name · $_holdTotal s',
+        doneTitle: '¡Tiempo!',
+        doneBody: '$name: serie lista',
+      );
+    } else if (_restEnd != null) {
+      final next = _restLabel.isNotEmpty ? _restLabel : 'siguiente serie';
+      WorkoutAlerts.onBackground(
+        routineName: widget.routineName,
+        startedAt: _startedAt,
+        endsAt: _restEnd,
+        runningTitle: 'Descanso · sigue $next',
+        doneTitle: '¡Descanso terminado!',
+        doneBody: 'Sigue: $next',
+      );
+    } else {
+      WorkoutAlerts.onBackground(routineName: widget.routineName, startedAt: _startedAt);
+    }
   }
 
   // ── Borrador (no perder el entrenamiento) ──
@@ -287,6 +326,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> with WidgetsBindingObserv
   void dispose() {
     WorkoutScreen.isOpen = false;
     WidgetsBinding.instance.removeObserver(this);
+    WorkoutAlerts.cancel();
     WakelockPlus.disable();
     _ticker?.cancel();
     _player.dispose();

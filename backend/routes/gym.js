@@ -454,10 +454,11 @@ router.get('/routines/export', auth, async (req, res) => {
 
 /**
  * POST /api/gym/routines/import
- * { text, defaultName?, defaultUnit?: 'kg'|'lb', preview?: bool,
+ * { text, defaultName?, defaultUnit?: 'kg'|'lb', preview?: bool, onExisting?: 'replace'|'copy',
  *   choices?: { "ri:row": { exerciseId, exerciseName } | { custom: true } | { skip: true } } }
  * preview → rutinas con el ejercicio encontrado (imagen), sugerencias y avisos.
- * guardar → crea las rutinas (si el nombre existe: "Nombre (2)") y deja el
+ * guardar → crea las rutinas (si el nombre existe: "Nombre (2)", o con
+ * `onExisting: 'replace'` reemplaza esa rutina) y deja el
  * peso actual de cada ejercicio en su progresión de carga.
  */
 router.post('/routines/import', auth, async (req, res) => {
@@ -474,7 +475,7 @@ router.post('/routines/import', auth, async (req, res) => {
     if (req.body?.preview) {
       return res.json({ preview: true, routines: pv.routines, skipped: pv.skipped, matched: pv.matched, total: pv.total });
     }
-    const saved = await saveRoutineImport(req.user._id, pv.routines);
+    const saved = await saveRoutineImport(req.user._id, pv.routines, { replace: req.body?.onExisting === 'replace' });
     if (saved.error) return res.status(400).json({ error: saved.error });
     const { created, weights } = saved;
     res.status(201).json({ created, weights, skipped: pv.skipped });

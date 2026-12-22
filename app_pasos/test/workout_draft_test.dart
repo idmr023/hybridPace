@@ -28,7 +28,8 @@ Finder get _vertical => find.byWidgetPredicate((w) => w is Scrollable && w.axisD
 
 void main() {
   setUp(() {
-    SharedPreferences.setMockInitialValues({});
+    // El diálogo de permisos de los avisos del descanso ya se respondió.
+    SharedPreferences.setMockInitialValues({'workout_alerts_asked_v1': true});
     // Wakelock no existe en tests: con runAsync su error sí llegaría al test.
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMessageHandler(
       'dev.flutter.pigeon.wakelock_plus_platform_interface.WakelockPlusApi.toggle',

@@ -236,7 +236,7 @@ pegado trae tres partes opcionales que se separan solas
 | Endpoint | Qué hace |
 |---|---|
 | `GET /api/import/prompt?only=plan\|gym\|runs&tz` | El prompt (con la fecha de hoy) |
-| `POST /api/import` `{text, preview?, include?: {plan, gym, runs}, raceName?, raceDate?, goalKm?, tzOffsetMin?}` | Vista previa o guardar las partes incluidas |
+| `POST /api/import` `{text, preview?, include?: {plan, gym, runs}, onExisting?: 'replace'\|'copy', raceName?, raceDate?, goalKm?, tzOffsetMin?}` | Vista previa (con `currentPlan` si ya hay plan activo) o guardar las partes incluidas. Nombre repetido: `replace` actualiza esa rutina (mismo `_id`, conserva historial y pesos); si no, gym → «(2)» y correr → se mantiene la tuya. La app ofrece Reemplazar / Mantener (por defecto Reemplazar) |
 
 ### Grupos de entrenamiento y panel del coach
 
@@ -593,6 +593,10 @@ flutter build web --release --dart-define=BACKEND_URL=https://app-pasos-za8s.onr
 - La instalación como app pide HTTPS (Render lo da).
 
 ## Hoja de ruta
+
+Estrategia, planes y precios: [`PLAN_NEGOCIO.md`](PLAN_NEGOCIO.md). Ideas de
+producto priorizadas (diseños para compartir, entrenamiento gratis, coach):
+[`IMPLEMENTACIONES_FUTURAS.md`](IMPLEMENTACIONES_FUTURAS.md).
 
 | Fase | Contenido | Estado |
 |---|---|---|

@@ -124,20 +124,29 @@ async function previewRoutineImport(userId, text, { defaultName = 'Rutina import
 }
 
 /**
- * Crea las rutinas de la vista previa (si el nombre existe: "Nombre (2)") y
- * deja el peso actual de cada ejercicio en su progresión de carga.
- * → { created: [{_id, name, count}], weights } o { error }
+ * Crea las rutinas de la vista previa y deja el peso actual de cada ejercicio
+ * en su progresión de carga. Si el nombre ya existe: con `replace` se
+ * reemplazan los ejercicios de esa misma rutina (mismo _id: conserva su
+ * historial); si no, se guarda como "Nombre (2)".
+ * → { created: [{_id, name, count, replaced?}], weights } o { error }
  */
-async function saveRoutineImport(userId, routines) {
-  const existing = new Set((await Routine.find({ user: userId }).select('name').lean()).map((r) => r.name.toLowerCase()));
+async function saveRoutineImport(userId, routines, { replace = false } = {}) {
+  const mine = await Routine.find({ user: userId }).select('name').lean();
+  const existing = new Set(mine.map((r) => r.name.toLowerCase()));
+  const byName = new Map(mine.map((r) => [r.name.toLowerCase(), r._id]));
   const created = [];
   let weights = 0;
   for (const r of routines) {
     const rows = r.rows.filter((x) => !x.skip);
     if (!rows.length) continue;
+    const replaceId = replace ? byName.get(r.name.toLowerCase()) : null;
     let name = r.name;
-    for (let n = 2; existing.has(name.toLowerCase()); n++) name = `${r.name.slice(0, 54)} (${n})`;
-    existing.add(name.toLowerCase());
+    if (!replaceId) {
+      for (let n = 2; existing.has(name.toLowerCase()); n++) name = `${r.name.slice(0, 54)} (${n})`;
+      existing.add(name.toLowerCase());
+    } else {
+      byName.delete(r.name.toLowerCase()); // dos rutinas iguales en el archivo: la 2.ª ya no pisa a la 1.ª
+    }
     const mapped = mapRoutineExercises(rows.slice(0, 50).map((x) => ({
       exerciseId: x.exercise?.id || routineCsv.customId(x.input),
       // El nombre que escribió el usuario manda si no hubo coincidencia.
@@ -149,8 +158,13 @@ async function saveRoutineImport(userId, routines) {
       repsMax: x.repsMax,
     })));
     if (mapped.error) return { error: `${r.name}: ${mapped.error}` };
-    const routine = await Routine.create({ user: userId, name, exercises: mapped.value });
-    created.push({ _id: routine._id, name, count: mapped.value.length });
+    if (replaceId) {
+      await Routine.updateOne({ _id: replaceId, user: userId }, { $set: { exercises: mapped.value } });
+      created.push({ _id: replaceId, name, count: mapped.value.length, replaced: true });
+    } else {
+      const routine = await Routine.create({ user: userId, name, exercises: mapped.value });
+      created.push({ _id: routine._id, name, count: mapped.value.length });
+    }
     for (const x of rows) {
       if (x.weightKg == null) continue;
       const id = x.exercise?.id || routineCsv.customId(x.input);

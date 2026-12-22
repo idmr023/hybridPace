@@ -206,6 +206,14 @@ Un ejercicio es por tiempo si sus `reps` son segundos (`"45s"`, `RoutineExercise
 
 Android puede cerrar la app si el usuario cambia de ventana unos minutos; antes se perdían series, pesos y reloj. Ahora `WorkoutScreen` guarda su estado en disco (`lib/services/workout_draft.dart`, SharedPreferences `workout_draft_v1`) cada vez que cambia (se revisa cada 500 ms y al pasar a segundo plano). Al abrir la app, `MainShell._resumeWorkout` reabre el entrenamiento con sus series, pesos, descanso en curso y reloj (se guarda la hora de inicio, no un `Stopwatch`). El borrador se borra al guardar el entrenamiento, al salir sin guardar, al cerrar sesión y si tiene más de 12 h. Tests: `test/workout_draft_test.dart`.
 
+### Avisos con la app cerrada
+
+`lib/services/workout_alerts.dart` (usa `flutter_local_notifications`, ya instalado; ids 9000–9009). Al pasar a segundo plano (`paused`/`hidden`), `WorkoutScreen._notifyBackground`:
+- muestra una notificación fija con la **cuenta atrás del descanso** (o de la serie por tiempo; sin ninguna, el reloj del entrenamiento), con el cronómetro del sistema; tocarla vuelve al entrenamiento (`payload: 'workout'` → `MainShell._resumeWorkout`);
+- programa un **aviso con sonido** al terminar ("¡Descanso terminado! Sigue: …" / "¡Tiempo!") que suena aunque Android haya cerrado la app. Alarma exacta si hay permiso (`SCHEDULE_EXACT_ALARM`, se pide una vez con explicación al primer entrenamiento; clave `workout_alerts_asked_v1`), si no aproximada. El sonido es de notificación: baja la música un momento, no la pausa.
+
+Se cancelan al volver a la app, al cerrar la pantalla y al reabrir un borrador.
+
 ### Voz y pitidos sin cortar la música
 
 La voz (`TtsService`, `speak(focus: true)`) y los pitidos (`lib/services/audio_ducking.dart`, `useDucking(player)`) piden el foco de audio transitorio «may duck»: la música de otras apps baja de volumen y vuelve sola. Antes el pitido de `audioplayers` pedía el foco permanente y Spotify/YouTube Music quedaban en pausa. Todo `AudioPlayer` nuevo que suene durante un entrenamiento debe pasar por `useDucking`.

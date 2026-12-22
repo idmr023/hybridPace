@@ -23,6 +23,7 @@ import 'panel/club_panel_screen.dart';
 import 'panel/coach_panel_screen.dart';
 import 'tracking/run_compare_screen.dart';
 import '../services/coach_reminders.dart';
+import '../services/workout_alerts.dart';
 import '../services/outing_reminders.dart';
 import 'run_features/outings/outing_detail_screen.dart';
 
@@ -149,6 +150,11 @@ class _MainShellState extends State<MainShell>
     final payload = CoachReminders.instance.tapped.value;
     if (payload == null || !mounted) return;
     CoachReminders.instance.tapped.value = null;
+    if (payload == WorkoutAlerts.payload) {
+      // Aviso del descanso: volver al entrenamiento (si Android lo cerró, se reabre).
+      _resumeWorkout();
+      return;
+    }
     if (payload.startsWith('outing:')) {
       // 'outing:<clubId>:<outingId>' → detalle de la salida (para marcar "Llegué").
       final parts = payload.split(':');
@@ -167,6 +173,8 @@ class _MainShellState extends State<MainShell>
   /// segundo plano): se reabre donde estaba, con sus series y su reloj.
   Future<void> _resumeWorkout() async {
     if (context.read<AuthProvider>().token == null || WorkoutScreen.isOpen) return;
+    // Si Android cerró la app, pudo quedar la cuenta atrás en la barra.
+    WorkoutAlerts.cancel();
     final draft = await WorkoutDraftStore.load();
     if (draft == null || !mounted || WorkoutScreen.isOpen) return;
     final screen = WorkoutScreen.fromDraft(draft);
