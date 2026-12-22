@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:app_pasos/config/theme.dart';
@@ -10,8 +9,8 @@ import 'package:app_pasos/services/location_service.dart';
 /// - GPS apagado → pide activarlo (abre ajustes de ubicación).
 /// - Permiso negado → lo solicita al sistema; si sigue negado, explica por qué.
 /// - Negado para siempre → lleva a los ajustes de la app.
-/// - "Mientras se usa la app" (Android) → recomienda "Permitir siempre" pero
-///   deja continuar: el foreground service mantiene el GPS con pantalla apagada.
+/// - "Mientras se usa la app" → basta: el foreground service mantiene el GPS
+///   con la pantalla apagada.
 Future<bool> ensureTrackingLocationAccess(BuildContext context) async {
   final access = await LocationService().checkAccess();
   if (!context.mounted) return false;
@@ -21,23 +20,10 @@ Future<bool> ensureTrackingLocationAccess(BuildContext context) async {
       return true;
 
     case LocationAccess.whileInUse:
-      if (defaultTargetPlatform != TargetPlatform.android) return true;
-      final goToSettings = await _showLocationDialog(
-        context,
-        icon: Icons.my_location,
-        title: 'Mejora la grabación',
-        message:
-            'Tienes la ubicación en "Mientras se usa la app". La carrera se '
-            'grabará igual, pero para que no se corte si Android cierra la app '
-            'en segundo plano, elige "Permitir todo el tiempo" en Ajustes.',
-        primaryLabel: 'Abrir ajustes',
-        secondaryLabel: 'Continuar así',
-      );
-      if (goToSettings == true) {
-        await Geolocator.openAppSettings();
-        return false; // Al volver, el usuario pulsa "Iniciar" de nuevo.
-      }
-      return goToSettings == false; // null = cerró el diálogo → no iniciar.
+      // Basta en todas las plataformas: el servicio en primer plano mantiene
+      // el GPS con la pantalla apagada. La app no declara
+      // ACCESS_BACKGROUND_LOCATION (Google Play lo restringe).
+      return true;
 
     case LocationAccess.serviceDisabled:
       final open = await _showLocationDialog(
@@ -75,9 +61,8 @@ Future<bool> ensureTrackingLocationAccess(BuildContext context) async {
         icon: Icons.location_disabled,
         title: 'Permiso de ubicación bloqueado',
         message:
-            'Bloqueaste el permiso de ubicación para App Pasos. Ve a Ajustes '
-            '› Permisos › Ubicación y elige "Permitir todo el tiempo" o '
-            '"Mientras se usa la app".',
+            'Bloqueaste el permiso de ubicación para HybridPace. Ve a Ajustes '
+            '› Permisos › Ubicación y elige "Mientras se usa la app".',
         primaryLabel: 'Abrir ajustes',
         secondaryLabel: 'Cancelar',
       );

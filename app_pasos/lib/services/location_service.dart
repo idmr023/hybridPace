@@ -45,7 +45,7 @@ class LocationService {
     }
     if (permission == LocationPermission.deniedForever) {
       throw Exception(
-        'Permiso de ubicación bloqueado. Actívalo en Ajustes > Aplicaciones > app pasos > Permisos > Ubicación.',
+        'Permiso de ubicación bloqueado. Actívalo en Ajustes > Aplicaciones > HybridPace > Permisos > Ubicación.',
       );
     }
     if (permission == LocationPermission.denied) {
@@ -101,7 +101,7 @@ class LocationService {
               distanceFilter: _distanceFilterMeters,
               intervalDuration: const Duration(seconds: 3),
               foregroundNotificationConfig: const ForegroundNotificationConfig(
-                notificationTitle: 'App Pasos está registrando tu carrera',
+                notificationTitle: 'HybridPace está registrando tu carrera',
                 notificationText:
                     'El tracking continúa activo mientras usas otra app.',
                 notificationChannelName: 'Tracking en vivo',
@@ -155,7 +155,6 @@ class LocationService {
   Stream<Position> _withRawGps(Stream<Position> fused) {
     late final StreamController<Position> controller;
     StreamSubscription<Position>? fusedSub;
-    StreamSubscription<dynamic>? rawSub;
     controller = StreamController<Position>(
       onListen: () {
         fusedSub = fused.listen(
@@ -163,21 +162,46 @@ class LocationService {
           onError: controller.addError,
           onDone: controller.close,
         );
-        rawSub = _rawGpsChannel.receiveBroadcastStream().listen(
-          (event) {
-            final p = _positionFromRaw(event);
-            if (p != null) controller.add(p);
-          },
-          // Sin GPS crudo (permiso/proveedor): queda solo Fused, como antes.
-          onError: (Object e) => debugPrint('[Location] GPS crudo no disponible: $e'),
-        );
+        _rawTarget = controller;
+        _listenRawGps();
       },
       onCancel: () async {
-        await rawSub?.cancel();
+        _rawTarget = null;
+        await _rawGpsSub?.cancel();
+        _rawGpsSub = null;
         await fusedSub?.cancel();
       },
     );
     return controller.stream;
+  }
+
+  StreamController<Position>? _rawTarget;
+  StreamSubscription<dynamic>? _rawGpsSub;
+
+  void _listenRawGps() {
+    final target = _rawTarget;
+    if (target == null) return;
+    _rawGpsSub = _rawGpsChannel.receiveBroadcastStream().listen(
+      (event) {
+        final p = _positionFromRaw(event);
+        if (p != null) target.add(p);
+      },
+      // Sin GPS crudo (permiso/proveedor): queda solo Fused, como antes.
+      onError: (Object e) => debugPrint('[Location] GPS crudo no disponible: $e'),
+    );
+  }
+
+  /// Vuelve a pedir fixes al chip GPS sin tocar el stream de Fused ni el
+  /// servicio en primer plano. Sirve con la app en segundo plano: Android no
+  /// deja volver a arrancar el servicio de ubicación desde ahí sin el permiso
+  /// "Permitir todo el tiempo", pero mientras el servicio siga vivo sí deja
+  /// registrar de nuevo el GPS crudo. Devuelve false si no hay stream activo.
+  Future<bool> restartRawGps() async {
+    if (_rawTarget == null) return false;
+    await _rawGpsSub?.cancel();
+    _rawGpsSub = null;
+    _listenRawGps();
+    return true;
   }
 
   static Position? _positionFromRaw(dynamic event) {

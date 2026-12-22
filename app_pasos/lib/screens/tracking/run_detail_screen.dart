@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../../utils/live_speed.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -28,7 +29,10 @@ class RunDetailScreen extends StatefulWidget {
   /// Espectador viendo una carrera ajena ya finalizada: sin eliminar.
   final bool readOnly;
 
-  const RunDetailScreen({super.key, required this.session, this.readOnly = false});
+  /// Abre la galería de portadas en cuanto carga el recorrido.
+  final bool openCover;
+
+  const RunDetailScreen({super.key, required this.session, this.readOnly = false, this.openCover = false});
 
   @override
   State<RunDetailScreen> createState() => _RunDetailScreenState();
@@ -38,6 +42,7 @@ class _RunDetailScreenState extends State<RunDetailScreen> {
   final CachedTileProvider _tiles = CachedTileProvider();
   RunAnalysis? _run;
   String? _error;
+  late bool _coverPending = widget.openCover;
 
   Map<String, dynamic> get _s => widget.session;
   String get _code => _s['code'].toString();
@@ -70,7 +75,12 @@ class _RunDetailScreenState extends State<RunDetailScreen> {
         sessionDistanceKm: (_s['totalDistance'] as num?)?.toDouble(),
         sessionDuration: start != null && end != null ? end.difference(start) : null,
       );
-      if (mounted) setState(() => _run = run);
+      if (!mounted) return;
+      setState(() => _run = run);
+      if (_coverPending) {
+        _coverPending = false;
+        _openCover(run);
+      }
     } catch (e) {
       if (mounted) {
         setState(() => _error = 'No se pudo cargar el recorrido. Revisa tu conexión.');
@@ -116,7 +126,28 @@ class _RunDetailScreenState extends State<RunDetailScreen> {
     );
   }
 
-  void _openCover(RunAnalysis run) {
+  /// Recap de ánimos (para el diseño "Ánimos del Público"). Best-effort: si
+  /// falla, usa solo el conteo de la lista.
+  Future<Map<String, dynamic>?> _loadCheers() async {
+    final count = (_s['cheersCount'] as num?)?.toInt() ?? 0;
+    if (count <= 0) return null;
+    try {
+      final token = await const FlutterSecureStorage().read(key: 'auth_token');
+      final r = await apiHttp.get(
+        Uri.parse('${ApiConfig.baseUrl}/tracking/$_code/cheers'),
+        headers: {if (token != null) 'Authorization': 'Bearer $token'},
+      ).timeout(const Duration(seconds: 6));
+      if (r.statusCode == 200) {
+        final cheers = json.decode(r.body)['cheers'];
+        if (cheers is Map) return Map<String, dynamic>.from(cheers);
+      }
+    } catch (_) {}
+    return {'total': count};
+  }
+
+  Future<void> _openCover(RunAnalysis run) async {
+    final cheers = await _loadCheers();
+    if (!mounted) return;
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -125,6 +156,8 @@ class _RunDetailScreenState extends State<RunDetailScreen> {
           duration: run.duration,
           pace: run.avgPace > 0 ? formatPace(run.avgPace) : null,
           routePoints: run.points.map((p) => p.latLng).toList(),
+          routeTimes: run.points.map((p) => p.time).toList(),
+          cheers: cheers,
           title: _title,
           date: _date(_s['startedAt']),
         ),
@@ -196,6 +229,16 @@ class _RunDetailScreenState extends State<RunDetailScreen> {
                           label: const Text('Ver en 3D y compartir en historias'),
                         ),
                       ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                      child: OutlinedButton.icon(
+                        key: const ValueKey('runDetailCover'),
+                        style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                        onPressed: () => _openCover(run),
+                        icon: const Icon(Icons.auto_awesome_outlined),
+                        label: const Text('Crear portada'),
+                      ),
+                    ),
                     if (run.splits.isNotEmpty) _splits(run),
                     if (run.paceSeries.length >= 2)
                       _chart(
@@ -284,7 +327,7 @@ class _RunDetailScreenState extends State<RunDetailScreen> {
       children: [
         TileLayer(
           urlTemplate: MapTileCache.urlTemplate,
-          userAgentPackageName: 'com.apppasos.app_pasos',
+          userAgentPackageName: 'com.hybridpace.app',
           tileProvider: _tiles,
           maxZoom: 19,
         ),
@@ -325,11 +368,19 @@ class _RunDetailScreenState extends State<RunDetailScreen> {
   Widget _stats(RunAnalysis run) {
     final cheers = (_s['cheersCount'] as num?)?.toInt() ?? 0;
     final fastest = run.fastest;
+    final ride = _s['sport'] == 'ride';
     final tiles = <(String, String)>[
       ('Distancia', '${run.distanceKm.toStringAsFixed(2)} km'),
       ('Tiempo', formatRunDuration(run.duration)),
-      ('Ritmo medio', '${formatPace(run.avgPace)} /km'),
-      if (fastest != null) ('Mejor km', '${formatPace(fastest.pace)} (km ${fastest.number})'),
+      // En bici, velocidad (km/h) en vez de ritmo.
+      if (ride)
+        ('Velocidad media', liveSpeedOrPace(run.avgPace, 'ride').value)
+      else
+        ('Ritmo medio', '${formatPace(run.avgPace)} /km'),
+      if (fastest != null)
+        ride
+            ? ('Mejor km', '${liveSpeedOrPace(fastest.pace, 'ride').value} (km ${fastest.number})')
+            : ('Mejor km', '${formatPace(fastest.pace)} (km ${fastest.number})'),
       if (run.elevation.length >= 2) ('Subida', '+${run.elevationGain.round()} m'),
       if (cheers > 0) ('Ánimos', '🔥 $cheers'),
     ];
@@ -409,7 +460,10 @@ class _RunDetailScreenState extends State<RunDetailScreen> {
               ),
             ),
           const SizedBox(height: 4),
-          Text('Ritmo en min/km. ⚡ km más rápido · 🐢 más lento', style: AppTheme.bodySmall),
+          Text(
+            _s['sport'] == 'ride' ? 'Tiempo de cada km. ⚡ km más rápido · 🐢 más lento' : 'Ritmo en min/km. ⚡ km más rápido · 🐢 más lento',
+            style: AppTheme.bodySmall,
+          ),
         ],
       ),
     );
@@ -431,7 +485,7 @@ class _RunDetailScreenState extends State<RunDetailScreen> {
     final minY = ys.reduce((a, b) => a < b ? a : b);
     final maxY = ys.reduce((a, b) => a > b ? a : b);
     final pad = ((maxY - minY) * 0.15).clamp(invert ? 0.1 : 5.0, 200.0);
-    final axis = TextStyle(color: AppTheme.darkGrey, fontSize: 10);
+    final axis = TextStyle(color: AppTheme.darkGrey, fontSize: 11);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),

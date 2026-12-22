@@ -9,7 +9,7 @@ import '../../widgets/glass_card.dart';
 import '../../widgets/loading_states.dart';
 import '../../widgets/screen_top_bar.dart';
 import 'exercise_library_screen.dart';
-import 'active_workout_resume.dart';
+import 'workout_screen.dart';
 
 class RoutineBuilderScreen extends StatefulWidget {
   final Routine? editRoutine;
@@ -131,11 +131,17 @@ class _RoutineBuilderScreenState extends State<RoutineBuilderScreen> {
 
   void _startWorkout() {
     if (_exercises.isEmpty) return;
-    startWorkoutSafely(
+    Navigator.push(
       context,
-      routineName: _nameController.text.trim().isNotEmpty ? _nameController.text.trim() : 'Rutina',
-      exercises: _exercises,
-      routineId: widget.editRoutine?.id,
+      MaterialPageRoute(
+        builder: (_) => WorkoutScreen(
+          routineName: _nameController.text.trim().isNotEmpty
+              ? _nameController.text.trim()
+              : 'Rutina',
+          exercises: _exercises,
+          routineId: widget.editRoutine?.id,
+        ),
+      ),
     );
   }
 
@@ -296,7 +302,7 @@ class _RoutineBuilderScreenState extends State<RoutineBuilderScreen> {
                   SizedBox(
                     width: 32,
                     height: 32,
-                    child: IconButton(
+                    child: IconButton(tooltip: 'Quitar ejercicio',
                       icon: const Icon(Icons.close, color: AppTheme.error, size: 18),
                       onPressed: () {
                         setState(() => _exercises.removeAt(i));
@@ -353,7 +359,7 @@ class _RoutineBuilderScreenState extends State<RoutineBuilderScreen> {
           ),
           child: Column(
             children: [
-              Text(label, style: const TextStyle(fontSize: 9, color: AppTheme.darkGrey, fontWeight: FontWeight.w600)),
+              Text(label, style: const TextStyle(fontSize: 12, color: AppTheme.darkGrey, fontWeight: FontWeight.w600)),
               const SizedBox(height: 2),
               TextFormField(
                 initialValue: value,
@@ -406,7 +412,7 @@ class _RoutineBuilderScreenState extends State<RoutineBuilderScreen> {
       ),
       child: Column(
         children: [
-          const Text('Reps', style: TextStyle(fontSize: 9, color: AppTheme.darkGrey, fontWeight: FontWeight.w600)),
+          const Text('Reps', style: TextStyle(fontSize: 12, color: AppTheme.darkGrey, fontWeight: FontWeight.w600)),
           const SizedBox(height: 2),
           isCustom
               ? TextFormField(
@@ -454,7 +460,7 @@ class _RoutineBuilderScreenState extends State<RoutineBuilderScreen> {
       ),
       child: Column(
         children: [
-          Text(label, style: TextStyle(fontSize: 9, color: AppTheme.darkGrey, fontWeight: FontWeight.w600)),
+          Text(label, style: TextStyle(fontSize: 12, color: AppTheme.darkGrey, fontWeight: FontWeight.w600)),
           const SizedBox(height: 2),
           TextFormField(
             initialValue: value,
@@ -502,7 +508,7 @@ class _RoutineBuilderScreenState extends State<RoutineBuilderScreen> {
                         children: [
                           const Icon(Icons.play_arrow, size: 20),
                           const SizedBox(width: 6),
-                          const Text('ENTRENAR', style: TextStyle(fontWeight: FontWeight.w700, letterSpacing: 0.4)),
+                          const Text('INICIAR', style: TextStyle(fontWeight: FontWeight.w700, letterSpacing: 0.4)),
                         ],
                       ),
                     ),

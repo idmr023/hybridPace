@@ -60,14 +60,16 @@ async function syncStrava(user, plan) {
 }
 
 /**
- * Para el panel del coach: si el atleta tiene Strava y su plan no se
- * sincronizó en `maxAgeH` horas, lo pone al día (en silencio: si Strava
- * falla, se queda como estaba). Devuelve true si cambió algo.
+ * Pone al día la bitácora con las carreras de la app y, si `strava` y el
+ * atleta tiene Strava sin sincronizar en `maxAgeH` horas, con Strava (en
+ * silencio: si Strava falla, se queda como estaba). El panel del coach pasa
+ * `strava: false`: el coach no ve datos de Strava (ver planWithoutStrava).
+ * Devuelve true si cambió algo.
  */
-async function freshenPlan(user, plan, { maxAgeH = 6, now = new Date() } = {}) {
+async function freshenPlan(user, plan, { maxAgeH = 6, now = new Date(), strava = true } = {}) {
   let changed = await syncAppRuns(plan);
   const stale = !plan.stravaSyncedAt || now - new Date(plan.stravaSyncedAt) > maxAgeH * 3600000;
-  if (user && hasStrava(user) && stale) {
+  if (strava && user && hasStrava(user) && stale) {
     try {
       await syncStrava(user, plan);
       changed = true;

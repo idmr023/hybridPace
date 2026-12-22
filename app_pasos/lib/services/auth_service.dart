@@ -42,20 +42,7 @@ class AuthService {
 
   Future<void> _saveSession(String token, User user) async {
     await _storage.write(key: _tokenKey, value: token);
-    await _storage.write(key: _userKey, value: jsonEncode({
-      'id': user.id,
-      'username': user.username,
-      'displayName': user.displayName,
-      'role': user.role,
-      'avatar': user.avatar,
-      'xp': user.xp,
-      'level': user.level,
-      'title': user.title,
-      'weight': user.weight,
-      'height': user.height,
-      'goal': user.goal,
-      'hasStrava': user.hasStrava,
-    }));
+    await _storage.write(key: _userKey, value: jsonEncode(user.toStorageJson()));
   }
 
   Future<void> logout() async {
@@ -82,7 +69,7 @@ class AuthService {
     });
   }
 
-  Future<Map<String, dynamic>> register(String username, String password, String displayName) async {
+  Future<Map<String, dynamic>> register(String username, String password, String displayName, {String accountType = 'athlete', String? avatar}) async {
     return _withRetry(() async {
       final response = await apiHttp.post(
         Uri.parse('${ApiConfig.baseUrl}/auth/register'),
@@ -91,6 +78,8 @@ class AuthService {
           'username': username,
           'password': password,
           'displayName': displayName,
+          'accountType': accountType,
+          if (avatar != null) 'avatar': avatar,
         }),
       ).timeout(ApiConfig.timeout);
 
@@ -128,20 +117,22 @@ class AuthService {
     }
 
     final user = User.fromJson(data['user']);
-    await _storage.write(key: _userKey, value: jsonEncode({
-      'id': user.id,
-      'username': user.username,
-      'displayName': user.displayName,
-      'role': user.role,
-      'avatar': user.avatar,
-      'xp': user.xp,
-      'level': user.level,
-      'title': user.title,
-      'weight': user.weight,
-      'height': user.height,
-      'goal': user.goal,
-      'hasStrava': user.hasStrava,
-    }));
+    await _storage.write(key: _userKey, value: jsonEncode(user.toStorageJson()));
+    return user;
+  }
+
+  /// POST /auth/coach: marca la cuenta como coach (Sprint 10).
+  Future<User> becomeCoach(String token) async {
+    final response = await apiHttp.post(
+      Uri.parse('${ApiConfig.baseUrl}/auth/coach'),
+      headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer $token'},
+    ).timeout(ApiConfig.timeout);
+    final data = _parseJson(response);
+    if (response.statusCode != 200) {
+      throw Exception(data['error'] ?? 'No se pudo activar la cuenta de coach');
+    }
+    final user = User.fromJson(data['user']);
+    await _storage.write(key: _userKey, value: jsonEncode(user.toStorageJson()));
     return user;
   }
 
@@ -160,6 +151,24 @@ class AuthService {
     }
 
     return User.fromJson(data['user']);
+  }
+
+  /// Elimina la cuenta y sus datos en el servidor y cierra la sesión local.
+  Future<void> deleteAccount(String token, String password) async {
+    final response = await apiHttp.post(
+      Uri.parse('${ApiConfig.baseUrl}/auth/delete-account'),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+      body: jsonEncode({'password': password}),
+    ).timeout(const Duration(seconds: 90));
+
+    final data = _parseJson(response);
+    if (response.statusCode != 200) {
+      throw Exception(data['error'] ?? 'No se pudo eliminar la cuenta');
+    }
+    await logout();
   }
 
   Future<String> changePassword(String token, String currentPassword, String newPassword) async {

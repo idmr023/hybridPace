@@ -16,6 +16,45 @@ enum TemplateType {
   dorsal,
   fotoMapa,
   atardecer,
+  // Diseños para compartir (A-1, docs/IMPLEMENTACIONES_FUTURAS.md): en
+  // aura_share_templates.dart; además de 9:16 admiten 4:5 y 1:1.
+  lineaArte,
+  ritmoColor,
+  stickerDatos,
+  animos,
+  // Diseños pro (aura_pro_templates.dart). Sin fondo (PNG transparente):
+  textoLimpio,
+  bandaDatos,
+  soloRuta,
+  etiqueta,
+  // Con tu foto:
+  editorial,
+  suizo,
+  marco,
+  fichaTecnica,
+  // Bocetos (docs/Bocetos de portadas): todo en los bordes, la foto manda.
+  // En aura_photo_templates.dart; admiten 4:5 y 1:1 y se ponen sobre video.
+  rutaFirma,
+  pulsoRitmo,
+  constelacion,
+  lineaMetro,
+  boletoCombi,
+  recortePeriodico,
+  ofertaBodega,
+  tableroAuto,
+}
+
+/// Formato de exportación. Las plantillas con [TemplateTypeX.supportsFormats]
+/// admiten los tres; el resto siempre exporta historia 9:16.
+enum ShareFormat {
+  story(9 / 16, '9:16', 'Historia'),
+  post(4 / 5, '4:5', 'Post'),
+  square(1, '1:1', 'Cuadrado');
+
+  final double ratio;
+  final String label;
+  final String title;
+  const ShareFormat(this.ratio, this.label, this.title);
 }
 
 extension TemplateTypeX on TemplateType {
@@ -34,6 +73,26 @@ extension TemplateTypeX on TemplateType {
       case TemplateType.dorsal: return 'dorsal';
       case TemplateType.fotoMapa: return 'foto_mapa';
       case TemplateType.atardecer: return 'atardecer';
+      case TemplateType.animos: return 'animos';
+      case TemplateType.stickerDatos: return 'sticker_datos';
+      case TemplateType.ritmoColor: return 'ritmo_color';
+      case TemplateType.lineaArte: return 'linea_arte';
+      case TemplateType.textoLimpio: return 'texto_limpio';
+      case TemplateType.bandaDatos: return 'banda_datos';
+      case TemplateType.soloRuta: return 'solo_ruta';
+      case TemplateType.etiqueta: return 'etiqueta';
+      case TemplateType.editorial: return 'editorial';
+      case TemplateType.suizo: return 'suizo';
+      case TemplateType.marco: return 'marco';
+      case TemplateType.fichaTecnica: return 'ficha_tecnica';
+      case TemplateType.rutaFirma: return 'ruta_firma';
+      case TemplateType.pulsoRitmo: return 'pulso_ritmo';
+      case TemplateType.constelacion: return 'constelacion';
+      case TemplateType.lineaMetro: return 'linea_metro';
+      case TemplateType.boletoCombi: return 'boleto_combi';
+      case TemplateType.recortePeriodico: return 'recorte_periodico';
+      case TemplateType.ofertaBodega: return 'oferta_bodega';
+      case TemplateType.tableroAuto: return 'tablero_auto';
     }
   }
 
@@ -52,6 +111,26 @@ extension TemplateTypeX on TemplateType {
       case TemplateType.dorsal: return 'Dorsal Retro';
       case TemplateType.fotoMapa: return 'Foto + Mapa';
       case TemplateType.atardecer: return 'Atardecer';
+      case TemplateType.animos: return 'Ánimos del Público';
+      case TemplateType.stickerDatos: return 'Sticker de Datos';
+      case TemplateType.ritmoColor: return 'Ritmo en Color';
+      case TemplateType.lineaArte: return 'Línea de Arte';
+      case TemplateType.textoLimpio: return 'Texto limpio';
+      case TemplateType.bandaDatos: return 'Banda de datos';
+      case TemplateType.soloRuta: return 'Solo ruta';
+      case TemplateType.etiqueta: return 'Etiqueta';
+      case TemplateType.editorial: return 'Editorial';
+      case TemplateType.suizo: return 'Suizo';
+      case TemplateType.marco: return 'Marco';
+      case TemplateType.fichaTecnica: return 'Ficha técnica';
+      case TemplateType.rutaFirma: return 'Ruta-firma';
+      case TemplateType.pulsoRitmo: return 'Pulso de ritmo';
+      case TemplateType.constelacion: return 'Constelación';
+      case TemplateType.lineaMetro: return 'Línea de metro';
+      case TemplateType.boletoCombi: return 'Boleto de combi';
+      case TemplateType.recortePeriodico: return 'Recorte de periódico';
+      case TemplateType.ofertaBodega: return 'Oferta de bodega';
+      case TemplateType.tableroAuto: return 'Tablero de auto';
     }
   }
 
@@ -70,6 +149,26 @@ extension TemplateTypeX on TemplateType {
       case TemplateType.dorsal: return 'Número de carrera vintage';
       case TemplateType.fotoMapa: return 'Mitad foto, mitad mapa';
       case TemplateType.atardecer: return 'Degradado retro con sol';
+      case TemplateType.animos: return 'Quién te animó en vivo';
+      case TemplateType.stickerDatos: return 'PNG transparente para tu foto';
+      case TemplateType.ritmoColor: return 'La ruta pintada por ritmo';
+      case TemplateType.lineaArte: return 'Tu ruta como logotipo';
+      case TemplateType.textoLimpio: return 'Solo texto, sin fondo';
+      case TemplateType.bandaDatos: return 'Fila de datos al pie, sin fondo';
+      case TemplateType.soloRuta: return 'Trazado y km, sin fondo';
+      case TemplateType.etiqueta: return 'Ficha compacta para pegar';
+      case TemplateType.editorial: return 'Tu foto con datos de revista';
+      case TemplateType.suizo: return 'Retícula clara y tipografía';
+      case TemplateType.marco: return 'Foto enmarcada con su ficha';
+      case TemplateType.fichaTecnica: return 'Datos en retícula de celdas';
+      case TemplateType.rutaFirma: return 'Tu recorrido como un autógrafo';
+      case TemplateType.pulsoRitmo: return 'Cada km es un latido';
+      case TemplateType.constelacion: return 'Cada km es una estrella';
+      case TemplateType.lineaMetro: return 'Cada km es una estación';
+      case TemplateType.boletoCombi: return 'Pasaje S/ 0.00: correr es gratis';
+      case TemplateType.recortePeriodico: return 'Tu carrera en titular';
+      case TemplateType.ofertaBodega: return 'Antes: sofá. Ahora: tu tiempo';
+      case TemplateType.tableroAuto: return 'Velocímetro de ritmo y odómetro';
     }
   }
 
@@ -88,6 +187,26 @@ extension TemplateTypeX on TemplateType {
       case TemplateType.dorsal: return Icons.confirmation_number;
       case TemplateType.fotoMapa: return Icons.splitscreen;
       case TemplateType.atardecer: return Icons.wb_twilight;
+      case TemplateType.animos: return Icons.local_fire_department;
+      case TemplateType.stickerDatos: return Icons.layers_outlined;
+      case TemplateType.ritmoColor: return Icons.speed;
+      case TemplateType.lineaArte: return Icons.gesture;
+      case TemplateType.textoLimpio: return Icons.text_fields;
+      case TemplateType.bandaDatos: return Icons.view_stream_outlined;
+      case TemplateType.soloRuta: return Icons.route_outlined;
+      case TemplateType.etiqueta: return Icons.label_outline;
+      case TemplateType.editorial: return Icons.photo_outlined;
+      case TemplateType.suizo: return Icons.grid_on;
+      case TemplateType.marco: return Icons.crop_portrait;
+      case TemplateType.fichaTecnica: return Icons.dashboard_outlined;
+      case TemplateType.rutaFirma: return Icons.draw_outlined;
+      case TemplateType.pulsoRitmo: return Icons.monitor_heart_outlined;
+      case TemplateType.constelacion: return Icons.auto_awesome_outlined;
+      case TemplateType.lineaMetro: return Icons.directions_subway_outlined;
+      case TemplateType.boletoCombi: return Icons.receipt_long_outlined;
+      case TemplateType.recortePeriodico: return Icons.newspaper_outlined;
+      case TemplateType.ofertaBodega: return Icons.sell_outlined;
+      case TemplateType.tableroAuto: return Icons.speed_outlined;
     }
   }
 
@@ -108,11 +227,167 @@ extension TemplateTypeX on TemplateType {
       case TemplateType.dorsal: return const Color(0xFFE63946);
       case TemplateType.fotoMapa: return const Color(0xFF00E5A0);
       case TemplateType.atardecer: return const Color(0xFFFF7A45);
+      case TemplateType.animos: return const Color(0xFFFF6B35);
+      case TemplateType.stickerDatos: return const Color(0xFFFFC94A);
+      case TemplateType.ritmoColor: return const Color(0xFFEF4444);
+      case TemplateType.lineaArte: return const Color(0xFFFF4D2E);
+      case TemplateType.textoLimpio: return const Color(0xFFFFFFFF);
+      case TemplateType.bandaDatos: return const Color(0xFFFFFFFF);
+      case TemplateType.soloRuta: return const Color(0xFFFFFFFF);
+      case TemplateType.etiqueta: return const Color(0xFFFF4D2E);
+      case TemplateType.editorial: return const Color(0xFFFF4D2E);
+      case TemplateType.suizo: return const Color(0xFFE63322);
+      case TemplateType.marco: return const Color(0xFFFF4D2E);
+      case TemplateType.fichaTecnica: return const Color(0xFF00E5A0);
+      case TemplateType.rutaFirma: return const Color(0xFFFF5A1F);
+      case TemplateType.pulsoRitmo: return const Color(0xFFFF5A1F);
+      case TemplateType.constelacion: return const Color(0xFFFF5A1F);
+      case TemplateType.lineaMetro: return const Color(0xFFFF5A1F);
+      case TemplateType.boletoCombi: return const Color(0xFFE8461E);
+      case TemplateType.recortePeriodico: return const Color(0xFFE8461E);
+      case TemplateType.ofertaBodega: return const Color(0xFFFF5A1F);
+      case TemplateType.tableroAuto: return const Color(0xFFFF5A1F);
     }
   }
 
   /// true para las portadas v4 (soportan foto de fondo, acento, fuente y título).
   bool get isCover => index >= TemplateType.revista.index;
+
+  /// true si además de 9:16 se puede exportar en 4:5 y 1:1.
+  bool get supportsFormats => index >= TemplateType.lineaArte.index;
+
+  /// true si el fondo exportado es transparente (sticker para pegar encima de
+  /// una foto propia).
+  bool get isTransparent => const {
+        TemplateType.stickerDatos,
+        TemplateType.textoLimpio,
+        TemplateType.bandaDatos,
+        TemplateType.soloRuta,
+        TemplateType.etiqueta,
+      }.contains(this);
+
+  /// Grupos de la galería a los que pertenece (puede ser más de uno).
+  Set<ShareGroup> get groups => {
+        for (final g in ShareGroup.values)
+          if (g != ShareGroup.todos && g.types.contains(this)) g,
+      };
+
+  /// true si se puede poner encima de un video (ver [ShareGroup.video]).
+  bool get supportsVideo => ShareGroup.video.types.contains(this);
+}
+
+/// Filtros de la galería de diseños (burbujas arriba). Un diseño puede estar
+/// en varios grupos; "Todos" los muestra todos.
+enum ShareGroup {
+  todos('Todos', 'Todos los diseños.'),
+  serio('Serio', 'Retícula, datos claros y tipografía sobria.'),
+  minimalista('Minimalista', 'Lo justo: la ruta o los números y nada más.'),
+  conFoto('Con tu foto', 'Elige «Tu foto de fondo»: el diseño va encima.'),
+  video('Sobre video', 'Elige un video: el diseño va encima y descargas el .mp4.'),
+  sinFondo('Sin fondo', 'PNG transparente: en Instagram pégalo como sticker sobre tu foto o video.'),
+  creativo('Creativo', 'Ilustraciones y juegos con tus datos.'),
+  peru('Hecho en Perú', 'Objetos de papel pegados sobre la foto, con humor limeño.'),
+  clasicas('Clásicas', 'Los primeros diseños. Historia 9:16.');
+
+  final String label;
+  final String note;
+  const ShareGroup(this.label, this.note);
+
+  Set<TemplateType> get types {
+    switch (this) {
+      case ShareGroup.todos:
+        return TemplateType.values.toSet();
+      case ShareGroup.serio:
+        return const {
+          TemplateType.lineaMetro,
+          TemplateType.pulsoRitmo,
+          TemplateType.editorial,
+          TemplateType.suizo,
+          TemplateType.marco,
+          TemplateType.fichaTecnica,
+          TemplateType.bandaDatos,
+          TemplateType.etiqueta,
+          TemplateType.cartografo,
+          TemplateType.diario,
+          TemplateType.timeline,
+        };
+      case ShareGroup.minimalista:
+        return const {
+          TemplateType.rutaFirma,
+          TemplateType.constelacion,
+          TemplateType.textoLimpio,
+          TemplateType.soloRuta,
+          TemplateType.lineaArte,
+          TemplateType.stickerDatos,
+          TemplateType.minimal,
+        };
+      case ShareGroup.conFoto:
+        return const {
+          TemplateType.rutaFirma,
+          TemplateType.pulsoRitmo,
+          TemplateType.constelacion,
+          TemplateType.lineaMetro,
+          TemplateType.boletoCombi,
+          TemplateType.recortePeriodico,
+          TemplateType.ofertaBodega,
+          TemplateType.tableroAuto,
+          TemplateType.editorial,
+          TemplateType.suizo,
+          TemplateType.marco,
+          TemplateType.fichaTecnica,
+          TemplateType.lineaArte,
+          TemplateType.ritmoColor,
+          TemplateType.animos,
+          TemplateType.revista,
+          TemplateType.neonNocturno,
+          TemplateType.minimal,
+          TemplateType.polaroid,
+          TemplateType.podio,
+          TemplateType.dorsal,
+          TemplateType.fotoMapa,
+          TemplateType.atardecer,
+        };
+      case ShareGroup.video:
+        // Diseños que dejan la imagen libre: van encima del video sin fondo.
+        return const {
+          TemplateType.rutaFirma,
+          TemplateType.pulsoRitmo,
+          TemplateType.constelacion,
+          TemplateType.lineaMetro,
+          TemplateType.boletoCombi,
+          TemplateType.recortePeriodico,
+          TemplateType.ofertaBodega,
+          TemplateType.tableroAuto,
+          TemplateType.textoLimpio,
+          TemplateType.bandaDatos,
+          TemplateType.soloRuta,
+          TemplateType.stickerDatos,
+          TemplateType.editorial,
+        };
+      case ShareGroup.sinFondo:
+        return TemplateType.values.where((t) => t.isTransparent).toSet();
+      case ShareGroup.creativo:
+        return const {
+          TemplateType.constelacion,
+          TemplateType.tableroAuto,
+          TemplateType.ritmoColor,
+          TemplateType.animos,
+          TemplateType.revista,
+          TemplateType.neonNocturno,
+          TemplateType.polaroid,
+          TemplateType.podio,
+          TemplateType.dorsal,
+          TemplateType.fotoMapa,
+          TemplateType.atardecer,
+          TemplateType.distanciaRey,
+          TemplateType.cyberHud,
+        };
+      case ShareGroup.peru:
+        return const {TemplateType.boletoCombi, TemplateType.recortePeriodico, TemplateType.ofertaBodega};
+      case ShareGroup.clasicas:
+        return TemplateType.values.where((t) => !t.isCover).toSet();
+    }
+  }
 }
 
 class AuraMetricsConfig {

@@ -1,8 +1,8 @@
 # Panel de escritorio (organizadores, coaches y clubes)
 
-App Pasos no tiene una app de escritorio aparte: es **la misma app Flutter**
+HybridPace no tiene una app de escritorio aparte: es **la misma app Flutter**
 con un layout de escritorio que se activa en pantallas anchas. Se usa desde el
-navegador de la PC, se instala como **PWA** ("Instalar App Pasos" en Chrome o
+navegador de la PC, se instala como **PWA** ("Instalar HybridPace" en Chrome o
 Edge) o se compila como `.exe` de Windows. Mismo backend, mismo login y mismos
 datos que el celular.
 
@@ -309,6 +309,49 @@ Tests: `backend/tests/coachPanel.test.js`, `app_pasos/test/coach_panel_test.dart
 | `PATCH …/registrations/:rid` `{result: {status, time} \| null}` | Corregir un resultado |
 | `GET /api/public/events/:slug/results` | Resultados publicados (404 si no) |
 
+### Evento en vivo (mapa público y tiempos por GPS)
+
+Para carreras pequeñas sin chip: todos los corredores en un mapa público, la
+familia busca por dorsal y anima, y el tiempo sale del GPS.
+
+- **Organizador** (tarjeta *Seguimiento en vivo* en la gestión del evento,
+  `event_live_card.dart`): activar; ruta `.gpx` opcional (fija salida = primer
+  punto y meta = último); **Salida aquí** / **Meta aquí** con el GPS del celular;
+  **Dar la largada** (reloj oficial, se puede borrar); copiar el enlace
+  `/e/:slug/vivo`; **Calcular tiempos por GPS** (recalcula todo, p. ej. si la
+  largada se marcó tarde). La página `/e/:slug` muestra el aviso del vivo.
+- **Corredor**: Correr → **Correr un evento (con dorsal)** con el código de
+  inscripción + documento (igual que en la web). Solo inscripciones
+  confirmadas, desde 12 h antes hasta 24 h después de la hora del evento. La
+  primera vez la inscripción queda vinculada a su cuenta (otra cuenta → 403).
+  La carrera es pública, se titula `Evento · #dorsal`, trae la ruta del evento y
+  al cerrar muestra el tiempo oficial.
+- **Público** (`public/event-live.html`, sin app): mapa con un pin por dorsal,
+  recorridos, salida/meta y ruta; lista *En carrera* (por km) / *Llegaron* (por
+  tiempo) / *Sin terminar*; buscador por dorsal o nombre, filtro por categoría y
+  enlace `?dorsal=1001` que centra en ese corredor. **Animar** abre
+  `/track/:code` (chat y ánimos de siempre). Solo nombre corto ("Ana P."),
+  dorsal y categoría: nunca el nombre completo ni el documento. Consulta cada
+  15 s, incremental (`since`/`known`, como el mapa del club).
+- **Tiempo por GPS** (`gpsRaceTime` en `backend/utils/eventLive.js`): salida
+  neta = último punto dentro del radio de salida (60 m) antes de dejarla, solo
+  en el primer km; llegada = primer punto en el radio de meta tras cubrir ≥ 80 %
+  de los km de la categoría (sin meta: al completar los km, interpolado).
+  Oficial = desde la largada si la hay (si no, el neto). Ignora fixes > 50 m.
+  Se calcula al cerrar la carrera (`runPostProcess` → `services/eventLive.js`);
+  si corrió dos veces vale el mejor. Un tiempo cargado o quitado a mano
+  (`result.source: 'manual'`) nunca se reemplaza. Revisar y publicar como
+  siempre en **Resultados y tiempos**.
+
+| Endpoint | Qué hace |
+|---|---|
+| `PUT /api/clubs/:id/events/:eid/live` `{enabled?, start?, finish?, route?, radiusM?, startedAt?: 'now' \| ISO \| null}` | Configurar el vivo (organizadores) |
+| `POST …/events/:eid/results/gps` | Recalcular tiempos por GPS → `{saved, skippedManual, notFinished, runs}` |
+| `POST /api/tracking/create` `{eventRegistration: {code, doc}}` | Carrera vinculada al evento → `roomCode` + `event {title, slug, bib, plannedRoute}` |
+| `GET /api/public/events/:slug/live?since&known` | Mapa público (límite propio 400/15 min por IP) |
+
+Tests: `backend/tests/eventLive.test.js`.
+
 ### Correo de confirmación
 
 Al inscribirse (gratis → "confirmada"; con precio → datos de pago), al subir el
@@ -325,7 +368,7 @@ Variables de entorno del backend (Render → Environment):
 |---|---|
 | `BREVO_API_KEY` **o** `RESEND_API_KEY` | Clave del proveedor (sin ella no se envían correos) |
 | `EMAIL_FROM` | Remitente verificado en el proveedor, ej. `inscripciones@tudominio.pe` |
-| `EMAIL_FROM_NAME` | Nombre visible (por defecto "App Pasos") |
+| `EMAIL_FROM_NAME` | Nombre visible (por defecto "HybridPace") |
 | `EMAIL_PROVIDER` | `brevo` o `resend` (opcional: se deduce de la clave) |
 | `PUBLIC_BASE_URL` | URL pública del backend para los enlaces, ej. `https://app-pasos-za8s.onrender.com` (si falta, se usa la del request) |
 
@@ -351,7 +394,7 @@ página del inscrito (la URL `/e/:slug/r/:código`; el backend toma el código d
 final) y marca la llegada / entrega de kit. En escritorio sigue el campo de
 texto (teclado o lector QR USB).
 
-### Probar en un Android real (pendiente, necesita el celular)
+### Probar en un Android real (hecho, dic. 2026)
 
 ```bash
 cd app_pasos
@@ -383,11 +426,16 @@ En el Panel del coach, tocar un atleta abre su detalle
 - Sesiones de las últimas 3 semanas y las próximas 2, con su estado (hecha,
   sin hacer, hoy, próxima o **antes de empezar**: lo anterior al día en que
   empezó a seguir el plan no cuenta como fallado, igual que el cumplimiento).
-- **De dónde salió cada "hecha"**: carrera grabada en la app, `.gpx`,
-  Strava o marcada a mano (con km y duración). Al abrir el detalle se pone al
-  día su bitácora: carreras de la app y, si tiene Strava conectado y pasaron
-  6 h, sus actividades de Strava (con su propia conexión; si Strava falla,
-  se muestra lo que había). También los entrenos fuera del plan.
+- **De dónde salió cada "hecha"**: carrera grabada en la app, `.gpx`/`.fit`
+  o marcada a mano (con km y duración). Al abrir el detalle se pone al día
+  su bitácora con las carreras de la app. También los entrenos fuera del plan.
+- **El coach nunca ve datos de Strava**: los términos de la API de Strava
+  solo dejan mostrar los datos de un usuario a ese usuario. `planWithoutStrava`
+  (`utils/coachTools.js`) quita de la bitácora lo que vino de Strava y deja
+  como no hecha la sesión que solo cumplió una actividad de Strava (lista,
+  detalle, cumplimiento y reporte); `freshenPlan(…, { strava: false })` no
+  consulta Strava desde el panel. El atleta sí ve su Strava en su bitácora.
+  Test: `backend/tests/planWithoutStrava.test.js`.
 - Carga, cumplimiento, riesgo y última carrera (lo que antes era la hoja).
 
 ### Comentarios por sesión
@@ -442,31 +490,72 @@ Strava se movió a `backend/services/planSync.js` (la usan la bitácora y el
 panel). Tests: `backend/tests/coachTools.test.js`,
 `app_pasos/test/coach_tools_test.dart`.
 
+## Solicitudes de cambio y nutrición del atleta
+
+### Solicitudes de cambio (5 al mes)
+
+El atleta que sigue el plan de un grupo toca ⇄ en una sesión de hoy en
+adelante (sin hacer) y le pide a su coach cambiarla: motivo obligatorio y,
+si quiere, qué preferiría hacer. Tiene **5 cambios por mes calendario** (hora
+local): cuentan las pendientes y las aprobadas; las rechazadas y las que
+retira no. Una sola pendiente por día. La tarjeta **Tu coach** muestra
+"Cambios pedidos este mes: n/5".
+
+El coach las ve en el detalle del atleta (sección **Solicitudes de cambio**;
+en el panel, el atleta lleva "⇄ n") y responde **Aprobar** o **No aprobar**
+con un mensaje opcional. Al aprobar puede reescribir la sesión de ese día
+(tipo, título, km, descripción, rutina de gimnasio) **solo para ese atleta**:
+queda `custom` y `mergeGroupPlan` ya no la pisa cuando se actualiza el plan
+del grupo. La respuesta le llega al atleta como comentario del coach en ese
+día (cuenta como sin leer).
+
+| Endpoint | Qué hace |
+|---|---|
+| `GET /api/plan` | `coach.changes`: `{limit, used, left, month, days: {fecha: {_id, status, reply}}}` |
+| `GET /api/plan/change-requests?tz` | Mi cupo y mis últimas 30 solicitudes |
+| `POST /api/plan/change-requests` `{date, reason, wanted?, tzOffsetMin?}` | Pedir el cambio (409 `CHANGE_LIMIT` / `PENDING`) |
+| `DELETE /api/plan/change-requests/:rid` | Retirar una pendiente (devuelve el cambio) |
+| `PATCH /api/clubs/:id/groups/:gid/athletes/:uid/change-requests/:rid` `{status: approved\|rejected, reply?, session?}` | El coach responde (y cambia la sesión) |
+| `GET …/athletes/:uid` | Ahora trae `changeRequests`, `changeQuota` y `nutrition`; `GET …/athletes` trae `requests` (pendientes) por atleta |
+
+Modelo `ChangeRequest`; lógica pura en `backend/utils/changeRequests.js`;
+test `backend/tests/changeRequests.test.js`. App: `plan_screen.dart` (atleta)
+y `lib/screens/panel/coach_athlete_extras.dart` (coach).
+
+### Nutrición planificada por el coach
+
+En el detalle del atleta, tarjeta **🥗 Nutrición** → *Planificar*: el coach
+copia el prompt de nutrición (el mismo de la importación), lo pasa a su IA y
+pega la respuesta. Se guarda como plan de comidas del atleta
+(`NutritionPlan.source: 'coach'`, con `coach` y `group`) y el atleta lo ve en
+su pantalla de Nutrición por tipo de día, con "Plan de comidas de tu coach".
+Si el atleta ya tenía uno propio se pide confirmar el reemplazo (409
+`HAS_OWN` → `replace: true`). El coach solo ve el contenido de los planes
+hechos por un coach, no el plan propio del atleta ni lo que registra que
+come. Si el atleta importa o edita su plan, vuelve a ser suyo.
+
+| Endpoint | Qué hace |
+|---|---|
+| `PUT …/athletes/:uid/nutrition` `{text}` o `{days, gel, notes}` + `preview?`, `replace?` | Guardar el plan de comidas del atleta |
+| `DELETE …/athletes/:uid/nutrition` | Quitar el plan hecho por el coach |
+
+## Constancia de pago (PDF)
+
+Para quien cobra sin RUC. Panel del coach → menú del grupo → *Constancia de
+pago*, o el ícono de recibo en el detalle de un atleta (su nombre ya viene
+puesto). `lib/screens/panel/payment_receipt.dart` arma un PDF A5 con quién
+recibe, quién paga, concepto, periodo, monto en soles, medio de pago y
+correlativo `C-AAAA-NNNN`, y lo comparte o descarga. Todo ocurre en el
+dispositivo: no hay ruta ni modelo en el backend, y el correlativo y los datos
+de quien cobra se recuerdan en SharedPreferences (por dispositivo).
+
+No es boleta ni factura: el PDF lleva la leyenda `receiptLegalNote` ("no es un
+comprobante de pago autorizado por SUNAT"). No quitarla. Test:
+`test/payment_receipt_test.dart`.
+
 ## Publicar la versión web (PWA)
 
-### GitHub Pages (recomendado, automático)
-
-URL: **https://idmr023.github.io/hybridPace/**
-
-El workflow `.github/workflows/web-pages.yml` compila la web con Flutter
-3.50.3 y la publica en GitHub Pages **cada vez que se suben cambios de
-`app_pasos/` a `main`**. Para publicar a mano:
-
-```bash
-bash scripts/publicar-web.sh   # = gh workflow run web-pages.yml --ref main
-```
-
-(o en GitHub → Actions → "Publicar web (GitHub Pages)" → *Run workflow*).
-
-Configuración, una sola vez:
-1. GitHub → Settings → Pages → *Build and deployment* → Source:
-   **GitHub Actions**.
-2. Si en Render está definida `CORS_ORIGINS`, agrégale
-   `https://idmr023.github.io` (vacía = acepta cualquier origen).
-3. Opcional: para apuntar a otra API, crea la variable de Actions
-   `WEB_BACKEND_URL` (por defecto `https://app-pasos-za8s.onrender.com/api`).
-
-### En el mismo servicio de Render que el backend
+### En el mismo servicio de Render que el backend (así está publicada)
 
 El backend sirve la app web en la raíz (`https://<backend>/`) si existe
 `backend/public/app/index.html`. Esa carpeta **no está en git** (pesa ~46 MB):
@@ -493,8 +582,7 @@ caso conviene compilar en GitHub Actions y entregarle el resultado a Render.
 ```bash
 cd app_pasos
 flutter build web --release --dart-define=BACKEND_URL=https://app-pasos-za8s.onrender.com/api
-# Resultado en build/web → Firebase Hosting, Netlify, Vercel o GitHub Pages.
-# En GitHub Pages (https://<usuario>.github.io/app_pasos/) agrega --base-href /app_pasos/
+# Resultado en build/web → Firebase Hosting, Netlify o Vercel.
 ```
 
 - Si la web queda en otro dominio, agrégalo a `CORS_ORIGINS` del backend en
@@ -517,7 +605,7 @@ producto priorizadas (diseños para compartir, entrenamiento gratis, coach):
 | 2 | Eventos con inscripción: formulario configurable, link público sin app, comprobante Yape/Plin, inscritos exportables, dorsales, check-in por código/QR | ✅ |
 | 3 | Tracking avanzado en escritorio: mapa multi-corredor en vivo, comparar carreras (fantasma), dashboard del club | ✅ (falta: mapa en vivo de un evento con dorsales, comparar con carreras de Strava/GPX) |
 | 4 | Panel del coach: grupos, plan por grupo sincronizado, carga y cumplimiento por atleta; importación unificada con prompt para la IA (plan + gym + correr) | ✅ |
-| 5 | Nutrición y peso | Pendiente |
+| 5 | Nutrición y peso | ✅ (S8 peso y medidas, S9 nutrición) |
 | 6 | Web pública: home (qué es, cómo funciona, planes: gratis para atletas, de pago para coaches), registro e inicio de sesión desde la web, cobro a coaches | Pendiente (al final) |
 
 ### Sprints (2 semanas cada uno)
@@ -529,11 +617,11 @@ producto priorizadas (diseños para compartir, entrenamiento gratis, coach):
 | S3 | Fase 2 | Eventos con inscripción pública, Yape/Plin, dorsales, check-in | ✅ |
 | S4 | Fase 3 | Mapa en vivo del club, dashboard, comparar carreras | ✅ |
 | S5 | Fase 4 | Importación con IA, grupos, plan del grupo, panel del coach | ✅ |
-| S6 | Cerrar pendientes 1–3 | Recordatorio push antes de la salida, lector QR con cámara, resultados/tiempos del evento, correo de confirmación, prueba de "Llegué" en Android | ✅ (falta probar en un Android real) |
+| S6 | Cerrar pendientes 1–3 | Recordatorio push antes de la salida, lector QR con cámara, resultados/tiempos del evento, correo de confirmación, prueba de "Llegué" en Android | ✅ (probado en un Android real) |
 | S7 | Coach 2 | Comentarios del coach por sesión, plantillas de plan reutilizables, ritmos por atleta, reporte del grupo (PDF/Excel), marcar sesiones con Strava/GPX de la bitácora | ✅ |
-| S8 | Fase 5 (a) | Registro de peso y medidas, tendencia, objetivo; vista para el coach (opt-in) | Siguiente |
-| S9 | Fase 5 (b) | Nutrición: comidas/hidratación por día, plan de carrera (carga de carbohidratos, geles), con el mismo flujo del prompt | |
-| S10 | Fase 6 (a) | Home pública: qué es, cómo funciona (atletas, coaches, clubes), planes y precios, preguntas frecuentes, política de privacidad; **dos entradas directas**: "Soy atleta" y "Soy coach" (ver abajo) | |
+| S8 | Fase 5 (a) | Registro de peso y medidas, tendencia, objetivo; vista para el coach (opt-in) — ver `docs/BODY.md` | ✅ |
+| S9 | Fase 5 (b) | Nutrición: comidas/hidratación por día, plan de carrera (carga de carbohidratos, geles), con el mismo flujo del prompt — ver `docs/NUTRITION.md` | ✅ |
+| S10 | Fase 6 (a) | Home pública: qué es, cómo funciona (atletas, coaches, clubes), planes y precios, preguntas frecuentes, política de privacidad; **dos entradas directas**: "Soy atleta" y "Soy coach" (ver abajo) — ver `docs/PUBLIC_WEB.md` | ✅ (falta completar la política de privacidad y publicar) |
 | S11 | Fase 6 (b) | Plan de pago para coaches: pasarela (Culqi / Mercado Pago / Stripe, por decidir), límites por plan, prueba gratis | |
 | S12 | Lanzamiento | Dominio, hosting web, SEO, analítica, onboarding de coaches | |
 

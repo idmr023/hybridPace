@@ -14,7 +14,8 @@ import '../providers/tracking_provider.dart';
 import 'menu_screen.dart';
 import 'home_screen.dart';
 import 'gym/gym_screen.dart';
-import 'gym/active_workout_resume.dart';
+import 'gym/workout_screen.dart';
+import '../services/workout_draft.dart';
 import 'chat/chat_screen.dart';
 import 'tracking/live_hub_screen.dart';
 import 'coach/weekly_checkin_screen.dart';
@@ -27,7 +28,9 @@ import '../services/outing_reminders.dart';
 import 'run_features/outings/outing_detail_screen.dart';
 
 class MainShell extends StatefulWidget {
-  const MainShell({super.key});
+  /// Pestaña inicial (p. ej. [tabCoachPanel] al entrar por "Soy coach").
+  final int initialTab;
+  const MainShell({super.key, this.initialTab = 0});
 
   static const tabHome = 0;
   static const tabRun = 1;
@@ -70,7 +73,7 @@ class MainShellScope extends InheritedWidget {
 
 class _MainShellState extends State<MainShell>
     with SingleTickerProviderStateMixin {
-  int _currentIndex = 0;
+  late int _currentIndex = widget.initialTab;
 
   // Fundido corto al cambiar de tab. Se anima el IndexedStack completo con
   // FadeTransition (no reconstruye hijos) para conservar el estado de cada tab.
@@ -84,7 +87,7 @@ class _MainShellState extends State<MainShell>
   // 5 tabs al iniciar y cada uno pedía sus datos a la vez (~13 peticiones
   // simultáneas a un Render gratis con muy poca CPU): todo se sentía lento.
   // Ahora cada tab se construye al visitarlo y luego conserva su estado.
-  final Set<int> _visited = {0};
+  late final Set<int> _visited = {0, widget.initialTab};
 
   void _goToTab(int index) {
     if (index == _currentIndex) return;
@@ -102,7 +105,7 @@ class _MainShellState extends State<MainShell>
     super.dispose();
   }
 
-  // Orden de las pestañas (ver MainShell.tab*): Inicio · Correr · Gimnasio ·
+  // Orden de las pestañas (ver MainShell.tab*): Inicio · Deportes · Gimnasio ·
   // Coach · Perfil. Cada dominio tiene su pestaña; lo secundario vive dentro.
   final List<Widget> _screens = const [
     HomeScreen(),
@@ -121,7 +124,7 @@ class _MainShellState extends State<MainShell>
 
   static const List<SideNavItem> _sideNavItems = [
     SideNavItem(icon: Icons.home_outlined, selectedIcon: Icons.home, label: 'Inicio'),
-    SideNavItem(icon: Icons.directions_run_outlined, selectedIcon: Icons.directions_run, label: 'Correr'),
+    SideNavItem(icon: Icons.directions_run_outlined, selectedIcon: Icons.directions_run, label: 'Deportes'),
     SideNavItem(icon: Icons.fitness_center_outlined, selectedIcon: Icons.fitness_center, label: 'Gimnasio'),
     SideNavItem(icon: Icons.chat_bubble_outline, selectedIcon: Icons.chat_bubble, label: 'Coach'),
     SideNavItem(icon: Icons.person_outline, selectedIcon: Icons.person, label: 'Perfil'),
@@ -136,8 +139,7 @@ class _MainShellState extends State<MainShell>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _initProviders();
       _onReminderTap(); // la app pudo abrirse desde una notificación
-      // Android pudo cerrar la app a mitad de un entrenamiento: ofrecer seguir.
-      promptResumeActiveWorkout(context);
+      _resumeWorkout();
     });
     CoachReminders.instance.tapped.addListener(_onReminderTap);
   }
@@ -149,8 +151,8 @@ class _MainShellState extends State<MainShell>
     if (payload == null || !mounted) return;
     CoachReminders.instance.tapped.value = null;
     if (payload == WorkoutAlerts.payload) {
-      // Notificación del descanso: volver al entrenamiento.
-      openActiveWorkoutFromNotification(context);
+      // Aviso del descanso: volver al entrenamiento (si Android lo cerró, se reabre).
+      _resumeWorkout();
       return;
     }
     if (payload.startsWith('outing:')) {
@@ -165,6 +167,26 @@ class _MainShellState extends State<MainShell>
     if (payload == 'weekly') {
       Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WeeklyCheckinScreen()));
     }
+  }
+
+  /// Entrenamiento de gimnasio que quedó a medias (Android cerró la app en
+  /// segundo plano): se reabre donde estaba, con sus series y su reloj.
+  Future<void> _resumeWorkout() async {
+    if (context.read<AuthProvider>().token == null || WorkoutScreen.isOpen) return;
+    // Si Android cerró la app, pudo quedar la cuenta atrás en la barra.
+    WorkoutAlerts.cancel();
+    final draft = await WorkoutDraftStore.load();
+    if (draft == null || !mounted || WorkoutScreen.isOpen) return;
+    final screen = WorkoutScreen.fromDraft(draft);
+    if (screen == null) {
+      WorkoutDraftStore.clear();
+      return;
+    }
+    _goToTab(MainShell.tabGym);
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Recuperamos tu entrenamiento sin terminar')),
+    );
   }
 
   void _initProviders() {
@@ -264,7 +286,7 @@ class _MainShellState extends State<MainShell>
               key: ValueKey('bottomNavTracking'),
               icon: Icon(Icons.directions_run_outlined),
               selectedIcon: Icon(Icons.directions_run),
-              label: 'Correr',
+              label: 'Deportes',
             ),
             NavigationDestination(
               icon: Icon(Icons.fitness_center_outlined),

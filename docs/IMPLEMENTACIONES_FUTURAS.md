@@ -29,12 +29,20 @@ la vitrina. Todos llevan una marca discreta ("HybridPace") en una esquina.
 | Vista 3D con relieve real + satélite, cámara de seguimiento | `Route3DScreen`, `docs/ROUTE_3D.md` |
 | Historia 9:16 y sticker transparente desde el 3D | `Route3DScreen` (exportar) |
 | Video 3D vertical para Reels (.mp4) | `public/track.html` (`recordVideo`) |
-| Portadas de rutas (Share Aura) y editor de portada | `screens/share_aura/` |
+| Portadas de rutas (Estudio, antes Share Aura) y editor de portada | `screens/share_aura/` |
 | Tarjeta de imagen de una ruta | `screens/routes/route_image_card_screen.dart` |
 | Medalla de récord personal + celebración | `services/medal_image.dart`, `record_celebration.dart` |
 | Recap de ánimos del público en vivo | `docs/LIVE_CHEERS.md` |
 
 ### A1. Estudio de diseño (una sola pantalla para crear y compartir)
+
+> **Estado (dic. 2026):** primera parte hecha **dentro del generador de
+> portadas existente** (`CoverEditorScreen`), sin pantalla nueva: las 4
+> plantillas de A-1 (Línea de arte, Ritmo en color, Sticker de datos, Ánimos)
+> como `TemplateType` en `lib/widgets/aura_share_templates.dart`, formatos
+> 9:16 / 4:5 / 1:1, sticker transparente y "Ocultar inicio y fin" activo por
+> defecto. Falta: abrir el generador desde sesiones de gym y logros, y llevar
+> las portadas clásicas a 4:5 y 1:1.
 
 Hoy las opciones de compartir están repartidas en varias pantallas. Un
 **"Estudio"** que se abre desde cualquier carrera, sesión de gym o logro:

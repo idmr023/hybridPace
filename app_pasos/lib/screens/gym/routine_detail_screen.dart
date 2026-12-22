@@ -4,34 +4,17 @@ import 'package:provider/provider.dart';
 import '../../config/theme.dart';
 import '../../models/exercise_progress.dart';
 import '../../models/routine.dart';
+import '../../models/workout.dart';
 import '../../providers/gym_provider.dart';
-import '../../widgets/glass_card.dart';
-import '../../widgets/neon_button.dart';
 import '../../widgets/screen_top_bar.dart';
+import '../../widgets/ui_kit.dart';
+import '../../data/warmups.dart';
 import 'routine_builder_screen.dart';
-import 'active_workout_resume.dart';
+import 'warmup_player_screen.dart';
+import 'workout_screen.dart';
 
-const double _kgPerLb = 0.453592;
-
-/// Minutos aproximados de una rutina: ~40 s por serie más el descanso.
-int estimatedRoutineMinutes(List<RoutineExercise> exercises) {
-  var secs = 0;
-  for (final e in exercises) {
-    final work = e.isTimed ? e.targetSeconds : 40;
-    secs += e.sets * (work + e.restTime);
-  }
-  return (secs / 60).round();
-}
-
-/// Descanso legible: 90 → "1:30 min", 120 → "2 min", 45 → "45 s".
-String formatRest(int secs) {
-  if (secs < 60) return '$secs s';
-  final m = secs ~/ 60, s = secs % 60;
-  return s == 0 ? '$m min' : '$m:${s.toString().padLeft(2, '0')} min';
-}
-
-/// Ver una rutina: ejercicios, series, descanso y el peso actual de cada uno.
-/// Desde aquí se empieza el entrenamiento o se pasa a editarla.
+/// Detalle de una rutina: sus ejercicios con el último registro, la nota fija
+/// y el peso de hoy. Arriba a la derecha, editar y eliminar; abajo, iniciar.
 class RoutineDetailScreen extends StatefulWidget {
   final Routine routine;
   const RoutineDetailScreen({super.key, required this.routine});
@@ -44,243 +27,227 @@ class _RoutineDetailScreenState extends State<RoutineDetailScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _loadProgress());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<GymProvider>().loadProgress(
+            widget.routine.exercises.map((e) => e.exerciseId).toSet().toList(),
+          );
+    });
   }
 
-  Future<void> _loadProgress() async {
-    final ids = _routine.exercises.map((e) => e.exerciseId).toSet().toList();
-    await context.read<GymProvider>().loadProgress(ids);
+  /// La rutina vigente en el provider (cambia al editarla).
+  Routine _current(GymProvider gym) => gym.routines.firstWhere(
+        (r) => r.id == widget.routine.id,
+        orElse: () => widget.routine,
+      );
+
+  Future<void> _edit(Routine routine) async {
+    await pushScreen(context, RoutineBuilderScreen(editRoutine: routine));
   }
 
-  /// La versión más reciente de la rutina (cambia si se edita).
-  Routine get _routine {
-    final list = context.read<GymProvider>().routines.where((r) => r.id == widget.routine.id);
-    return list.isNotEmpty ? list.first : widget.routine;
-  }
-
-  Future<void> _edit() async {
-    final gym = context.read<GymProvider>();
-    await Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => RoutineBuilderScreen(editRoutine: _routine)),
-    );
-    if (!mounted) return;
-    // Si se borró desde el editor, volver a la lista.
-    if (!gym.routines.any((r) => r.id == widget.routine.id)) {
-      Navigator.pop(context);
-      return;
-    }
-    setState(() {});
-    _loadProgress();
-  }
-
-  Future<void> _start() async {
-    final r = _routine;
-    if (r.exercises.isEmpty) return;
-    await startWorkoutSafely(context, routineName: r.name, exercises: r.exercises, routineId: r.id);
-    if (mounted) _loadProgress();
-  }
-
-  Future<void> _editWeight(RoutineExercise ex, ExerciseProgress? p) async {
-    final lb = p?.unit == 'lb';
-    final current = p?.currentWeightKg ?? 0;
-    final shown = lb ? current / _kgPerLb : current;
-    final controller = TextEditingController(text: shown > 0 ? formatKg((shown * 10).round() / 10) : '');
-    final value = await showDialog<double>(
+  Future<void> _delete(Routine routine) async {
+    final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(ex.exerciseName.isNotEmpty ? ex.exerciseName : 'Peso'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: InputDecoration(labelText: 'Peso actual', suffixText: lb ? 'lb' : 'kg'),
-        ),
+        title: const Text('Eliminar rutina'),
+        content: Text('Se eliminará «${routine.name}». Tus entrenamientos ya guardados no se borran.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, double.tryParse(controller.text.replaceAll(',', '.'))),
-            child: const Text('Guardar'),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: TextButton.styleFrom(foregroundColor: AppTheme.error),
+            child: const Text('Eliminar'),
           ),
         ],
       ),
     );
-    controller.dispose();
-    if (value == null || value < 0 || !mounted) return;
-    final kg = lb ? value * _kgPerLb : value;
-    final saved = await context.read<GymProvider>().updateProgress(
-      ex.exerciseId,
-      {'currentWeightKg': double.parse(kg.toStringAsFixed(2)), 'exerciseName': ex.exerciseName},
-    );
+    if (ok != true || !mounted) return;
+    final gym = context.read<GymProvider>();
+    final deleted = await gym.deleteRoutine(routine.id);
     if (!mounted) return;
-    if (saved == null) {
+    if (deleted) {
+      Navigator.pop(context);
+    } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No se pudo guardar el peso'), backgroundColor: AppTheme.error),
+        SnackBar(content: Text(gym.error ?? 'No se pudo eliminar'), backgroundColor: AppTheme.error),
       );
     }
+  }
+
+  void _start(Routine routine) {
+    if (routine.exercises.isEmpty) return;
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => WorkoutScreen(
+          routineName: routine.name,
+          // Copias: el entrenamiento puede sumar series sin tocar la rutina.
+          exercises: routine.exercises.map((e) => e.copy()).toList(),
+          routineId: routine.id,
+        ),
+      ),
+    );
+  }
+
+  /// Calentar primero (sugerido por los ejercicios) y al terminar, entrenar.
+  Future<void> _warmupThenStart(Routine routine, Warmup warmup) async {
+    final done = await pushScreen<bool>(
+      context,
+      WarmupPlayerScreen(warmup: warmup, finishLabel: 'Empezar entrenamiento'),
+    );
+    if (done == true && mounted) _start(routine);
   }
 
   @override
   Widget build(BuildContext context) {
     final gym = context.watch<GymProvider>();
-    final r = _routine;
-    final totalSets = r.exercises.fold<int>(0, (s, e) => s + e.sets);
-    final minutes = estimatedRoutineMinutes(r.exercises);
+    final routine = _current(gym);
+    final warmup = suggestWarmupFor(routine.exercises.map((e) => e.exerciseName));
+    final totalSets = routine.exercises.fold<int>(0, (s, e) => s + e.sets);
+    // Estimación: 45 s por serie + el descanso de cada una.
+    final estMin = (routine.exercises.fold<int>(0, (s, e) => s + e.sets * (45 + e.restTime)) / 60).round();
 
     return Scaffold(
       body: SafeArea(
         child: Column(
           children: [
             ScreenTopBar(
-              title: r.name.toUpperCase(),
+              title: routine.name,
               actions: [
                 IconButton(
                   tooltip: 'Editar rutina',
                   icon: const Icon(Icons.edit_outlined),
-                  onPressed: _edit,
+                  onPressed: () => _edit(routine),
+                ),
+                IconButton(
+                  tooltip: 'Eliminar rutina',
+                  icon: const Icon(Icons.delete_outline, color: AppTheme.error),
+                  onPressed: () => _delete(routine),
                 ),
               ],
             ),
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
                 children: [
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      _chip(Icons.fitness_center, '${r.exercises.length} ejercicios'),
-                      _chip(Icons.repeat, '$totalSets series'),
-                      if (minutes > 0) _chip(Icons.timer_outlined, '~$minutes min'),
-                      if (r.isWarmup) _chip(Icons.whatshot, 'Calentamiento', color: AppTheme.tertiary),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  if (r.exercises.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Text('Esta rutina no tiene ejercicios. Toca el lápiz para agregarlos.',
-                          style: AppTheme.bodyMedium, textAlign: TextAlign.center),
-                    ),
-                  for (var i = 0; i < r.exercises.length; i++)
-                    _exerciseCard(gym, i + 1, r.exercises[i]),
+                  Row(children: [
+                    Expanded(child: StatBlock(value: '${routine.exercises.length}', label: 'Ejercicios')),
+                    Expanded(child: StatBlock(value: '$totalSets', label: 'Series')),
+                    Expanded(child: StatBlock(value: '~$estMin', unit: 'min', label: 'Duración')),
+                  ]),
+                  const SizedBox(height: 20),
+                  if (routine.exercises.isEmpty)
+                    Text('Esta rutina no tiene ejercicios. Toca el lápiz para agregarlos.', style: AppTheme.bodyMedium)
+                  else
+                    for (var i = 0; i < routine.exercises.length; i++)
+                      _ExerciseTile(
+                        index: i,
+                        exercise: routine.exercises[i],
+                        progress: gym.progressFor(routine.exercises[i].exerciseId),
+                        imageUrl: _imageFor(gym, routine.exercises[i].exerciseId),
+                      ),
                 ],
               ),
             ),
-            if (r.exercises.isNotEmpty)
-              Container(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                decoration: const BoxDecoration(
-                  color: AppTheme.background,
-                  border: Border(top: BorderSide(color: AppTheme.border)),
+            Container(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+              decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppTheme.border))),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                if (routine.exercises.isNotEmpty)
+                  SizedBox(
+                    width: double.infinity,
+                    child: TextButton.icon(
+                      icon: const Icon(Icons.self_improvement, size: 18),
+                      label: Text('Calentar primero: ${warmup.title.toLowerCase()} (~${warmup.minutes} min)'),
+                      onPressed: () => _warmupThenStart(routine, warmup),
+                    ),
+                  ),
+                SizedBox(
+                  width: double.infinity,
+                  height: 52,
+                  child: ElevatedButton.icon(
+                    icon: const Icon(Icons.play_arrow),
+                    label: const Text('Iniciar entrenamiento'),
+                    onPressed: routine.exercises.isEmpty ? null : () => _start(routine),
+                  ),
                 ),
-                child: NeonButton(
-                  label: 'Empezar entrenamiento',
-                  icon: Icons.play_arrow,
-                  onPressed: _start,
-                ),
-              ),
+              ]),
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _chip(IconData icon, String text, {Color color = AppTheme.grey}) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: AppTheme.surface,
-        borderRadius: BorderRadius.circular(4),
-        border: Border.all(color: AppTheme.border),
-      ),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(icon, size: 14, color: color),
-        const SizedBox(width: 6),
-        Text(text, style: AppTheme.bodySmall.copyWith(color: color)),
-      ]),
-    );
-  }
-
-  Widget _exerciseCard(GymProvider gym, int number, RoutineExercise ex) {
-    final p = gym.progressFor(ex.exerciseId);
-    final matched = gym.exercises.where((e) => e.id == ex.exerciseId);
-    final imageUrl = matched.isNotEmpty ? matched.first.imageUrl : '';
-    final range = ex.repsMin != null && ex.repsMax != null && !ex.isTimed ? '${ex.repsMin}-${ex.repsMax}' : ex.reps;
-    final lb = p?.unit == 'lb';
-    String fmt(double kg) => lb ? '${(kg / _kgPerLb).toStringAsFixed(1)} lb' : '${formatKg(kg)} kg';
-
-    final String weightText;
-    final Color weightColor;
-    if (ex.isTimed) {
-      weightText = p != null && p.currentWeightKg > 0 ? fmt(p.currentWeightKg) : 'Peso corporal';
-      weightColor = AppTheme.grey;
-    } else if (p != null && p.currentWeightKg > 0) {
-      final next = p.weightForSet(1);
-      weightText = next > 0 && (next - p.currentWeightKg).abs() > 0.01
-          ? '${fmt(p.currentWeightKg)} → hoy ${fmt(next)}'
-          : fmt(p.currentWeightKg);
-      weightColor = AppTheme.primary;
-    } else {
-      weightText = 'Sin peso: se calibra al entrenar';
-      weightColor = AppTheme.darkGrey;
+  String _imageFor(GymProvider gym, String exerciseId) {
+    for (final e in gym.exercises) {
+      if (e.id == exerciseId) return e.imageUrl;
     }
-    final hint = [p?.next?.message ?? '', p?.loadNote ?? ''].where((s) => s.isNotEmpty).join(' · ');
+    return '';
+  }
+}
 
-    return GlassCard(
-      width: double.infinity,
+class _ExerciseTile extends StatelessWidget {
+  final int index;
+  final RoutineExercise exercise;
+  final ExerciseProgress? progress;
+  final String imageUrl;
+
+  const _ExerciseTile({
+    required this.index,
+    required this.exercise,
+    required this.progress,
+    required this.imageUrl,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final ex = exercise;
+    final p = progress;
+    final range = ex.repsMin != null && ex.repsMax != null ? '${ex.repsMin}-${ex.repsMax}' : ex.reps;
+    final unit = p?.unit ?? 'kg';
+    String w(double kg) => unit == 'lb' ? '${(kg / 0.453592).toStringAsFixed(1)} lb' : '${formatKg(kg)} kg';
+
+    final last = p?.lastSets.where((s) => s.type != SetType.warmup).toList() ?? const <WorkoutSet>[];
+    final lastTxt = last.isEmpty
+        ? null
+        : ex.isTimed
+            ? last.map((s) => '${s.seconds} s').join(' · ')
+            : last.map((s) => s.weightKg > 0 ? '${formatKg(unit == 'lb' ? s.weightKg / 0.453592 : s.weightKg)}×${s.reps}' : '${s.reps}').join(' · ');
+    final todayKg = p == null || p.isCalibrating ? 0.0 : p.weightForSet(1);
+
+    return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(12),
+      decoration: AppTheme.panel(),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: SizedBox(
-              width: 56,
-              height: 56,
-              child: imageUrl.isNotEmpty
-                  ? CachedNetworkImage(
-                      imageUrl: imageUrl,
-                      fit: BoxFit.cover,
-                      errorWidget: (_, __, ___) => _thumbPlaceholder(number),
-                    )
-                  : _thumbPlaceholder(number),
-            ),
-          ),
+          _Thumb(url: imageUrl, index: index),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(ex.exerciseName.isNotEmpty ? ex.exerciseName : 'Ejercicio',
-                    style: AppTheme.titleMedium, maxLines: 2, overflow: TextOverflow.ellipsis),
-                const SizedBox(height: 4),
-                Text('${ex.sets} series × $range${ex.isTimed ? '' : ' reps'} · descanso ${formatRest(ex.restTime)}',
-                    style: AppTheme.bodySmall),
-                const SizedBox(height: 8),
-                InkWell(
-                  borderRadius: BorderRadius.circular(4),
-                  onTap: ex.isTimed ? null : () => _editWeight(ex, p),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 2),
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Icon(Icons.monitor_weight_outlined, size: 16, color: weightColor),
-                      const SizedBox(width: 6),
-                      Flexible(
-                        child: Text(weightText,
-                            style: AppTheme.bodyMedium.copyWith(color: weightColor, fontWeight: FontWeight.w700)),
-                      ),
-                      if (!ex.isTimed) ...[
-                        const SizedBox(width: 6),
-                        const Icon(Icons.edit, size: 13, color: AppTheme.darkGrey),
-                      ],
-                    ]),
-                  ),
-                ),
-                if (hint.isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  Text(hint, style: AppTheme.bodySmall.copyWith(fontSize: 11)),
+                Text(ex.exerciseName.isNotEmpty ? ex.exerciseName : 'Ejercicio', style: AppTheme.titleMedium),
+                const SizedBox(height: 2),
+                Text('${ex.sets} × $range · descanso ${ex.restTime} s', style: AppTheme.bodySmall),
+                const SizedBox(height: 6),
+                Wrap(spacing: 6, runSpacing: 6, children: [
+                  if (todayKg > 0) _Chip('Hoy ${w(todayKg)}', accent: true),
+                  if (p != null && p.isCalibrating && !ex.isTimed) const _Chip('Calibrando'),
+                  if (!ex.isTimed && ex.incrementKg > 0) _Chip('Sube +${formatKg(ex.incrementKg)} kg'),
+                ]),
+                if (lastTxt != null) ...[
+                  const SizedBox(height: 6),
+                  Text('Última vez: $lastTxt', style: AppTheme.mono(size: 12, color: AppTheme.grey)),
+                ],
+                if (p != null && p.note.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const Icon(Icons.sticky_note_2_outlined, size: 14, color: AppTheme.gold),
+                    const SizedBox(width: 6),
+                    Expanded(child: Text(p.note, style: AppTheme.bodySmall.copyWith(color: AppTheme.white))),
+                  ]),
                 ],
               ],
             ),
@@ -289,10 +256,43 @@ class _RoutineDetailScreenState extends State<RoutineDetailScreen> {
       ),
     );
   }
+}
 
-  Widget _thumbPlaceholder(int number) => Container(
-        color: AppTheme.primary.withValues(alpha: 0.1),
-        alignment: Alignment.center,
-        child: Text('$number', style: AppTheme.titleMedium.copyWith(color: AppTheme.primary)),
-      );
+class _Thumb extends StatelessWidget {
+  final String url;
+  final int index;
+  const _Thumb({required this.url, required this.index});
+
+  @override
+  Widget build(BuildContext context) {
+    final fallback = Center(child: Text('${index + 1}', style: AppTheme.mono(size: 16, weight: FontWeight.w700, color: AppTheme.primary)));
+    return Container(
+      width: 52,
+      height: 52,
+      decoration: AppTheme.panel(color: AppTheme.surfaceAlt),
+      clipBehavior: Clip.antiAlias,
+      child: url.isEmpty
+          ? fallback
+          : CachedNetworkImage(imageUrl: url, fit: BoxFit.cover, errorWidget: (_, __, ___) => fallback),
+    );
+  }
+}
+
+class _Chip extends StatelessWidget {
+  final String text;
+  final bool accent;
+  const _Chip(this.text, {this.accent = false});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: AppTheme.panel(
+        r: AppTheme.radiusSmall,
+        color: accent ? AppTheme.primary.withValues(alpha: 0.12) : AppTheme.surfaceAlt,
+        borderColor: accent ? AppTheme.primary.withValues(alpha: 0.5) : AppTheme.border,
+      ),
+      child: Text(text, style: AppTheme.mono(size: 11, color: accent ? AppTheme.secondary : AppTheme.grey)),
+    );
+  }
 }

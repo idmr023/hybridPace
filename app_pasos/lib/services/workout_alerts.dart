@@ -22,9 +22,6 @@ class WorkoutAlerts {
   static const payload = 'workout';
   static const _askedKey = 'workout_alerts_asked_v1';
 
-  /// true mientras la pantalla del entrenamiento está abierta.
-  static bool screenOpen = false;
-
   static const _liveChannel = AndroidNotificationDetails(
     'workout_live',
     'Entrenamiento en curso',

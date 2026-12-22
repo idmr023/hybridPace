@@ -10,8 +10,10 @@ import '../../widgets/neon_button.dart';
 import 'exercise_library_screen.dart';
 import 'routine_config_screen.dart';
 import 'routine_confirm_screen.dart';
-import 'active_workout_resume.dart';
 import 'routine_detail_screen.dart';
+import '../../widgets/ui_kit.dart' show NavRow, RowGroup, pushScreen;
+import '../run_features/week_calendar_screen.dart';
+import 'warmup_player_screen.dart';
 import 'routine_import_screen.dart';
 
 class GymScreen extends StatefulWidget {
@@ -91,7 +93,6 @@ class _GymScreenState extends State<GymScreen> {
         child: CustomScrollView(
           slivers: [
             SliverToBoxAdapter(child: _buildHeader(gym)),
-            const SliverToBoxAdapter(child: ActiveWorkoutBanner()),
             if (gym.currentQuote != null)
               SliverToBoxAdapter(child: _buildQuoteBanner(gym)),
             SliverToBoxAdapter(child: _buildStreakCard(gym)),
@@ -229,7 +230,8 @@ class _GymScreenState extends State<GymScreen> {
   Widget _buildActions() {
     return Padding(
       padding: const EdgeInsets.only(bottom: 24),
-      child: Row(
+      child: Column(children: [
+        Row(
         children: [
           Expanded(
             child: NeonButton(
@@ -253,7 +255,23 @@ class _GymScreenState extends State<GymScreen> {
             ),
           ),
         ],
-      ),
+        ),
+        const SizedBox(height: 12),
+        RowGroup(margin: EdgeInsets.zero, children: [
+          NavRow(
+            icon: Icons.self_improvement,
+            title: 'Calentamientos',
+            subtitle: 'Brazos, piernas, cuerpo completo, correr, nadar y bici',
+            onTap: () => pushScreen(context, const WarmupsScreen()),
+          ),
+          NavRow(
+            icon: Icons.calendar_today_outlined,
+            title: 'Mi semana',
+            subtitle: 'Gimnasio y carreras en un calendario',
+            onTap: () => pushScreen(context, const WeekCalendarScreen()),
+          ),
+        ]),
+      ]),
     );
   }
 
@@ -283,12 +301,12 @@ class _GymScreenState extends State<GymScreen> {
     return GlassCard(
       width: double.infinity,
       margin: const EdgeInsets.only(bottom: 12),
+      // Ver la rutina (ejercicios, editar, eliminar, iniciar). El provider se
+      // actualiza solo al editar o eliminar.
       onTap: () => Navigator.push(
         context,
-        MaterialPageRoute(
-          builder: (_) => RoutineDetailScreen(routine: routine),
-        ),
-        ).then((_) => _loadData()),
+        MaterialPageRoute(builder: (_) => RoutineDetailScreen(routine: routine)),
+      ),
       child: Row(
         children: [
           Container(

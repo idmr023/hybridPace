@@ -3,14 +3,17 @@ import 'package:flutter/material.dart';
 import '../../config/theme.dart';
 import '../../services/run_features_api.dart';
 import '../../widgets/ui_kit.dart';
+import '../body/body_widgets.dart';
 import '../run_features/plan_screen.dart' show planTypeIcon, withGym;
 import '../run_features/rf_common.dart';
+import 'coach_athlete_extras.dart';
+import 'payment_receipt.dart';
 import 'coach_panel_screen.dart' show adherenceColor, pctLabel, riskColor, riskLabel, daysAgoLabel;
 import 'session_comments.dart';
 
 // Detalle de un atleta para el coach (Sprint 7): sus sesiones de las últimas
-// 3 semanas y las próximas 2 con el origen de cada una (app, GPX, Strava o
-// marcada a mano), comentarios por sesión y sus ritmos.
+// 3 semanas y las próximas 2 con el origen de cada una (app, GPX o marcada a
+// mano; nunca Strava, sus términos no lo permiten), comentarios por sesión y sus ritmos.
 // Backend: GET /clubs/:id/groups/:gid/athletes/:uid. Ver docs/PANEL.md.
 
 const _statusLabel = {'done': 'Hecha', 'missed': 'Sin hacer', 'before': 'Antes de empezar', 'today': 'Hoy', 'upcoming': 'Próxima'};
@@ -109,7 +112,12 @@ class _CoachAthleteScreenState extends State<CoachAthleteScreen> {
   Widget build(BuildContext context) {
     final name = (widget.row['user'] as Map)['name'].toString();
     return Scaffold(
-      appBar: AppBar(title: Text(name)),
+      appBar: AppBar(
+        title: Text(name),
+        actions: [
+          IconButton(tooltip: 'Constancia de pago', icon: const Icon(Icons.receipt_long_outlined), onPressed: () => showPaymentReceiptDialog(context, payerName: name)),
+        ],
+      ),
       body: LoadBuilder<Map<String, dynamic>>(
         key: _key,
         load: _load,
@@ -129,6 +137,20 @@ class _CoachAthleteScreenState extends State<CoachAthleteScreen> {
                     _header(d),
                     const SizedBox(height: 12),
                     _pacesCard(d['paces'] as Map?, d['suggested'] as Map?),
+                    if (d['nutrition'] != null) ...[
+                      const SizedBox(height: 8),
+                      CoachNutritionCard(base: _base, nutrition: d['nutrition'] as Map, athleteName: name.split(' ').first, onChanged: reload),
+                    ],
+                    if (d['changeRequests'] != null)
+                      ChangeRequestsSection(
+                        base: _base,
+                        requests: (d['changeRequests'] as List).cast<Map>(),
+                        quota: d['changeQuota'] as Map?,
+                        sessions: sessions,
+                        athleteName: name.split(' ').first,
+                        onChanged: reload,
+                      ),
+                    if (d['body'] != null) ..._bodySection(d['body'] as Map),
                     SectionLabel('Sesiones', trailing: Text('${fmtDay(d['from'])} – ${fmtDay(d['to'])}', style: AppTheme.mono(color: AppTheme.grey))),
                     if (sessions.isEmpty)
                       RfEmpty(icon: Icons.event_busy_outlined, title: 'Sin sesiones en estas semanas', subtitle: d['planName'] == null ? 'No tiene un plan activo.' : 'Su plan no tiene sesiones en este rango.')
@@ -157,14 +179,13 @@ class _CoachAthleteScreenState extends State<CoachAthleteScreen> {
     final load = r['load'] as Map;
     final c = r['compliance'] as Map?;
     final risk = load['risk'] as Map;
-    final synced = d['stravaSyncedAt'];
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(
         d['planName'] == null ? 'Sin plan activo' : '${d['planName']}${d['following'] == true ? ' · sigue el plan del grupo' : ' · plan propio'}',
         style: AppTheme.bodySmall.copyWith(color: d['following'] == true ? AppTheme.tertiary : AppTheme.grey),
       ),
       Text(
-        d['hasStrava'] == true ? 'Strava conectado${synced != null ? ' · al día ${timeAgo(synced)}' : ''}' : 'Sin Strava: cuentan sus carreras de la app, .gpx y las marcadas a mano',
+        'Cuentan sus carreras de la app, .gpx/.fit y las marcadas a mano (Strava no se comparte con el coach)',
         style: AppTheme.bodySmall.copyWith(color: AppTheme.grey),
       ),
       const SizedBox(height: 12),
@@ -177,6 +198,30 @@ class _CoachAthleteScreenState extends State<CoachAthleteScreen> {
         StatBlock(value: daysAgoLabel(load['daysSinceRun'] as int?), label: 'última carrera'),
       ]),
     ]);
+  }
+
+  // Peso y medidas: solo si el atleta lo compartió (Sprint 8, opt-in).
+  List<Widget> _bodySection(Map body) {
+    final summary = body['summary'] as Map;
+    final entries = (body['entries'] as List? ?? const []).cast<Map>();
+    final measures = (summary['measures'] as List? ?? const []).cast<Map>();
+    return [
+      SectionLabel('Peso', trailing: Text('90 días', style: AppTheme.mono(color: AppTheme.grey))),
+      RfCard(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          BodyStatsRow(summary: summary),
+          const SizedBox(height: 12),
+          BodyTrendChart(entries: entries, goalKg: (body['profile'] as Map?)?['goalWeightKg'] as num?, height: 160),
+          if (summary['warning'] != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text('⚠️ ${summary['warning']}', style: AppTheme.bodySmall.copyWith(color: AppTheme.gold)),
+            ),
+        ]),
+      ),
+      if (summary['goal'] != null) ...[const SizedBox(height: 8), BodyGoalCard(goal: summary['goal'] as Map)],
+      if (measures.isNotEmpty) ...[const SizedBox(height: 8), BodyMeasuresList(measures: measures)],
+    ];
   }
 
   Widget _pacesCard(Map? p, Map? suggested) {

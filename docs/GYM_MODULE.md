@@ -60,8 +60,9 @@ Hay **1,327+ ejercicios** sincronizados desde la **WorkoutX API** (`api.workoutx
     exerciseName:  String,
     setsCompleted: Number,   // con setLogs, lo calcula el servidor
     repsCompleted: String,
-    weightKg:      Number,   // peso máximo (PR y logros)
-    setLogs: [{ weightKg, reps, seconds, rir }]  // series reales (opcional)
+    weightKg:      Number,   // peso máximo de las series de trabajo (PR y logros)
+    setLogs: [{ weightKg, reps, seconds, rir, type }]  // series reales (opcional)
+    // type: 'normal' | 'warmup' | 'drop' | 'failure' (backend/utils/workoutSets.js ↔ SetType en lib/models/workout.dart)
   }]
 }
 ```
@@ -78,6 +79,8 @@ Estado de progresión por usuario y ejercicio. Índice único `{ user: 1, exerci
   currentSeconds,    // ejercicios por tiempo
   unit: 'kg' | 'lb', // solo visualización, se recuerda por ejercicio
   loadNote,          // "por lado", "por mancuerna"...
+  note,              // nota fija del usuario (≤ 500), sale en cada entrenamiento
+  lastSets: [{ weightKg, reps, seconds, type }],  // última sesión tal cual (columna "Anterior")
   status: 'calibrating' | 'progressing' | 'bridge',
   bridgeTargetKg, bridgeHeavySets, stallCount,
   lastSession: { date, weightKg, reps: [Number] },
@@ -98,9 +101,9 @@ Estado de progresión por usuario y ejercicio. Índice único `{ user: 1, exerci
 | GET | `/api/gym/routines/:id` | Detalle de rutina |
 | PUT | `/api/gym/routines/:id` | Editar rutina |
 | DELETE | `/api/gym/routines/:id` | Eliminar rutina |
-| POST | `/api/gym/workouts` | Registrar sesión. Acepta `routineId` y por ejercicio `setLogs` + `prescription`; responde `progression[]` |
+| POST | `/api/gym/workouts` | Registrar sesión. Acepta `routineId` y por ejercicio `setLogs` (con `type`) + `prescription`; responde `progression[]` y `summary` (`volumeKg`, `sets`, `duration`, `newRecords[]`, `previous` = sesión anterior de la misma rutina) |
 | GET | `/api/gym/progress?exerciseIds=a,b` | Estado y sugerencia vigente por ejercicio |
-| PUT | `/api/gym/progress/:exerciseId` | Ajuste manual: `currentWeightKg` (reinicia puente y estancamiento), `unit`, `loadNote` |
+| PUT | `/api/gym/progress/:exerciseId` | Ajuste manual: `currentWeightKg` (reinicia puente y estancamiento), `unit`, `loadNote`, `note` |
 | GET | `/api/gym/streak` | Racha de semanas |
 | GET | `/api/gym/workouts?limit=` | Historial de entrenamientos |
 
@@ -125,7 +128,7 @@ Motor puro en `backend/services/progressionService.js` (`computeNext(prescriptio
 
 Acciones: `calibrate`, `increase`, `hold`, `bridge`, `decrease`, `deload`. Todo peso se redondea al incremento. Si el usuario usa otro peso del sugerido, manda lo que hizo de verdad.
 
-Flutter: `WorkoutScreen` carga `GET /progress` al abrir, precarga el peso por serie (en puente, las primeras `heavySets` con el peso nuevo), muestra "Objetivo de hoy" (`Selector<GymProvider, ExerciseProgress?>`), registra reps por serie (precargadas con el objetivo), pregunta reps en reserva mientras calibra y muestra "Próxima sesión" al terminar. El rango y el incremento se editan en `RoutineBuilderScreen`; la base se ajusta en `ExerciseDetailSheet` ("Tu progresión").
+Flutter: `WorkoutScreen` carga `GET /progress` al abrir, precarga el peso por serie (en puente, las primeras `heavySets` con el peso nuevo), muestra el objetivo y el incremento bajo cada ejercicio, registra reps por serie (el objetivo como sugerencia), pregunta reps en reserva mientras calibra y `WorkoutSummaryScreen` muestra "Próxima sesión" al terminar. El rango y el incremento se editan en `RoutineBuilderScreen`; la base se ajusta en `ExerciseDetailSheet` ("Tu progresión").
 
 ---
 
@@ -159,36 +162,27 @@ Muchas apps de fitness tienen temporizadores imprecisos porque cuentan "ticks" d
 
 ### Solución implementada
 
-El timer guarda **la hora en que termina** (`endsAt`) y cada 200 ms solo refresca la UI con `endsAt - DateTime.now()`. En pausa guarda los milisegundos que faltan; al reanudar calcula un `endsAt` nuevo. Así el tiempo es correcto con el celular bloqueado, la app en segundo plano o **después de que Android cierre la app**: `WorkoutTimer(endsAt:, pausedRemaining:)` retoma una cuenta atrás guardada y `onStateChanged(endsAt, remaining)` avisa a la pantalla para guardarla.
+```dart
+// 1. Registrar el momento exacto en que empieza
+_startTime = DateTime.now();
+
+// 2. Timer.periodic SOLO para refrescar la UI (cada 100ms)
+_timer = Timer.periodic(Duration(milliseconds: 100), (_) {
+  // 3. Calcular tiempo REAL transcurrido
+  final elapsed = DateTime.now().difference(_startTime).inSeconds;
+  final remaining = max(0, widget.totalSeconds - elapsed);
+  // 4. Mostrar remaining en UI
+});
+```
+
+Esto asegura que aunque el `Timer.periodic` se atrase (lo cual pasa en background), el tiempo mostrado siempre es correcto porque se calcula contra `DateTime.now()`.
 
 ### Funcionalidades del timer
 
-- **Iniciar / Pausar / Reanudar** (sin `autoStart` muestra INICIAR y "LISTO")
-- **Saltar** (texto configurable con `skipLabel`; en ejercicios por tiempo es "TERMINÉ")
-- **Alarma**: vibración + beep al terminar (usando `audioplayers`)
-- **Auto-descanso**: al completar una serie, empieza el descanso
-
-### Cuenta atrás en ejercicios por tiempo
-
-Los ejercicios con reps tipo `45s` (`RoutineExercise.isTimed`) muestran la tarjeta **CUENTA ATRÁS** (objetivo, anillo, Iniciar/Pausar/Terminé). Al llegar a cero vibra, suena, dice "¡Tiempo!" por voz y marca la serie sola (luego viene el descanso). Si se toca "Terminé" o "Completar serie" antes, se registran los segundos hechos. El `setLog.seconds` guarda los segundos reales (`_setSeconds`), no solo el objetivo.
-
-### Entrenamiento que sobrevive al cierre de la app
-
-Android cierra apps en segundo plano a los pocos minutos (sobre todo Xiaomi/Samsung/Huawei). Para no perder el progreso (`lib/services/active_workout_store.dart`):
-
-- `WorkoutScreen` guarda una foto completa (`ActiveWorkout`: rutina, ejercicio y serie actual, series hechas, pesos, reps, RIR, segundos, unidades, calibración, XP, inicio, fin del descanso y de la cuenta atrás) en SharedPreferences (`gym_active_workout_v1`) con cada cambio (`setState` sobrescrito, máx. 1 vez/s) y **al instante** al pasar a segundo plano (`WidgetsBindingObserver`).
-- Todos los tiempos son horas reales (inicio, `restEndsAt`, `timedEndsAt`): al volver, el reloj total, el descanso y la cuenta atrás siguen como si nada.
-- Retomar (`lib/screens/gym/active_workout_resume.dart`): diálogo al abrir la app (`MainShell`), aviso **Entrenamiento en curso** arriba de Gimnasio (Continuar / Descartar) y, al empezar otra rutina con uno a medias, pregunta Continuar ese / Empezar nuevo (`startWorkoutSafely`).
-- Salir con la X o el gesto atrás (`PopScope`) pregunta: Seguir entrenando / Salir y continuar después / Terminar y guardar lo hecho / Descartar.
-- Se borra solo cuando el servidor confirma el `POST /gym/workouts`; si falla, la pantalla final muestra **Reintentar** y queda guardado. Los guardados de más de 18 h se descartan.
-
-### Avisos con la app cerrada y audio que no corta tu música
-
-`lib/services/workout_alerts.dart` (usa `flutter_local_notifications`, ya instalado; ids 9000–9009):
-- Al pasar a segundo plano: notificación fija con la **cuenta atrás del descanso** (cronómetro del sistema, se ve en la barra y en la pantalla bloqueada) o el reloj del entrenamiento; tocarla vuelve al entrenamiento (`payload: 'workout'` → `MainShell`).
-- **Aviso programado con sonido** al terminar el descanso o la cuenta atrás ("¡Descanso terminado! Sigue: serie 3 de Sentadilla"). Suena aunque Android haya cerrado la app. Alarma exacta si hay permiso (`SCHEDULE_EXACT_ALARM`, se pide una vez con explicación al primer entrenamiento); si no, aproximada.
-- Al volver a la app, terminar o descartar se cancelan.
-- **Audio sin cortar**: el pitido (`audioplayers` con `AndroidAudioFocus.gainTransientMayDuck` / iOS `duckOthers + mixWithOthers`), la voz (`flutter_tts` `speak(focus: true)`, categoría iOS con `duckOthers`) y la notificación (uso `notification`) **bajan el volumen** de la música un momento; ya no la pausan.
+- **Play/Pause**: detiene el cálculo elapsed
+- **Skip**: salta al siguiente ejercicio/descanso
+- **Alarma**: suena un beep al terminar (usando `audioplayers`)
+- **Auto-descanso**: al completar un ejercicio, inicia automáticamente el timer de descanso
 
 ### Wakelock
 
@@ -199,6 +193,30 @@ WakelockPlus.enable();   // Mantiene pantalla encendida
 // En WorkoutScreen.dispose:
 WakelockPlus.disable();  // Libera cuando se sale
 ```
+
+### Cuenta atrás de ejercicios por tiempo
+
+Un ejercicio es por tiempo si sus `reps` son segundos (`"45s"`, `RoutineExercise.isTimed`): plancha, isométricos. En el modo guiado el botón principal es **Iniciar N s** (y «Hecho» para marcar a mano); en «Ver todo», el icono de reloj de la fila. `_startHold` da 5 s de preparación («PREPÁRATE») y luego cuenta la serie («AGUANTA») contra `DateTime.now()`, así sigue bien con el celular bloqueado. Al terminar suena el pitido, se anotan los segundos y la serie se marca sola (arranca el descanso). «Solté antes» anota lo aguantado; «Cancelar» o Atrás no marcan nada.
+
+### Calculadora de discos en kg y lb
+
+`lib/utils/plate_calculator.dart` es neutral en la unidad: discos `kStandardPlatesKg` (25, 20, 15, 10, 5, 2,5; sin el de 1,25) con barras de 20/15/10 kg, o `kStandardPlatesLb` (45, 35, 25, 10, 5, 2,5) con barras de 45/35/15 lb. La hoja (`showPlateCalculator(context, kg, unit:)`) abre en la unidad del ejercicio y tiene un selector kg/lb que convierte el peso escrito.
+
+### No perder el entrenamiento en segundo plano
+
+Android puede cerrar la app si el usuario cambia de ventana unos minutos; antes se perdían series, pesos y reloj. Ahora `WorkoutScreen` guarda su estado en disco (`lib/services/workout_draft.dart`, SharedPreferences `workout_draft_v1`) cada vez que cambia (se revisa cada 500 ms y al pasar a segundo plano). Al abrir la app, `MainShell._resumeWorkout` reabre el entrenamiento con sus series, pesos, descanso en curso y reloj (se guarda la hora de inicio, no un `Stopwatch`). El borrador se borra al guardar el entrenamiento, al salir sin guardar, al cerrar sesión y si tiene más de 12 h. Tests: `test/workout_draft_test.dart`.
+
+### Avisos con la app cerrada
+
+`lib/services/workout_alerts.dart` (usa `flutter_local_notifications`, ya instalado; ids 9000–9009). Al pasar a segundo plano (`paused`/`hidden`), `WorkoutScreen._notifyBackground`:
+- muestra una notificación fija con la **cuenta atrás del descanso** (o de la serie por tiempo; sin ninguna, el reloj del entrenamiento), con el cronómetro del sistema; tocarla vuelve al entrenamiento (`payload: 'workout'` → `MainShell._resumeWorkout`);
+- programa un **aviso con sonido** al terminar ("¡Descanso terminado! Sigue: …" / "¡Tiempo!") que suena aunque Android haya cerrado la app. Alarma exacta si hay permiso (`SCHEDULE_EXACT_ALARM`, se pide una vez con explicación al primer entrenamiento; clave `workout_alerts_asked_v1`), si no aproximada. El sonido es de notificación: baja la música un momento, no la pausa.
+
+Se cancelan al volver a la app, al cerrar la pantalla y al reabrir un borrador.
+
+### Voz y pitidos sin cortar la música
+
+La voz (`TtsService`, `speak(focus: true)`) y los pitidos (`lib/services/audio_ducking.dart`, `useDucking(player)`) piden el foco de audio transitorio «may duck»: la música de otras apps baja de volumen y vuelve sola. Antes el pitido de `audioplayers` pedía el foco permanente y Spotify/YouTube Music quedaban en pausa. Todo `AudioPlayer` nuevo que suene durante un entrenamiento debe pasar por `useDucking`.
 
 ---
 
@@ -240,18 +258,50 @@ La app siempre previsualiza antes de guardar: el usuario puede cambiar el ejerci
 
 ---
 
+## Entrenamiento (flujo)
+
+Gimnasio → tocar rutina → `RoutineDetailScreen` → "Iniciar entrenamiento" → `WorkoutScreen` → "Terminar" → `WorkoutSummaryScreen`.
+
+- **Modo guiado (por defecto)**: un ejercicio por página (`PageView`, se desliza): animación/imagen y "Cómo se hace" de la ficha (`GymProvider.loadExerciseDetails` → `GET /exercises/:id`, también ids de Mongo del seed), la serie actual en grande con − / + (paso = incremento del ejercicio, 5 lb en libras; tocar la cifra la escribe), "Antes 60×8" (tocar copia), cuadros de series (tocar elige, + añade) y botón **Hecho**. Descanso a pantalla completa con círculo, −15/+15, Saltar y **Lo que viene**. Al terminar las series del ejercicio pasa solo al siguiente al acabar el descanso. Voz (TTS, se silencia arriba) anuncia ejercicio, serie, peso y reps. "Ver todo" alterna con la tabla.
+
+- **Tabla por ejercicio**: Serie · Anterior · kg · Reps (Seg si es por tiempo) · ✓. Los campos vacíos usan lo que muestran (anterior u objetivo). Tocar "Anterior" copia esos valores. Al marcar, la serie siguiente sin peso hereda el peso.
+- **Tipos de serie** (tocar el número): normal, calentamiento (C), drop set (D), al fallo (F). Calentamiento no cuenta para volumen, récords ni progresión; drop set suma volumen pero no va al motor ni a récords; al fallo es de trabajo.
+- **Descanso automático**: al marcar ✓ arranca con el `restTime` del ejercicio (−15/+15 s, Saltar; vibración y beep al terminar). No arranca antes de un drop set ni al terminar todo.
+- **Nota fija** por ejercicio: se guarda al salir del campo y al terminar (`PUT /progress/:id {note}`), sale en el detalle y en cada entrenamiento.
+- **Calibración**: sin peso base, tras cada serie con peso pregunta las reps en reserva y ajusta la siguiente.
+- Si guardar falla, el entrenamiento sigue abierto para reintentar (no se pierde nada). Salir con series marcadas pide confirmación.
+- Tests: `test/workout_screen_test.dart`, `test/plate_calculator_test.dart`, `backend/tests/workoutSets.test.js`.
+
+## Calentamientos
+
+Catálogo local en `lib/data/warmups.dart` (sin servidor, funciona sin datos): por zona del cuerpo
+(**Brazos y hombros**, **Piernas**, **Cuerpo completo**) y por deporte (**Antes de correr**, **Antes de nadar**
+—en seco y luego 200 m suaves—, **Antes de la bici** —en seco y pedaleo progresivo—). Cada movimiento va por
+tiempo (`seconds`) o por repeticiones (`reps`, `perSide`); sin ninguno se marca a mano (`detail`).
+
+- `WarmupsScreen` (Gimnasio → "Calentamientos") lista ambos grupos con la duración aproximada.
+- `WarmupPlayerScreen`: primero la lista de movimientos y "Empezar"; luego uno por uno con la explicación,
+  cuenta atrás por reloj (`DateTime`, avanza sola; pausa, anterior, saltar) o "Hecho", **Lo que viene**, voz
+  (TTS, se silencia) y pantalla encendida. Devuelve `true` al terminar.
+- `RoutineDetailScreen` sugiere uno según los nombres de los ejercicios (`suggestWarmupFor`: piernas, tren
+  superior o cuerpo completo si hay mezcla) con "Calentar primero"; al terminar abre el entrenamiento.
+- El detalle de una rutina de correr/trail/bici/natación ofrece el del deporte (`warmupForSport`; trail = correr).
+- Tests: `test/warmups_test.dart`.
+
 ## Pantallas Flutter del Módulo Gym
 
 | Archivo | Widget | Descripción |
 |---|---|---|
-| `lib/screens/gym/gym_screen.dart` | GymScreen | Tab principal: racha, acciones, lista rutinas |
+| `lib/screens/gym/gym_screen.dart` | GymScreen | Tab principal: racha, acciones (nueva rutina, ejercicios, calentamientos), lista rutinas |
 | `lib/screens/gym/exercise_library_screen.dart` | ExerciseLibraryScreen | Grid ejercicios con filtros, modo selección |
 | `lib/screens/gym/routine_builder_screen.dart` | RoutineBuilderScreen | Crear/editar rutina, elegir ejercicios, configurar |
-| `lib/screens/gym/workout_screen.dart` | WorkoutScreen | Ejecutar rutina paso a paso con timer |
+| `lib/screens/gym/routine_detail_screen.dart` | RoutineDetailScreen | Al tocar una rutina: ejercicios con "Hoy", "Última vez" y nota; editar y eliminar arriba a la derecha; "Iniciar entrenamiento" |
+| `lib/screens/gym/workout_screen.dart` | WorkoutScreen | Entrenamiento en lista: por ejercicio, tabla Serie · Anterior · kg · Reps · ✓, objetivo e incremento, nota fija, tipos de serie, añadir/eliminar series, calculadora de discos, descanso automático |
+| `lib/screens/gym/warmup_player_screen.dart` | WarmupsScreen, WarmupPlayerScreen | Calentamientos por zona y por deporte, guiados con temporizador y voz |
+| `lib/screens/gym/workout_summary_screen.dart` | WorkoutSummaryScreen | Resumen: duración, volumen, series, récords, contra la sesión anterior, próxima sesión, compartir |
+| `lib/widgets/plate_calculator_sheet.dart` + `lib/utils/plate_calculator.dart` | PlateCalculatorSheet | Discos por lado (barra 20/15/10 kg) |
 | `lib/screens/gym/routine_import_screen.dart` | RoutineImportScreen | Importar CSV con vista previa e imágenes; exportar y plantilla |
-| `lib/widgets/workout_timer.dart` | WorkoutTimer | Cuenta atrás por hora real (descanso y ejercicios por tiempo) |
-| `lib/services/active_workout_store.dart` | ActiveWorkoutStore | Guarda el entrenamiento en curso en el teléfono |
-| `lib/screens/gym/active_workout_resume.dart` | ActiveWorkoutBanner | Retomar/descartar el entrenamiento guardado |
+| `lib/widgets/workout_timer.dart` | WorkoutTimer | Widget reutilizable de cronómetro |
 
 ---
 

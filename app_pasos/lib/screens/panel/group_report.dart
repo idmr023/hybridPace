@@ -35,7 +35,7 @@ String _latin(Object? v) => (v ?? '').toString().replaceAll('–', '-').replaceA
 
 /// Arma el PDF del reporte. Pura (testeable): recibe la respuesta del backend.
 Future<Uint8List> buildGroupReportPdf(String groupName, Map<String, dynamic> data) {
-  final doc = pw.Document(title: 'Reporte $groupName', creator: 'App Pasos');
+  final doc = pw.Document(title: 'Reporte $groupName', creator: 'HybridPace');
   final s = (data['summary'] as Map?) ?? const {};
   final rows = (data['athletes'] as List? ?? const []).cast<Map>();
   final today = data['today']?.toString() ?? '';
@@ -79,7 +79,7 @@ Future<Uint8List> buildGroupReportPdf(String groupName, Map<String, dynamic> dat
       decoration: pw.BoxDecoration(border: pw.Border(bottom: pw.BorderSide(color: orange, width: 2))),
       child: pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
         pw.Text(_latin('Reporte del grupo $groupName'), style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold)),
-        pw.Text('App Pasos · $today', style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700)),
+        pw.Text('HybridPace · $today', style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700)),
       ]),
     ),
     footer: (ctx) => pw.Align(
@@ -111,7 +111,7 @@ Future<Uint8List> buildGroupReportPdf(String groupName, Map<String, dynamic> dat
         ),
       pw.SizedBox(height: 12),
       pw.Text(
-        'Cumplimiento: sesiones del plan hechas (con la app, .gpx, Strava o marcadas a mano) sobre las que ya tocaban. '
+        'Cumplimiento: sesiones del plan hechas (con la app, .gpx/.fit o marcadas a mano) sobre las que ya tocaban. '
         'Riesgo: relación carga aguda/crónica (ACWR); sobre 1,3 conviene bajar la carga.',
         style: const pw.TextStyle(fontSize: 7, color: PdfColors.grey700),
       ),

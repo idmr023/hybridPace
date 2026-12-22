@@ -13,6 +13,7 @@ const planSessionSchema = new mongoose.Schema({
   doneKm: Number,
   sessionCode: String,
   gymRoutine: String, // día combinado: después (o antes) de correr toca esta rutina de gimnasio
+  custom: Boolean, // el coach la ajustó solo para este atleta (solicitud de cambio): no la pisa el plan del grupo
 }, { _id: true });
 
 // Bitácora: cada entreno registrado (carrera de la app, .gpx, Strava o manual).
@@ -37,6 +38,9 @@ const trainingPlanSchema = new mongoose.Schema({
   tzOffsetMin: { type: Number, default: -300 }, // Lima por defecto
   weeks: [{ index: Number, phase: String, weekStart: String, targetKm: Number, _id: false }],
   sessions: [planSessionSchema],
+  // Días solo de gimnasio (sin km): el coach los cuenta como día de entreno,
+  // no de descanso. Los días combinados van en sessions[].gymRoutine.
+  gymDays: [{ date: { type: String, required: true }, routine: { type: String, default: 'Gimnasio', maxlength: 60 }, _id: false }],
   log: [logEntrySchema],
   stravaSyncedAt: Date,
   active: { type: Boolean, default: true },

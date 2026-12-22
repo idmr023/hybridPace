@@ -76,7 +76,7 @@ async function buildDailyContext(userId) {
     parts.push(`RETOS ACTIVOS:\n${lines.join('\n')}`);
   }
 
-  const runs = await TrackingSession.find({ runner: userId, status: 'completed' })
+  const runs = await TrackingSession.find({ runner: userId, status: 'completed', sport: { $ne: 'ride' } })
     .sort({ endedAt: -1 })
     .limit(3)
     .select('totalDistance avgPace endedAt')
@@ -298,7 +298,7 @@ function buildSystemPrompt(user, userContext) {
   const levelTitles = ['Novato', 'Principiante', 'Aprendiz', 'Intermedio', 'Avanzado', 'Experto', 'Élite', 'Master', 'Leyenda', 'Titán'];
   const hasPhysicalData = user.weight > 0 && user.height > 0;
 
-  let prompt = `Eres "Coach IA", un entrenador fitness virtual dentro de la app "App Pasos". Tu personalidad es motivadora, enérgica, informativa y profesional. Respondes SIEMPRE en español de forma clara y concisa.
+  let prompt = `Eres "Coach IA", un entrenador fitness virtual dentro de la app "HybridPace". Tu personalidad es motivadora, enérgica, informativa y profesional. Respondes SIEMPRE en español de forma clara y concisa.
 
 NORMAS FUNDAMENTALES:
 1. Usas tu conocimiento global sobre ejercicios, deporte y nutrición, pero SIEMPRE que sea posible, basa tus recomendaciones en los ejercicios del CATÁLOGO DE EJERCICIOS DISPONIBLES incluido en el contexto.
@@ -382,6 +382,10 @@ function offlineResponse(retrieved, notice) {
   return { ...out, mode: 'kb', notice: notice || null };
 }
 
+// Intenciones cuyo dato puede venir de Strava (ver getCoachResponse).
+const STRAVA_ONLY_KB = new Set(['weeklyVerdict']);
+const STRAVA_FILTERED = new Set(['planToday']);
+
 const AI_DOWN_NOTICE = 'La IA no está disponible ahora: te respondo con la base de conocimiento.';
 
 /**
@@ -402,6 +406,22 @@ async function getCoachResponse(user, messages, { offline = false } = {}) {
 
   if (!process.env.GEMINI_API_KEY || geminiBreaker.opened) {
     return offlineResponse(retrieved, AI_DOWN_NOTICE);
+  }
+
+  // Los términos de la API de Strava prohíben usar sus datos en modelos de
+  // IA: a Gemini no le llega nada importado de Strava. El veredicto semanal se
+  // calcula con Strava, así que se responde sin IA (el usuario sí puede ver
+  // sus propios datos); "¿qué me toca hoy?" se recalcula sin Strava.
+  if (STRAVA_ONLY_KB.has(retrieved.intent?.name)) {
+    return offlineResponse(retrieved);
+  }
+  if (STRAVA_FILTERED.has(retrieved.intent?.name) && retrieved.intentAnswer) {
+    try {
+      retrieved.intentAnswer = await kb.resolveIntent(retrieved.intent, user, KB_MODELS, { noStrava: true });
+    } catch (err) {
+      console.error('[Coach] intent sin Strava:', err.message);
+      return offlineResponse(retrieved);
+    }
   }
 
   const sources = kb.sourcesOf(retrieved.hits.filter((h) => kb.isConfident(h)).slice(0, 2));

@@ -56,6 +56,7 @@ class _StravaDialog extends StatefulWidget {
 class _StravaDialogState extends State<_StravaDialog> {
   bool _polling = false;
   bool _timedOut = false;
+  bool _capacity = false; // Strava: cupo de atletas lleno
   bool _closed = false;
 
   @override
@@ -87,10 +88,14 @@ class _StravaDialogState extends State<_StravaDialog> {
       await Future.delayed(const Duration(seconds: 2));
       if (_closed || !mounted) return;
 
-      final connected = await routeProv.checkStravaStatus(widget.state);
+      final status = await routeProv.checkStravaStatus(widget.state);
       if (_closed || !mounted) return;
 
-      if (connected) {
+      if (status == 'capacity') {
+        setState(() => _capacity = true);
+        return;
+      }
+      if (status == 'connected') {
         Navigator.of(context).pop(true);
         if (_closed || !mounted) return;
         final count = await routeProv.syncStrava();
@@ -119,7 +124,15 @@ class _StravaDialogState extends State<_StravaDialog> {
           children: [
             const Icon(Icons.bolt, size: 48, color: _stravaOrange),
             const SizedBox(height: 16),
-            if (_timedOut) ...[
+            if (_capacity) ...[
+              const Text(
+                'Strava está lleno por ahora: HybridPace llegó al máximo de cuentas que Strava le deja conectar.\n\n'
+                'Mientras tanto, sube tu actividad como .gpx o .fit (Deportes › Subir actividad). '
+                'En strava.com, abre la actividad › ⋯ › Exportar GPX.',
+                style: TextStyle(color: Colors.white70, fontSize: 14),
+                textAlign: TextAlign.center,
+              ),
+            ] else if (_timedOut) ...[
               const Icon(Icons.timer_off, size: 40, color: AppTheme.error),
               const SizedBox(height: 12),
               const Text(
@@ -135,7 +148,9 @@ class _StravaDialogState extends State<_StravaDialog> {
               const Text('3. Vuelve a la app automáticamente', style: TextStyle(color: Colors.white70, fontSize: 14), textAlign: TextAlign.center),
             ],
             const SizedBox(height: 24),
-            if (!_polling)
+            if (_capacity)
+              const SizedBox.shrink()
+            else if (!_polling)
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(

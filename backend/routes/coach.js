@@ -12,6 +12,7 @@ const TrainingSession = require('../models/TrainingSession');
 const Workout = require('../models/Workout');
 const ChatConversation = require('../models/ChatConversation');
 const { localDateStr } = require('../services/planGenerator');
+const { buildWeek } = require('../services/weekCalendar');
 const { companionState, replyToDaily, plannedFor, answerSummary, sanitizeAnswer, upcomingDays } = require('../services/coachCompanion');
 
 // Coach de maratón: perfil del corredor + check-in del domingo + veredicto
@@ -151,7 +152,7 @@ async function todayInput(user, tz, now = new Date()) {
   const [profile, plan, appRuns, tSessions, gym, checks, weekly] = await Promise.all([
     RunnerProfile.findOne({ user: user._id }).lean(),
     TrainingPlan.findOne({ user: user._id, active: true }).lean(),
-    TrackingSession.find({ runner: user._id, status: 'completed', deletedAt: null, startedAt: { $gte: from, $lt: to } })
+    TrackingSession.find({ runner: user._id, status: 'completed', deletedAt: null, sport: { $ne: 'ride' }, startedAt: { $gte: from, $lt: to } })
       .select('totalDistance avgPace').lean(),
     TrainingSession.find({ user: user._id, startDate: { $gte: from, $lt: to }, sport: { $in: ['run', 'trail'] } })
       .select('distance movingTime averageHeartRate source').lean(),
@@ -271,6 +272,30 @@ router.get('/upcoming', auth, async (req, res) => {
       today,
       days: upcomingDays({ today, plan, profile, days: n, answeredToday: !!todayCheck, weeklyDone: !!weekly }),
     });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// GET /api/coach/calendar?week=YYYY-MM-DD&tz → la semana completa: gimnasio,
+// carreras y otros deportes hechos, más lo que toca. Ver services/weekCalendar.js.
+router.get('/calendar', auth, async (req, res) => {
+  try {
+    const tz = tzOf(req.query.tz);
+    const today = localDateStr(new Date(), tz);
+    const weekStart = mondayOf(DATE.test(String(req.query.week || '')) ? req.query.week : today);
+    const from = new Date(Date.parse(`${weekStart}T00:00:00Z`) - tz * 60000);
+    const range = { $gte: from, $lt: new Date(from.getTime() + 7 * 86400000) };
+    const user = req.user._id;
+    const [workouts, runs, trainings, plan, profile] = await Promise.all([
+      Workout.find({ user, date: range }).select('routineName date duration exercises.exerciseName exercises.setsCompleted exercises.repsCompleted exercises.weightKg').lean(),
+      TrackingSession.find({ runner: user, status: 'completed', deletedAt: null, startedAt: range })
+        .select('code title sport status startedAt endedAt totalDistance avgSpeed maxSpeed avgPace pointCount').lean(),
+      TrainingSession.find({ user, startDate: range }).select('title sport startDate distance movingTime elapsedTime').lean(),
+      TrainingPlan.findOne({ user, active: true }).select('sessions gymDays log').lean(),
+      RunnerProfile.findOne({ user }).select('weekTemplate').lean(),
+    ]);
+    res.json({ success: true, ...buildWeek({ weekStart, today, tz, workouts, runs, trainings, plan, profile }) });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }

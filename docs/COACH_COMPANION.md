@@ -55,6 +55,7 @@ El coach no se queda esperando en el chat: aparece en **Inicio** como un avatar 
 | `DELETE /api/coach/today?tz` | Borra la respuesta de hoy (para cambiarla). |
 | `GET /api/coach/days?limit` | Diario (más reciente primero). |
 | `GET /api/coach/upcoming?days&tz` | Próximos días `[{date, kind, type, title, km, hint, done, answered, weeklyCheckin}]` para los recordatorios. |
+| `GET /api/coach/calendar?week&tz` | Semana de lunes a domingo `{weekStart, weekEnd, today, days: [{date, rest, items}], totals}` para la pantalla «Mi semana» |
 
 Lógica pura en `backend/services/coachCompanion.js` (`companionState`, `replyToDaily`, `plannedFor`, `sanitizeAnswer`, `answerSummary`, `dailyContextText`).
 
@@ -76,9 +77,25 @@ Lógica pura en `backend/services/coachCompanion.js` (`companionState`, `replyTo
   - iOS: delegado `UNUserNotificationCenter` en `AppDelegate.swift`.
 - **Web**: no programa nada (la campana no aparece).
 
+## Mi semana (calendario)
+
+`WeekCalendarScreen` (Inicio y Gimnasio) muestra todos los entrenamientos de una semana. La lógica está en `backend/services/weekCalendar.js`:
+
+- **Hecho**: rutinas de gimnasio (`Workout`), carreras de la app (`TrackingSession`), Strava / archivo / manual (`TrainingSession`) y la bitácora del plan.
+- **Sin duplicados**: mismo deporte, inicio a ≤ 15 min y distancia parecida (≥ 80 %) cuentan una vez; se queda la carrera de la app.
+- **Por hacer**: plan activo o, solo desde la semana actual, la semana tipo. Lo hecho reemplaza a lo planeado del mismo tipo ese día. Un día pasado sin registro sale como «Sin registrar».
+- Los días se cortan en la hora local del usuario (`tz`).
+
+Pruebas: `backend/tests/weekCalendar.test.js` y `app_pasos/test/week_calendar_test.dart`.
+
 ## Pruebas
 
 - **Backend**: `backend/tests/coachCompanion.test.js` (21 casos: qué toca hoy, cada etapa, memoria, devoluciones, validación, contexto del chat e intención `myDiary`).
 - **App**:
   - `app_pasos/test/coach_companion_test.dart` (avatar con cada ánimo y accesorio, estilo guardado, globo con escritura, diario);
   - `app_pasos/test/coach_reminders_test.dart` (qué recordatorios se programan, ajustes y autocompletar de contraseñas).
+
+## Días de gimnasio del plan
+
+`plannedFor` cuenta toda actividad con rutina, no solo correr: sesión de carrera del plan (con `gym` si el día es combinado, `sessions[].gymRoutine`), días solo de gimnasio del plan (`TrainingPlan.gymDays`, `kind: 'gym'`, título "Gym: <rutina>") y, si el plan no dice nada ese día, la semana tipo del perfil. Antes los días solo de gym de una importación se descartaban y el coach decía "hoy es descanso". `parsePlanTable` y `/api/import` ahora los guardan en `gymDays` (planes importados antes del cambio: volver a importar). Tests: `backend/tests/coachCompanion.test.js`, `backend/tests/planImportGym.test.js`.
+

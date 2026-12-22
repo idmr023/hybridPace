@@ -344,6 +344,24 @@ router.get('/:id/map-card/image', auth, async (req, res) => {
   }
 });
 
+/**
+ * Strava rechaza el intercambio del código con 403 cuando la app llegó a su
+ * cupo de atletas conectados (10 sin aprobación; más, si Strava la aprueba).
+ */
+function isStravaCapacityError(err) {
+  const r = err?.response;
+  if (!r || r.status !== 403) return false;
+  return /limit|capacity|exceed/i.test(JSON.stringify(r.data || ''));
+}
+
+const CAPACITY_PAGE = `
+      <html><head><meta name="viewport" content="width=device-width,initial-scale=1.0"></head>
+      <body style="background:#0F0F1E;color:white;font-family:sans-serif;text-align:center;padding:40px 20px;">
+        <h3>Strava está lleno por ahora</h3>
+        <p>HybridPace llegó al máximo de cuentas de Strava que Strava le permite conectar.</p>
+        <p>Mientras tanto, sube tu actividad como archivo .gpx o .fit desde la app. Puedes cerrar esta ventana.</p>
+      </body></html>`;
+
 router.post('/strava/init', auth, async (req, res) => {
   try {
     const clientId = process.env.STRAVA_CLIENT_ID;
@@ -429,13 +447,18 @@ router.get('/strava/callback', async (req, res) => {
         <head><meta name="viewport" content="width=device-width,initial-scale=1.0"></head>
         <body style="background:#0F0F1E;color:white;font-family:sans-serif;text-align:center;padding:40px 20px;">
           <h2 style="color:#FC4C02;">¡Conectado con éxito!</h2>
-          <p>Ya puedes volver a la aplicación App Pasos.</p>
+          <p>Ya puedes volver a la aplicación HybridPace.</p>
           <p style="font-size:13px;color:rgba(255,255,255,0.5);">Esta ventana se cerrará automáticamente...</p>
           <script>setTimeout(() => window.close(), 3000);</script>
         </body>
       </html>
     `);
   } catch (err) {
+    if (isStravaCapacityError(err)) {
+      console.warn('[Strava] Cupo de atletas lleno');
+      await StravaState.updateOne({ state }, { $set: { error: 'capacity' } }).catch(() => {});
+      return res.send(CAPACITY_PAGE);
+    }
     res.send(`
       <html><body style="background:#0F0F1E;color:white;font-family:sans-serif;text-align:center;padding-top:50px;">
         <h3>Error al conectar con Strava</h3><p>Vuelve a intentar desde la aplicación.</p>
@@ -450,7 +473,7 @@ router.get('/strava/status/:state', auth, async (req, res) => {
     if (!stravaState) {
       return res.json({ connected: false, expired: true });
     }
-    res.json({ connected: stravaState.connected, expired: false });
+    res.json({ connected: stravaState.connected, expired: false, error: stravaState.error || null });
   } catch (error) {
     res.status(500).json({ error: 'Error al verificar estado' });
   }
@@ -619,3 +642,4 @@ router.post('/strava/disconnect', auth, async (req, res) => {
 });
 
 module.exports = router;
+module.exports.isStravaCapacityError = isStravaCapacityError;

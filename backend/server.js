@@ -89,7 +89,7 @@ app.use(cors(allowedOrigins.length > 0
 // gzip: el catálogo de ejercicios, historiales y rutas pesan 3–10 veces
 // menos. La app (dart:io) descomprime sola. No afecta a Socket.IO.
 app.use(compression({ threshold: 1024 }));
-// .gpx de una actividad larga (maratón a 1 punto/s ≈ 6–10 MB): límite propio.
+// .gpx de una actividad larga (maratón a 1 punto/s ≈ 6–10 MB) o .fit en base64: límite propio.
 app.use('/api/training/sessions/gpx', express.json({ limit: '15mb' }));
 // Comprobante de pago en base64 (≤ 1,5 MB de imagen ≈ 2 MB de texto).
 app.use('/api/public/registrations', express.json({ limit: '3mb' }));
@@ -131,6 +131,7 @@ const authLimiter = rateLimit({
 app.use('/api/auth/login', authLimiter);
 app.use('/api/auth/register', authLimiter);
 app.use('/api/auth/verify-security', authLimiter);
+app.use('/api/auth/delete-account', authLimiter);
 
 const chatLimiter = rateLimit({
   windowMs: 60 * 1000,
@@ -157,6 +158,10 @@ mongoose.connect(process.env.MONGODB_URI, {
       .catch((e) => console.error('[Tracking] Error purgando papelera:', e.message));
     purge();
     setInterval(purge, 6 * 60 * 60 * 1000).unref();
+    // Social runs cerca de ti: copia local del catálogo externo (cada 12 h).
+    const { syncSocialRuns } = require('./services/socialRunsSync');
+    syncSocialRuns();
+    setInterval(syncSocialRuns, 60 * 60 * 1000).unref();
   })
   .catch(err => console.error('Error conectando a MongoDB:', err));
 
@@ -179,8 +184,11 @@ app.use('/api/plan', planRoutes);
 app.use('/api/clubs', clubRoutes);
 app.use('/api/safety', safetyRoutes);
 app.use('/api/coach', coachRoutes);
+app.use('/api/body', require('./routes/body'));
+app.use('/api/nutrition', require('./routes/nutrition'));
 app.use('/api/run-workouts', require('./routes/runWorkouts'));
 app.use('/api/import', require('./routes/importBundle'));
+app.use('/api/social-runs', require('./routes/socialRuns'));
 // Inscripción pública a eventos de clubes (sin cuenta). Ver docs/PANEL.md.
 app.use('/api/public', require('./routes/publicEvents'));
 
@@ -196,9 +204,21 @@ app.get('/track/:code', (req, res) => {
 app.get(['/e/:slug', '/e/:slug/r/:code'], (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'event.html'));
 });
+// Evento en vivo: todos los corredores en un mapa, búsqueda por dorsal y ánimos.
+app.get('/e/:slug/vivo', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'event-live.html'));
+});
+
+// Vincula el dominio con la app Android: Google Contraseñas comparte las
+// credenciales web ↔ app. Huellas en ANDROID_CERT_SHA256 (utils/assetLinks.js).
+const { buildAssetLinks } = require('./utils/assetLinks');
+app.get('/.well-known/assetlinks.json', (req, res) => {
+  res.setHeader('Cache-Control', 'public, max-age=3600');
+  res.json(buildAssetLinks());
+});
 
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok', message: 'App Pasos API funcionando' });
+  res.json({ status: 'ok', message: 'HybridPace API funcionando' });
 });
 
 // App web (Flutter) en la raíz: https://<backend>/ . Se compila en el deploy

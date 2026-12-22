@@ -446,12 +446,13 @@ function runLine(r) {
 /**
  * Resuelve las intenciones que necesitan datos. `models` = { StepEntry,
  * TrackingSession, Workout, Challenge }. Devuelve texto markdown o null.
+ * `noStrava`: sin datos de Strava (cuando el texto va a la IA).
  */
-async function resolveIntent(intent, user, models) {
+async function resolveIntent(intent, user, models, { noStrava = false } = {}) {
   if (!intent) return null;
   const profile = { weight: user?.weight > 0 ? user.weight : null, height: user?.height > 0 ? user.height : null };
   const name = user?.displayName || user?.username || '';
-  const runFilter = { runner: user._id, status: 'completed', deletedAt: null, totalDistance: { $gt: 0.05 } };
+  const runFilter = { runner: user._id, status: 'completed', deletedAt: null, sport: { $ne: 'ride' }, totalDistance: { $gt: 0.05 } };
 
   switch (intent.name) {
     case 'greeting':
@@ -527,7 +528,8 @@ async function resolveIntent(intent, user, models) {
 
     case 'planToday': {
       if (!models.TrainingPlan) return null;
-      const plan = await models.TrainingPlan.findOne({ user: user._id, active: true }).lean();
+      const found = await models.TrainingPlan.findOne({ user: user._id, active: true }).lean();
+      const plan = noStrava ? require('../utils/coachTools').planWithoutStrava(found) : found;
       if (!plan) return '📅 Aún no tienes un plan. Créalo en **Explorar → Plan de carrera**: eliges tu carrera (5K, 10K, 21K o 42K), la fecha y los días por semana, y te armo el calendario.';
       const { localDateStr, sessionForDate, planProgress } = require('./planGenerator');
       const today = localDateStr(new Date(), plan.tzOffsetMin);

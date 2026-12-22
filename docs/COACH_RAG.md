@@ -43,3 +43,14 @@ Las de datos del usuario exigen primera persona (`mi`, `llevo`, `hice`…) para 
 robar preguntas generales ("¿cuántos pasos debo dar al día?" va a la base).
 
 Tests: `backend/tests/knowledgeBase.test.js`.
+
+## Strava no llega a la IA
+
+Los términos de la API de Strava prohíben usar sus datos en modelos de IA. En modo `ai` a Gemini no le llega nada importado de Strava:
+
+- El contexto del usuario (`buildUserContext`) ya usaba solo datos de HybridPace: carreras grabadas en la app, gimnasio, pasos, perfil de corredor y diario.
+- `weeklyVerdict` ("¿cómo voy esta semana?") se calcula con Strava: siempre responde la base, sin IA (`STRAVA_ONLY_KB` en `services/chatService.js`).
+- `planToday` ("¿qué me toca hoy?") se recalcula con `resolveIntent(…, { noStrava: true })`, que pasa el plan por `planWithoutStrava` (`utils/coachTools.js`).
+- En modo `kb` el usuario sí ve sus propios datos de Strava (no hay IA).
+
+Al agregar una intención nueva que lea `TrainingSession`, la bitácora del plan (`plan.log`) o `WeeklyCheckin.reply`, súmala a `STRAVA_ONLY_KB` o `STRAVA_FILTERED`. Test: `backend/tests/planWithoutStrava.test.js`.
