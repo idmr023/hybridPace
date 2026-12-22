@@ -1,3 +1,4 @@
+import '../../widgets/import_existing_choice.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -37,6 +38,8 @@ class _SmartImportScreenState extends State<SmartImportScreen> {
   bool _editing = false; // con vista previa, el texto pegado se oculta
   Map<String, dynamic>? _preview;
   final Map<String, bool> _include = {'plan': true, 'gym': true, 'runs': true};
+  /// Rutinas con nombre repetido: reemplazar la existente (o copia/omitir).
+  bool _replace = true;
 
   bool get _isGroup => widget.group != null;
 
@@ -87,6 +90,7 @@ class _SmartImportScreenState extends State<SmartImportScreen> {
         'tzOffsetMin': RunFeaturesApi.tzOffsetMin,
         'preview': preview,
         if (!_isGroup) 'include': _include,
+        if (!_isGroup) 'onExisting': _replace ? 'replace' : 'copy',
       };
       final g = widget.group;
       final d = g != null ? await api.put('/clubs/${g.clubId}/groups/${g.groupId}/plan', body) : await api.post('/import', body);
@@ -117,6 +121,8 @@ class _SmartImportScreenState extends State<SmartImportScreen> {
       if ((d['routines'] as List? ?? const []).isNotEmpty) '${(d['routines'] as List).length} rutina(s) de gym',
       if ((d['runWorkouts'] as List? ?? const []).isNotEmpty) '${(d['runWorkouts'] as List).length} rutina(s) de correr',
     ];
+    final replaced = [...(d['routines'] as List? ?? const []), ...(d['runWorkouts'] as List? ?? const [])].where((x) => (x as Map)['replaced'] == true).length;
+    if (replaced > 0) parts.add('$replaced reemplazada${replaced == 1 ? '' : 's'}');
     return '✅ Guardado: ${parts.join(' · ')}';
   }
 
@@ -131,7 +137,7 @@ class _SmartImportScreenState extends State<SmartImportScreen> {
     final gym = pv['gym'] as Map?;
     if (_include['gym']! && gym != null && gym['error'] == null) n++;
     final runs = (pv['runs'] as List? ?? const []).cast<Map>();
-    if (_include['runs']! && runs.any((r) => r['error'] == null && r['exists'] != true)) n++;
+    if (_include['runs']! && runs.any((r) => r['error'] == null && (_replace || r['exists'] != true))) n++;
     return n;
   }
 
@@ -233,6 +239,13 @@ class _SmartImportScreenState extends State<SmartImportScreen> {
                   if (pv['plan'] != null) _planCard(pv['plan'] as Map, selectable: true),
                   if (pv['gym'] != null) _gymCard(pv['gym'] as Map),
                   if ((pv['runs'] as List? ?? const []).isNotEmpty) _runsCard((pv['runs'] as List).cast<Map>()),
+                  if (_existingCount(pv) > 0)
+                    ImportExistingChoice(
+                      count: _existingCount(pv),
+                      replace: _replace,
+                      keepLabel: 'Mantener',
+                      onChanged: (v) => setState(() => _replace = v),
+                    ),
                 ],
               ],
             ],
@@ -302,6 +315,19 @@ class _SmartImportScreenState extends State<SmartImportScreen> {
     ]);
   }
 
+  /// Rutinas (gym o correr) que ya existen con ese nombre y se van a guardar.
+  int _existingCount(Map pv) {
+    var n = 0;
+    final gym = pv['gym'] as Map?;
+    if (_include['gym']! && gym != null && gym['error'] == null) {
+      n += (gym['routines'] as List? ?? const []).where((r) => (r as Map)['exists'] == true).length;
+    }
+    if (_include['runs']!) {
+      n += (pv['runs'] as List? ?? const []).where((r) => (r as Map)['error'] == null && r['exists'] == true).length;
+    }
+    return n;
+  }
+
   Widget _warn(String text) => Padding(
         padding: const EdgeInsets.only(top: 6),
         child: Text('⚠️ $text', style: AppTheme.bodySmall.copyWith(color: AppTheme.gold)),
@@ -344,7 +370,10 @@ class _SmartImportScreenState extends State<SmartImportScreen> {
                   style: AppTheme.bodySmall.copyWith(color: AppTheme.grey),
                 ),
               ),
-            if (selectable && _include['plan']!) _warn('Reemplaza tu plan actual.'),
+            if (selectable && _include['plan']!)
+              _warn((_preview?['currentPlan'] as Map?) != null
+                  ? 'Reemplaza tu plan actual («${(_preview!['currentPlan'] as Map)['name']}»). Si quieres conservarlo, desactiva esta parte.'
+                  : 'Será tu plan activo.'),
           ],
           if (skipped.isNotEmpty) _warn('${skipped.length} día${skipped.length == 1 ? '' : 's'} sin usar (${skipped.first['reason']}: ${skipped.first['text']})'),
         ]),
@@ -370,7 +399,7 @@ class _SmartImportScreenState extends State<SmartImportScreen> {
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('${r['name']} · ${r['count']} ejercicios${r['exists'] == true ? ' · se guarda como «(2)»' : ''}', style: AppTheme.bodyMedium.copyWith(fontWeight: FontWeight.w600)),
+                Text('${r['name']} · ${r['count']} ejercicios${r['exists'] == true ? (_replace ? ' · reemplaza la tuya' : ' · se guarda como «(2)»') : ''}', style: AppTheme.bodyMedium.copyWith(fontWeight: FontWeight.w600)),
                 Text((r['exercises'] as List).join(' · '), style: AppTheme.bodySmall.copyWith(color: AppTheme.grey), maxLines: 2, overflow: TextOverflow.ellipsis),
               ]),
             ),
@@ -398,7 +427,7 @@ class _SmartImportScreenState extends State<SmartImportScreen> {
   }
 
   Widget _runsCard(List<Map> runs) {
-    final ok = runs.where((r) => r['error'] == null && r['exists'] != true).length;
+    final ok = runs.where((r) => r['error'] == null && (_replace || r['exists'] != true)).length;
     return Padding(
       padding: const EdgeInsets.only(top: 8),
       child: RfCard(
@@ -412,7 +441,8 @@ class _SmartImportScreenState extends State<SmartImportScreen> {
                 if (r['error'] != null)
                   Text('No se puede guardar: ${r['error']}', style: AppTheme.bodySmall.copyWith(color: AppTheme.error))
                 else if (r['exists'] == true)
-                  Text('Ya tienes una con ese nombre: se omite', style: AppTheme.bodySmall.copyWith(color: AppTheme.grey))
+                  Text(_replace ? 'Ya tienes una con ese nombre: se reemplaza' : 'Ya tienes una con ese nombre: se mantiene la tuya',
+                      style: AppTheme.bodySmall.copyWith(color: _replace ? AppTheme.gold : AppTheme.grey))
                 else
                   Text((r['summary'] ?? '').toString(), style: AppTheme.bodySmall.copyWith(color: AppTheme.grey)),
               ]),

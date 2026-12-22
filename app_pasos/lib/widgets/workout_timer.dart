@@ -55,6 +55,19 @@ class _WorkoutTimerState extends State<WorkoutTimer> {
   @override
   void initState() {
     super.initState();
+    // El pitido baja la música un momento en vez de pausarla (por defecto
+    // audioplayers pide el foco de audio completo y la detiene).
+    _player.setAudioContext(AudioContext(
+      android: const AudioContextAndroid(
+        contentType: AndroidContentType.sonification,
+        usageType: AndroidUsageType.assistanceSonification,
+        audioFocus: AndroidAudioFocus.gainTransientMayDuck,
+      ),
+      iOS: AudioContextIOS(
+        category: AVAudioSessionCategory.playback,
+        options: const {AVAudioSessionOptions.mixWithOthers, AVAudioSessionOptions.duckOthers},
+      ),
+    )).catchError((_) {});
     _init();
   }
 

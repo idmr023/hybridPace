@@ -22,6 +22,7 @@ import 'panel/club_panel_screen.dart';
 import 'panel/coach_panel_screen.dart';
 import 'tracking/run_compare_screen.dart';
 import '../services/coach_reminders.dart';
+import '../services/workout_alerts.dart';
 import '../services/outing_reminders.dart';
 import 'run_features/outings/outing_detail_screen.dart';
 
@@ -147,6 +148,11 @@ class _MainShellState extends State<MainShell>
     final payload = CoachReminders.instance.tapped.value;
     if (payload == null || !mounted) return;
     CoachReminders.instance.tapped.value = null;
+    if (payload == WorkoutAlerts.payload) {
+      // Notificación del descanso: volver al entrenamiento.
+      openActiveWorkoutFromNotification(context);
+      return;
+    }
     if (payload.startsWith('outing:')) {
       // 'outing:<clubId>:<outingId>' → detalle de la salida (para marcar "Llegué").
       final parts = payload.split(':');

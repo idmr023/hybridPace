@@ -1,3 +1,4 @@
+import '../../widgets/import_existing_choice.dart';
 import 'dart:convert';
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -117,6 +118,8 @@ class _RoutineImportScreenState extends State<RoutineImportScreen> {
   final _text = TextEditingController();
   final _name = TextEditingController();
   String _unit = 'kg';
+  /// Nombre repetido: reemplazar la rutina que ya tienes (o guardar copia).
+  bool _replace = true;
   String? _fileName;
   bool _busy = false;
   Map<String, dynamic>? _preview;
@@ -176,6 +179,7 @@ class _RoutineImportScreenState extends State<RoutineImportScreen> {
         'text': _text.text,
         'defaultName': _name.text.trim(),
         'defaultUnit': _unit,
+        'onExisting': _replace ? 'replace' : 'copy',
         'preview': preview,
         'choices': _choices,
       };
@@ -202,7 +206,7 @@ class _RoutineImportScreenState extends State<RoutineImportScreen> {
       final created = (r['created'] as List? ?? []).cast<Map<String, dynamic>>();
       await context.read<GymProvider>().loadRoutines();
       if (!mounted) return;
-      final names = created.map((c) => c['name']).join(', ');
+      final names = created.map((c) => c['replaced'] == true ? '${c['name']} (reemplazada)' : c['name']).join(', ');
       final w = r['weights'] ?? 0;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text('Rutina${created.length == 1 ? '' : 's'} lista${created.length == 1 ? '' : 's'}: $names'
@@ -360,6 +364,12 @@ class _RoutineImportScreenState extends State<RoutineImportScreen> {
                   style: const TextStyle(color: AppTheme.gold, fontSize: 12),
                 ),
               ),
+            if (routines.any((r) => r['exists'] == true))
+              ImportExistingChoice(
+                count: routines.where((r) => r['exists'] == true).length,
+                replace: _replace,
+                onChanged: (v) => setState(() => _replace = v),
+              ),
             for (var ri = 0; ri < routines.length; ri++) _routineCard(ri, routines[ri]),
           ],
         ],
@@ -384,9 +394,12 @@ class _RoutineImportScreenState extends State<RoutineImportScreen> {
             ]),
           ),
           if (r['exists'] == true)
-            const Padding(
-              padding: EdgeInsets.fromLTRB(16, 0, 16, 4),
-              child: Text('Ya tienes una rutina con ese nombre: se guardará como «(2)».', style: TextStyle(color: AppTheme.gold, fontSize: 12)),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+              child: Text(
+                _replace ? 'Ya tienes una rutina con ese nombre: se reemplaza.' : 'Ya tienes una rutina con ese nombre: se guardará como «(2)».',
+                style: const TextStyle(color: AppTheme.gold, fontSize: 12),
+              ),
             ),
           for (var i = 0; i < rows.length; i++) _rowTile('$ri:$i', rows[i]),
         ]),

@@ -11,6 +11,7 @@ import '../../models/workout.dart';
 import '../../models/exercise_progress.dart';
 import '../../services/active_workout_store.dart';
 import '../../services/tts_service.dart';
+import '../../services/workout_alerts.dart';
 import '../../widgets/glass_card.dart';
 import '../../widgets/workout_timer.dart';
 
@@ -123,6 +124,7 @@ class _WorkoutScreenState extends State<WorkoutScreen>
   Timer? _persistTimer;
   bool _discarding = false;
   bool _saveFailed = false;
+  bool _inBackground = false;
   Map<String, dynamic>? _payload;
   late AnimationController _confettiController;
   late Animation<double> _confettiAnimation;
@@ -140,6 +142,8 @@ class _WorkoutScreenState extends State<WorkoutScreen>
     // Mantener la pantalla encendida; si el navegador no lo permite, seguir igual.
     WakelockPlus.enable().catchError((_) {});
     WidgetsBinding.instance.addObserver(this);
+    WorkoutAlerts.screenOpen = true;
+    WorkoutAlerts.cancel();
     _startedAt = DateTime.now();
     final resume = widget.resume;
     if (resume != null) _restore(resume);
@@ -154,6 +158,7 @@ class _WorkoutScreenState extends State<WorkoutScreen>
     _loadPr();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadProgress();
+      WorkoutAlerts.ensurePermissions(context);
       // Retomado con todas las series hechas (p. ej. falló el guardado): terminar.
       if (resume != null && _completedSets.length >= widget.exercises.fold<int>(0, (a, e) => a + e.sets)) {
         _finishWorkout();
@@ -225,15 +230,59 @@ class _WorkoutScreenState extends State<WorkoutScreen>
     _persistTimer = null;
     if (_isComplete || _discarding) return;
     await ActiveWorkoutStore.save(_snapshot());
+    // En segundo plano (p. ej. terminó una cuenta atrás y empezó el descanso): reprogramar el aviso.
+    if (_inBackground) _notifyBackground();
+  }
+
+  /// Cuenta atrás en la barra de notificaciones + aviso con sonido al terminar,
+  /// aunque Android cierre la app.
+  void _notifyBackground() {
+    if (_isComplete || _discarding) return;
+    final ex = _currentExercise;
+    final name = ex.exerciseName.isNotEmpty ? ex.exerciseName : 'Ejercicio';
+    if (_isResting && _restEndsAt != null) {
+      final lastSet = _currentSet >= ex.sets;
+      final nextIdx = _currentExerciseIndex + 1;
+      final next = !lastSet
+          ? 'serie ${_currentSet + 1} de $name'
+          : nextIdx < widget.exercises.length
+              ? (widget.exercises[nextIdx].exerciseName.isNotEmpty ? widget.exercises[nextIdx].exerciseName : 'siguiente ejercicio')
+              : 'terminar';
+      WorkoutAlerts.onBackground(
+        routineName: widget.routineName,
+        startedAt: _startedAt,
+        endsAt: _restEndsAt,
+        runningTitle: 'Descanso · sigue $next',
+        doneTitle: '¡Descanso terminado!',
+        doneBody: 'Sigue: $next',
+      );
+    } else if (ex.isTimed && _timedKey == _setKey(_currentExerciseIndex, _currentSet) && _timedEndsAt != null) {
+      WorkoutAlerts.onBackground(
+        routineName: widget.routineName,
+        startedAt: _startedAt,
+        endsAt: _timedEndsAt,
+        runningTitle: '$name · serie $_currentSet',
+        doneTitle: '¡Tiempo!',
+        doneBody: '$name: serie $_currentSet lista',
+      );
+    } else {
+      WorkoutAlerts.onBackground(routineName: widget.routineName, startedAt: _startedAt);
+    }
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // Al ir a segundo plano se guarda ya: Android puede cerrar la app sin avisar.
-    if (state != AppLifecycleState.resumed) {
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
+      _inBackground = true;
       _persistNow();
-    } else if (mounted) {
-      setState(() {});
+      _notifyBackground();
+    } else if (state == AppLifecycleState.resumed) {
+      _inBackground = false;
+      WorkoutAlerts.cancel();
+      if (mounted) setState(() {});
+    } else {
+      _persistNow();
     }
   }
 
@@ -281,6 +330,8 @@ class _WorkoutScreenState extends State<WorkoutScreen>
   void dispose() {
     WakelockPlus.disable().catchError((_) {});
     WidgetsBinding.instance.removeObserver(this);
+    WorkoutAlerts.screenOpen = false;
+    WorkoutAlerts.cancel();
     if (!_isComplete && !_discarding) {
       ActiveWorkoutStore.save(_snapshot());
     }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../config/theme.dart';
 import '../../models/routine.dart';
 import '../../services/active_workout_store.dart';
+import '../../services/workout_alerts.dart';
 import 'workout_screen.dart';
 
 /// Abre el entrenamiento guardado donde quedó.
@@ -19,6 +20,20 @@ Future<void> resumeActiveWorkout(BuildContext context, ActiveWorkout w) {
   );
 }
 
+bool _opening = false;
+
+/// Tocar la notificación del entrenamiento: abrirlo directo (si no está ya abierto).
+Future<void> openActiveWorkoutFromNotification(BuildContext context) async {
+  if (_opening || WorkoutAlerts.screenOpen) return;
+  _opening = true;
+  try {
+    final w = await ActiveWorkoutStore.load();
+    if (w != null && context.mounted && !WorkoutAlerts.screenOpen) await resumeActiveWorkout(context, w);
+  } finally {
+    _opening = false;
+  }
+}
+
 String _progressLabel(ActiveWorkout w) {
   final mins = DateTime.now().difference(w.startedAt).inMinutes;
   return '${w.doneSets} de ${w.totalSets} series · empezó hace ${mins < 60 ? '$mins min' : '${mins ~/ 60} h ${mins % 60} min'}';
@@ -27,8 +42,11 @@ String _progressLabel(ActiveWorkout w) {
 /// Al abrir la app: si Android la cerró a mitad de un entrenamiento, ofrecer
 /// continuarlo. Se pregunta una vez por arranque.
 Future<void> promptResumeActiveWorkout(BuildContext context) async {
+  if (_opening || WorkoutAlerts.screenOpen) return;
+  // Si Android cerró la app, pudo quedar la notificación de la cuenta atrás.
+  WorkoutAlerts.cancel();
   final w = await ActiveWorkoutStore.load();
-  if (w == null || !context.mounted) return;
+  if (w == null || !context.mounted || _opening || WorkoutAlerts.screenOpen) return;
   final choice = await showDialog<String>(
     context: context,
     builder: (ctx) => AlertDialog(
@@ -49,6 +67,7 @@ Future<void> promptResumeActiveWorkout(BuildContext context) async {
     await resumeActiveWorkout(context, w);
   } else if (choice == 'discard') {
     await ActiveWorkoutStore.clear();
+    WorkoutAlerts.cancel();
   }
 }
 
@@ -81,6 +100,7 @@ Future<void> startWorkoutSafely(
     if (!context.mounted || choice == null) return;
     if (choice == 'resume') return resumeActiveWorkout(context, w);
     await ActiveWorkoutStore.clear();
+    WorkoutAlerts.cancel();
     if (!context.mounted) return;
   }
   await Navigator.push(

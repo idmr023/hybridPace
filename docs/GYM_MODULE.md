@@ -181,7 +181,14 @@ Android cierra apps en segundo plano a los pocos minutos (sobre todo Xiaomi/Sams
 - Retomar (`lib/screens/gym/active_workout_resume.dart`): diálogo al abrir la app (`MainShell`), aviso **Entrenamiento en curso** arriba de Gimnasio (Continuar / Descartar) y, al empezar otra rutina con uno a medias, pregunta Continuar ese / Empezar nuevo (`startWorkoutSafely`).
 - Salir con la X o el gesto atrás (`PopScope`) pregunta: Seguir entrenando / Salir y continuar después / Terminar y guardar lo hecho / Descartar.
 - Se borra solo cuando el servidor confirma el `POST /gym/workouts`; si falla, la pantalla final muestra **Reintentar** y queda guardado. Los guardados de más de 18 h se descartan.
-- Lo que no puede hacer: que el timer suene con la app ya cerrada. Para eso haría falta un servicio en primer plano o notificaciones programadas (pendiente, nueva dependencia).
+
+### Avisos con la app cerrada y audio que no corta tu música
+
+`lib/services/workout_alerts.dart` (usa `flutter_local_notifications`, ya instalado; ids 9000–9009):
+- Al pasar a segundo plano: notificación fija con la **cuenta atrás del descanso** (cronómetro del sistema, se ve en la barra y en la pantalla bloqueada) o el reloj del entrenamiento; tocarla vuelve al entrenamiento (`payload: 'workout'` → `MainShell`).
+- **Aviso programado con sonido** al terminar el descanso o la cuenta atrás ("¡Descanso terminado! Sigue: serie 3 de Sentadilla"). Suena aunque Android haya cerrado la app. Alarma exacta si hay permiso (`SCHEDULE_EXACT_ALARM`, se pide una vez con explicación al primer entrenamiento); si no, aproximada.
+- Al volver a la app, terminar o descartar se cancelan.
+- **Audio sin cortar**: el pitido (`audioplayers` con `AndroidAudioFocus.gainTransientMayDuck` / iOS `duckOthers + mixWithOthers`), la voz (`flutter_tts` `speak(focus: true)`, categoría iOS con `duckOthers`) y la notificación (uso `notification`) **bajan el volumen** de la música un momento; ya no la pausan.
 
 ### Wakelock
 

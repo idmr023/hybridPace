@@ -12,7 +12,8 @@ import 'package:app_pasos/screens/gym/routine_detail_screen.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() {
-    SharedPreferences.setMockInitialValues({});
+    // El diálogo de permisos de avisos ya se respondió (se prueba aparte).
+    SharedPreferences.setMockInitialValues({'workout_alerts_asked_v1': true});
     // audioplayers (pitido) y flutter_tts tampoco: responder vacío.
     final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     for (final ch in ['xyz.luan/audioplayers.global', 'xyz.luan/audioplayers', 'flutter_tts']) {
@@ -194,6 +195,23 @@ void main() {
     await tester.pump();
     expect(find.text('DESCANSO'), findsOneWidget);
     expect(find.text('CUENTA ATRÁS'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('Al primer entrenamiento explica y ofrece activar los avisos del descanso', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(app(WorkoutScreen(routineName: 'Pierna', exercises: [
+      RoutineExercise(exerciseId: 'custom_sentadilla', exerciseName: 'Sentadilla', sets: 2, reps: '10'),
+    ])));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Avisos del descanso'), findsOneWidget);
+    await tester.tap(find.text('Ahora no'));
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 2));
+    expect(find.text('Avisos del descanso'), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
 }
