@@ -49,6 +49,8 @@ class _SplashScreenState extends State<SplashScreen> {
     unawaited(awake);
 
     await auth.tryAutoLogin();
+    // Modo club: el color del club principal, antes de abrir la app.
+    AppTheme.setAccent(auth.user?.club?.accent);
 
     if (!mounted) return;
 
@@ -119,7 +121,7 @@ class _SplashScreenState extends State<SplashScreen> {
             const SizedBox(height: 24),
             Text('HybridPace', style: AppTheme.displayMedium),
             const SizedBox(height: 40),
-            const SizedBox(
+            SizedBox(
               width: 22,
               height: 22,
               child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.primary),

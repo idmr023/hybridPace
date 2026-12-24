@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../widgets/auto_steps_card.dart';
 import 'package:provider/provider.dart';
 import '../config/theme.dart';
+import '../models/app_features.dart';
+import '../widgets/club_home_card.dart';
 import '../providers/auth_provider.dart';
 import '../providers/challenge_provider.dart';
 import '../providers/step_provider.dart';
@@ -65,6 +67,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
     final stepProv = context.watch<StepProvider>();
     final user = auth.user;
     final hasChallenges = challengeProvider.challenges.isNotEmpty;
+    final showChallenges = user?.uses(AppFeature.steps) ?? true;
 
     return Scaffold(
       body: Container(
@@ -78,18 +81,28 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
                 SliverToBoxAdapter(child: _buildHeader(user)),
+                // Modo club: lo del team va primero.
+                if (user?.club != null) SliverToBoxAdapter(child: ClubHomeCard(club: user!.club!)),
                 SliverToBoxAdapter(child: CoachCompanionCard(key: _coachKey)),
-                const SliverToBoxAdapter(child: HomeShortcuts()),
+                SliverToBoxAdapter(
+                  child: HomeShortcuts(
+                    showSports: user?.usesSports ?? true,
+                    showSocialRuns: (user?.uses(AppFeature.run) ?? true) || (user?.uses(AppFeature.trail) ?? true),
+                  ),
+                ),
                 SliverToBoxAdapter(child: _buildTodaySteps(stepProv.todaySteps)),
                 const SliverToBoxAdapter(child: AutoStepsCard()),
-                SliverToBoxAdapter(child: _buildTabs()),
-                SliverToBoxAdapter(child: _buildChallengesSection(challengeProvider, hasChallenges)),
+                // Retos de pasos: solo si la cuenta los usa (Funciones de la app).
+                if (showChallenges) ...[
+                  SliverToBoxAdapter(child: _buildTabs()),
+                  SliverToBoxAdapter(child: _buildChallengesSection(challengeProvider, hasChallenges)),
+                ],
               ],
             ),
           ),
         ),
       ),
-      floatingActionButton: hasChallenges
+      floatingActionButton: hasChallenges && showChallenges
           ? FloatingActionButton(
               onPressed: () => Navigator.pushNamed(context, '/challenge-create'),
               backgroundColor: AppTheme.primary,

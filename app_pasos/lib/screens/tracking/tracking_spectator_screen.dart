@@ -480,7 +480,7 @@ class _TrackingSpectatorScreenState extends State<TrackingSpectatorScreen> {
                       point: runnerLatLng,
                       width: 48,
                       height: 48,
-                      child: const Icon(
+                      child: Icon(
                         Icons.person_pin_circle,
                         color: AppTheme.primary,
                         size: 48,
@@ -711,7 +711,7 @@ class _TrackingSpectatorScreenState extends State<TrackingSpectatorScreen> {
                           padding: const EdgeInsets.symmetric(vertical: 4),
                           child: Text(
                             msg['message'] ?? '',
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: AppTheme.primary,
                               fontWeight: FontWeight.w600,
                               fontSize: 13,
@@ -749,7 +749,7 @@ class _TrackingSpectatorScreenState extends State<TrackingSpectatorScreen> {
                           ),
                         ),
                         IconButton(
-                          icon: const Icon(Icons.send, color: AppTheme.primary),
+                          icon: Icon(Icons.send, color: AppTheme.primary),
                           tooltip: 'Enviar',
                           onPressed: _sendMessage,
                         ),

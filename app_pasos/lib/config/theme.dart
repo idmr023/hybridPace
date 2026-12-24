@@ -21,8 +21,37 @@ class AppTheme {
   static const Color border = Color(0xFF2A2A2D);
   static const Color borderStrong = Color(0xFF3A3A3E);
 
-  /// Acento único (interactivo, selección, dato clave).
-  static const Color primary = Color(0xFFFF5A1F);
+  /// Acento de la marca HybridPace (el de quien corre por su cuenta).
+  static const Color brand = Color(0xFFFF5A1F);
+
+  /// Acento único (interactivo, selección, dato clave). No es constante: en
+  /// «modo club» toma el color del club principal ([setAccent]). Por eso no
+  /// puede ir dentro de un `const`.
+  static Color primary = brand;
+
+  /// Colores que un club puede elegir. Todos se leen bien con texto blanco
+  /// encima y sobre el fondo oscuro. Mismas claves que `CLUB_ACCENTS` de
+  /// `backend/utils/clubBranding.js` (mantener sincronizados).
+  static const Map<String, Color> accents = {
+    'orange': brand,
+    'pink': Color(0xFFD6336C),
+    'purple': Color(0xFF8B5CF6),
+    'blue': Color(0xFF3B82F6),
+    'teal': Color(0xFF0D9488),
+    'green': Color(0xFF16A34A),
+  };
+
+  /// Clave del acento activo; la app raíz la escucha para rehacer el tema.
+  static final ValueNotifier<String> accent = ValueNotifier('orange');
+
+  /// Cambia el acento (clave de [accents]; null o desconocida = marca).
+  /// Llamar justo antes de abrir la app (inicio, login, alta, cambio de club
+  /// principal): las pantallas ya construidas con `const` no se repintan.
+  static void setAccent(String? key) {
+    final k = accents.containsKey(key) ? key! : 'orange';
+    primary = accents[k]!;
+    accent.value = k;
+  }
   static const Color primaryDark = Color(0xFFD9480F);
 
   /// Variante clara del acento (marcas del corredor, segundo dato).
@@ -171,10 +200,10 @@ class AppTheme {
 
   /// Panel destacado: borde izquierdo de acento (sin radio: Flutter no
   /// combina bordes de distinto color con esquinas redondeadas).
-  static BoxDecoration accentPanel({Color accent = primary}) => BoxDecoration(
+  static BoxDecoration accentPanel({Color? accent}) => BoxDecoration(
         color: surface,
         border: Border(
-          left: BorderSide(color: accent, width: 3),
+          left: BorderSide(color: accent ?? primary, width: 3),
           top: const BorderSide(color: border),
           right: const BorderSide(color: border),
           bottom: const BorderSide(color: border),
@@ -184,7 +213,7 @@ class AppTheme {
   static const RoundedRectangleBorder _shape = RoundedRectangleBorder(borderRadius: corners);
 
   static ThemeData get darkTheme {
-    final scheme = const ColorScheme.dark(
+    final scheme = ColorScheme.dark(
       primary: primary,
       onPrimary: Colors.white,
       secondary: secondary,
@@ -330,7 +359,7 @@ class AppTheme {
         suffixIconColor: grey,
         contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       ),
-      floatingActionButtonTheme: const FloatingActionButtonThemeData(
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: primary,
         foregroundColor: Colors.white,
         elevation: 0,
@@ -359,7 +388,7 @@ class AppTheme {
           (s) => IconThemeData(size: 22, color: s.contains(WidgetState.selected) ? primary : darkGrey),
         ),
       ),
-      tabBarTheme: const TabBarThemeData(
+      tabBarTheme: TabBarThemeData(
         labelColor: white,
         unselectedLabelColor: darkGrey,
         indicatorColor: primary,
@@ -452,7 +481,7 @@ class AppTheme {
         overlayColor: Color(0x22FFFFFF),
         trackHeight: 2,
       ),
-      progressIndicatorTheme: const ProgressIndicatorThemeData(
+      progressIndicatorTheme: ProgressIndicatorThemeData(
         color: primary,
         linearTrackColor: border,
         circularTrackColor: Colors.transparent,
@@ -470,7 +499,7 @@ class AppTheme {
         iconColor: grey,
         collapsedIconColor: darkGrey,
       ),
-      badgeTheme: const BadgeThemeData(backgroundColor: primary, textColor: Colors.white),
+      badgeTheme: BadgeThemeData(backgroundColor: primary, textColor: Colors.white),
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
           TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),

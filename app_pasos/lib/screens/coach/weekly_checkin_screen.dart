@@ -171,7 +171,7 @@ class _WeeklyCheckinScreenState extends State<WeeklyCheckinScreen> {
                 for (final entry in _pains.entries) _PainInput(data: entry.value, onChanged: () => setState(() {})),
                 const SizedBox(height: 8),
                 Row(children: [
-                  const Icon(Icons.bedtime, color: AppTheme.primary),
+                  Icon(Icons.bedtime, color: AppTheme.primary),
                   const SizedBox(width: 8),
                   Text('Sueño promedio: ${_sleep == null ? '—' : '${_sleep!.toStringAsFixed(1)} h'}', style: AppTheme.bodyMedium),
                 ]),

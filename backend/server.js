@@ -182,6 +182,7 @@ app.use('/api/shoes', shoeRoutes);
 app.use('/api/segments', segmentRoutes);
 app.use('/api/plan', planRoutes);
 app.use('/api/clubs', clubRoutes);
+app.use('/api/admin', require('./routes/admin'));
 app.use('/api/safety', safetyRoutes);
 app.use('/api/coach', coachRoutes);
 app.use('/api/body', require('./routes/body'));

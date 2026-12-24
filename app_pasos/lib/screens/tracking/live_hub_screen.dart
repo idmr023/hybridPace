@@ -22,6 +22,7 @@ import 'package:app_pasos/screens/training/gpx_upload_screen.dart';
 import 'package:app_pasos/screens/gym/warmup_player_screen.dart';
 import 'package:app_pasos/data/warmups.dart';
 import 'package:app_pasos/utils/run_workout_format.dart';
+import 'package:app_pasos/models/user.dart';
 import 'package:app_pasos/screens/run_features/plan_screen.dart';
 import 'package:app_pasos/screens/run_features/segments_screen.dart';
 import 'package:app_pasos/screens/run_features/shoes_screen.dart';
@@ -525,8 +526,20 @@ class _LiveHubScreenState extends State<LiveHubScreen> {
   Future<void> _loadSport() async {
     final prefs = await SharedPreferences.getInstance();
     final s = prefs.getString(_sportPrefKey);
-    if (s != null && runWorkoutSports.containsKey(s) && mounted) setState(() => _sport = s);
+    if (!mounted) return;
+    final enabled = _enabledSports(context.read<AuthProvider>().user);
+    if (s != null && enabled.contains(s)) {
+      setState(() => _sport = s);
+    } else if (!enabled.contains(_sport) && enabled.isNotEmpty) {
+      setState(() => _sport = enabled.first);
+    }
   }
+
+  /// Deportes que usa la cuenta (Perfil → Funciones de la app).
+  static List<String> _enabledSports(User? user) => [
+        for (final id in runWorkoutSports.keys)
+          if (user?.uses(id) ?? true) id,
+      ];
 
   Future<void> _setSport(String s) async {
     setState(() => _sport = s);
@@ -537,12 +550,20 @@ class _LiveHubScreenState extends State<LiveHubScreen> {
   String get _sportName => (runWorkoutSports[_sport] ?? '').toLowerCase();
 
   Widget _sportSelector() {
+    final enabled = _enabledSports(context.watch<AuthProvider>().user);
+    if (enabled.isNotEmpty && !enabled.contains(_sport)) {
+      // Se apagó el deporte elegido: pasa al primero que sigue activo.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !enabled.contains(_sport)) setState(() => _sport = enabled.first);
+      });
+    }
+    if (enabled.length < 2) return const SizedBox.shrink();
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       child: Row(
         children: [
-          for (final e in runWorkoutSports.entries)
+          for (final e in runWorkoutSports.entries.where((e) => enabled.contains(e.key)))
             Padding(
               padding: const EdgeInsets.only(right: 8),
               child: ChoiceChip(

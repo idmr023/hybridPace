@@ -12,7 +12,7 @@ class AppLoading extends StatelessWidget {
       child: SizedBox(
         width: size,
         height: size,
-        child: const CircularProgressIndicator(color: AppTheme.primary),
+        child: CircularProgressIndicator(color: AppTheme.primary),
       ),
     );
   }

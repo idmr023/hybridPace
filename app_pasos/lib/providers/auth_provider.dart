@@ -59,13 +59,14 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  Future<bool> register(String username, String password, String displayName, {String accountType = 'athlete', String? avatar}) async {
+  /// Crea la cuenta con los datos del alta por pasos (ver [AuthService.register]).
+  Future<bool> register(Map<String, dynamic> body) async {
     _isLoading = true;
     _error = null;
     notifyListeners();
 
     try {
-      final result = await _authService.register(username, password, displayName, accountType: accountType, avatar: avatar);
+      final result = await _authService.register(body);
       _token = result['token'] as String;
       _user = result['user'] as User;
       _isLoading = false;
@@ -104,7 +105,7 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<bool> updateProfile({String? displayName, String? avatar, double? weight, double? height, String? goal}) async {
+  Future<bool> updateProfile({String? displayName, String? avatar, double? weight, double? height, String? goal, List<String>? features}) async {
     final token = _token;
     if (token == null) return false;
     _isLoading = true;
@@ -112,7 +113,7 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final user = await _authService.updateProfile(token, displayName: displayName, avatar: avatar, weight: weight, height: height, goal: goal);
+      final user = await _authService.updateProfile(token, displayName: displayName, avatar: avatar, weight: weight, height: height, goal: goal, features: features);
       _user = user;
       _isLoading = false;
       notifyListeners();
@@ -122,6 +123,20 @@ class AuthProvider extends ChangeNotifier {
       _isLoading = false;
       notifyListeners();
       return false;
+    }
+  }
+
+  /// «¿Cómo corres?»: null = por mi cuenta; un club mío = modo club.
+  /// Devuelve null si salió bien o el mensaje de error.
+  Future<String?> setPrimaryClub(String? clubId) async {
+    final token = _token;
+    if (token == null) return 'Inicia sesión de nuevo';
+    try {
+      _user = await _authService.putProfile(token, {'primaryClub': clubId});
+      notifyListeners();
+      return null;
+    } catch (e) {
+      return e.toString().replaceFirst('Exception: ', '');
     }
   }
 

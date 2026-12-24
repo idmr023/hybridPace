@@ -1037,7 +1037,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> with WidgetsBindingObserv
           value: total > 0 ? _doneCount / total : 0,
           minHeight: 2,
           backgroundColor: AppTheme.border,
-          valueColor: const AlwaysStoppedAnimation(AppTheme.primary),
+          valueColor: AlwaysStoppedAnimation(AppTheme.primary),
         ),
       ]),
     );
@@ -1255,7 +1255,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> with WidgetsBindingObserv
                   ? Center(child: Text('—', style: AppTheme.mono(color: AppTheme.darkGrey)))
                   : IconButton(
                       tooltip: 'Cuenta atrás',
-                      icon: const Icon(Icons.timer_outlined, size: 20, color: AppTheme.primary),
+                      icon: Icon(Icons.timer_outlined, size: 20, color: AppTheme.primary),
                       onPressed: () => _startHold(it, i),
                     ))
               : _cell(r.weight, hint: prev != null && prev.weightKg > 0 ? _fmt(_toDisplay(it, prev.weightKg)) : '0', decimal: true, enabled: !r.done,
@@ -1305,7 +1305,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> with WidgetsBindingObserv
           fillColor: enabled ? AppTheme.surfaceAlt : Colors.transparent,
           contentPadding: const EdgeInsets.symmetric(vertical: 8),
           border: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(AppTheme.radiusSmall)), borderSide: BorderSide.none),
-          focusedBorder: const OutlineInputBorder(
+          focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.all(Radius.circular(AppTheme.radiusSmall)),
             borderSide: BorderSide(color: AppTheme.primary),
           ),
@@ -1773,7 +1773,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> with WidgetsBindingObserv
                 value: _restTotal > 0 ? (left / 1000) / _restTotal : 0,
                 strokeWidth: 8,
                 backgroundColor: AppTheme.border,
-                valueColor: const AlwaysStoppedAnimation(AppTheme.primary),
+                valueColor: AlwaysStoppedAnimation(AppTheme.primary),
               ),
             ),
             Text(txt, style: AppTheme.counterLarge.copyWith(fontSize: 56)),
@@ -1832,7 +1832,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> with WidgetsBindingObserv
             value: _restTotal > 0 ? (left / 1000) / _restTotal : 0,
             minHeight: 3,
             backgroundColor: AppTheme.border,
-            valueColor: const AlwaysStoppedAnimation(AppTheme.primary),
+            valueColor: AlwaysStoppedAnimation(AppTheme.primary),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),

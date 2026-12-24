@@ -109,7 +109,7 @@ class _RouteDesignEditorScreenState extends State<RouteDesignEditorScreen> {
             onPressed: _isSaving ? null : _save,
             child: _isSaving
                 ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                : const Text('Guardar', style: TextStyle(color: AppTheme.primary, fontWeight: FontWeight.bold, fontSize: 16)),
+                : Text('Guardar', style: TextStyle(color: AppTheme.primary, fontWeight: FontWeight.bold, fontSize: 16)),
           )
         ],
       ),
@@ -248,7 +248,7 @@ class _RouteDesignEditorScreenState extends State<RouteDesignEditorScreen> {
                             width: 3,
                           ),
                         ),
-                        child: isSelected ? const Icon(Icons.check, color: AppTheme.primary, size: 20) : null,
+                        child: isSelected ? Icon(Icons.check, color: AppTheme.primary, size: 20) : null,
                       ),
                     );
                   }).toList(),
@@ -260,7 +260,7 @@ class _RouteDesignEditorScreenState extends State<RouteDesignEditorScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     const Text('Grosor de Línea', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 16)),
-                    Text('${_lineWidth}px', style: const TextStyle(color: AppTheme.primary, fontWeight: FontWeight.bold, fontSize: 16)),
+                    Text('${_lineWidth}px', style: TextStyle(color: AppTheme.primary, fontWeight: FontWeight.bold, fontSize: 16)),
                   ],
                 ),
                 Slider(

@@ -22,7 +22,7 @@ class RouteDetailScreen extends StatelessWidget {
         title: Text(route.title, style: AppTheme.titleMedium),
         actions: [
           IconButton(
-            icon: const Icon(Icons.palette_outlined, color: AppTheme.primary),
+            icon: Icon(Icons.palette_outlined, color: AppTheme.primary),
             tooltip: 'Decorar ruta',
             onPressed: () {
               Navigator.push(
@@ -32,7 +32,7 @@ class RouteDetailScreen extends StatelessWidget {
             },
           ),
           IconButton(
-            icon: const Icon(Icons.image_outlined, color: AppTheme.primary),
+            icon: Icon(Icons.image_outlined, color: AppTheme.primary),
             tooltip: 'Card con imagen',
             onPressed: () {
               Navigator.push(
@@ -163,7 +163,7 @@ class RouteDetailScreen extends StatelessWidget {
                           leading: CircleAvatar(
                             radius: 12,
                             backgroundColor: AppTheme.primary.withValues(alpha: 0.2),
-                            child: Text('${i + 1}', style: const TextStyle(fontSize: 11, color: AppTheme.primary)),
+                            child: Text('${i + 1}', style: TextStyle(fontSize: 11, color: AppTheme.primary)),
                           ),
                           title: Text('Lat: ${c.lat.toStringAsFixed(4)}, Lng: ${c.lng.toStringAsFixed(4)}', style: const TextStyle(color: Colors.white, fontSize: 13)),
                           subtitle: Text('Alt: ${c.elevation.toStringAsFixed(1)}m${c.heartRate > 0 ? ' • ${c.heartRate} bpm' : ''}', style: const TextStyle(color: Colors.white70, fontSize: 11)),

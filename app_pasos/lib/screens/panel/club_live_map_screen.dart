@@ -16,7 +16,7 @@ import '../tracking/tracking_spectator_screen.dart';
 
 /// Colores para distinguir corredores en el mapa (estables por código de sala).
 const List<Color> kRunnerColors = [
-  AppTheme.primary,
+  AppTheme.brand,
   Color(0xFF4EA8DE),
   AppTheme.tertiary,
   AppTheme.gold,

@@ -58,7 +58,7 @@ class _StepInputDialogState extends State<StepInputDialog>
                     shape: BoxShape.circle,
                     color: AppTheme.primary.withValues(alpha: 0.1),
                   ),
-                  child: const Icon(Icons.directions_walk, size: 36, color: AppTheme.primary),
+                  child: Icon(Icons.directions_walk, size: 36, color: AppTheme.primary),
                 ),
                 const SizedBox(height: 12),
                 Text('$dayName, $dateStr', style: AppTheme.titleMedium),

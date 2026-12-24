@@ -501,7 +501,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('ENTENDIDO', style: TextStyle(color: AppTheme.primary, fontWeight: FontWeight.w700)),
+            child: Text('ENTENDIDO', style: TextStyle(color: AppTheme.primary, fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -689,7 +689,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   decoration: InputDecoration(
                     labelText: 'Nombre',
                     hintText: 'Tu nombre',
-                    prefixIcon: const Icon(Icons.person, color: AppTheme.primary, size: 20),
+                    prefixIcon: Icon(Icons.person, color: AppTheme.primary, size: 20),
                     filled: true,
                     fillColor: Colors.white.withValues(alpha: 0.06),
                     border: OutlineInputBorder(
@@ -698,7 +698,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(4),
-                      borderSide: const BorderSide(color: AppTheme.primary, width: 1.5),
+                      borderSide: BorderSide(color: AppTheme.primary, width: 1.5),
                     ),
                     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                   ),
@@ -724,7 +724,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       decoration: InputDecoration(
                         hintText: '75',
                         suffixText: 'kg',
-                        prefixIcon: const Icon(Icons.monitor_weight, color: AppTheme.primary, size: 20),
+                        prefixIcon: Icon(Icons.monitor_weight, color: AppTheme.primary, size: 20),
                         filled: true,
                         fillColor: Colors.white.withValues(alpha: 0.06),
                         border: OutlineInputBorder(
@@ -751,7 +751,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       decoration: InputDecoration(
                         hintText: '175',
                         suffixText: 'cm',
-                        prefixIcon: const Icon(Icons.height, color: AppTheme.primary, size: 20),
+                        prefixIcon: Icon(Icons.height, color: AppTheme.primary, size: 20),
                         filled: true,
                         fillColor: Colors.white.withValues(alpha: 0.06),
                         border: OutlineInputBorder(
@@ -780,7 +780,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 value: _selectedGoal,
                 isExpanded: true,
                 dropdownColor: AppTheme.surface,
-                icon: const Icon(Icons.expand_more, color: AppTheme.primary),
+                icon: Icon(Icons.expand_more, color: AppTheme.primary),
                 style: AppTheme.bodyLarge,
                 items: _goalOptions.entries.map((e) {
                   return DropdownMenuItem(

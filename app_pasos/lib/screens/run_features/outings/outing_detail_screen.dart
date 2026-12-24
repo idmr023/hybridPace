@@ -243,7 +243,7 @@ class _OutingDetailScreenState extends State<OutingDetailScreen> {
       const SizedBox(height: 12),
       ListTile(
         contentPadding: EdgeInsets.zero,
-        leading: const Icon(Icons.location_on, color: AppTheme.primary),
+        leading: Icon(Icons.location_on, color: AppTheme.primary),
         title: Text(o['meetingPoint']?.toString().isNotEmpty == true ? o['meetingPoint'] : 'Punto de encuentro por confirmar'),
         trailing:
             loc == null

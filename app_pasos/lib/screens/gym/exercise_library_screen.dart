@@ -122,7 +122,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
           style: AppTheme.bodyLarge,
           decoration: InputDecoration(
             hintText: 'Buscar ejercicios...',
-            prefixIcon: const Icon(Icons.search, color: AppTheme.primary, size: 20),
+            prefixIcon: Icon(Icons.search, color: AppTheme.primary, size: 20),
             suffixIcon: _searchQuery.isNotEmpty
                 ? IconButton(tooltip: 'Borrar búsqueda',
                     icon: const Icon(Icons.clear, color: AppTheme.darkGrey, size: 18),
@@ -422,7 +422,7 @@ class _ExerciseCard extends StatelessWidget {
                 right: 8,
                 child: Container(
                   padding: const EdgeInsets.all(4),
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     color: AppTheme.primary,
                     shape: BoxShape.circle,
                   ),

@@ -150,7 +150,7 @@ class _RoutineConfigScreenState extends State<RoutineConfigScreen> {
         controller: _nameController,
         style: AppTheme.bodyLarge,
         maxLength: 30,
-        decoration: const InputDecoration(
+        decoration: InputDecoration(
           labelText: 'Nombre de la rutina',
           hintText: 'Ej: Push Pull, Full Body...',
           prefixIcon: Icon(Icons.edit, color: AppTheme.primary, size: 20),
@@ -238,7 +238,7 @@ class _RoutineConfigScreenState extends State<RoutineConfigScreen> {
                     color: AppTheme.primary.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(4),
                   ),
-                  child: const Icon(Icons.remove, size: 16, color: AppTheme.primary),
+                  child: Icon(Icons.remove, size: 16, color: AppTheme.primary),
                 ),
               ),
               const SizedBox(width: 8),
@@ -262,7 +262,7 @@ class _RoutineConfigScreenState extends State<RoutineConfigScreen> {
                     color: AppTheme.primary.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(4),
                   ),
-                  child: const Icon(Icons.add, size: 16, color: AppTheme.primary),
+                  child: Icon(Icons.add, size: 16, color: AppTheme.primary),
                 ),
               ),
             ],
@@ -310,11 +310,11 @@ class _RoutineConfigScreenState extends State<RoutineConfigScreen> {
         children: [
           Row(
             children: [
-              const Icon(Icons.fitness_center, size: 18, color: AppTheme.primary),
+              Icon(Icons.fitness_center, size: 18, color: AppTheme.primary),
               const SizedBox(width: 8),
               Text('EJERCICIOS SELECCIONADOS', style: AppTheme.labelLarge),
               const Spacer(),
-              Text('${widget.selectedExercises.length}', style: const TextStyle(color: AppTheme.primary, fontWeight: FontWeight.w700)),
+              Text('${widget.selectedExercises.length}', style: TextStyle(color: AppTheme.primary, fontWeight: FontWeight.w700)),
             ],
           ),
           const SizedBox(height: 12),

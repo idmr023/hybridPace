@@ -1,3 +1,31 @@
+import 'app_features.dart';
+
+/// Club principal de la cuenta («modo club»): la app toma su color de acento
+/// (clave de `AppTheme.accents`) y pone lo del club primero en Inicio.
+class UserClub {
+  final String id;
+  final String name;
+  final String accent;
+
+  /// 0 = sin logo (ver `clubLogoUrl`).
+  final int logoVersion;
+
+  /// HybridPace comprobó que el club es de quien dice ser.
+  final bool verified;
+  const UserClub({required this.id, required this.name, this.accent = 'orange', this.logoVersion = 0, this.verified = false});
+
+  static UserClub? fromJson(dynamic json) {
+    if (json is! Map || json['id'] == null) return null;
+    return UserClub(
+      id: json['id'].toString(), name: (json['name'] ?? '').toString(), accent: (json['accent'] ?? 'orange').toString(),
+      logoVersion: (json['logoVersion'] as num?)?.toInt() ?? 0,
+      verified: json['verified'] == true,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'accent': accent, 'logoVersion': logoVersion, 'verified': verified};
+}
+
 class User {
   final String id;
   final String username;
@@ -14,6 +42,14 @@ class User {
   final double height;
   final String goal;
   final bool hasStrava;
+  final String email;
+
+  /// Usos de la app activos en esta cuenta (ids de [AppFeature]). `null` =
+  /// todos (cuentas anteriores a esta función).
+  final List<String>? features;
+
+  /// «¿Cómo corres?»: null = por mi cuenta; un club = modo club.
+  final UserClub? club;
 
   User({
     required this.id,
@@ -29,6 +65,9 @@ class User {
     this.height = 0,
     this.goal = 'general',
     this.hasStrava = false,
+    this.email = '',
+    this.features,
+    this.club,
   });
 
   factory User.fromJson(Map<String, dynamic> json) {
@@ -46,10 +85,25 @@ class User {
       height: (json['height'] as num?)?.toDouble() ?? 0,
       goal: json['goal'] ?? 'general',
       hasStrava: json['hasStrava'] ?? (json['strava'] != null && json['strava']['accessToken'] != null && json['strava']['accessToken'] != ''),
+      email: json['email'] ?? '',
+      features: json['features'] is List && (json['features'] as List).isNotEmpty
+          ? AppFeature.normalize((json['features'] as List).whereType<String>())
+          : null,
+      club: UserClub.fromJson(json['club']),
     );
   }
 
+  /// ¿Esta cuenta usa [feature] (id de [AppFeature])?
+  bool uses(String feature) => features == null || features!.contains(feature);
+
+  /// ¿Usa algún deporte de la pestaña Deportes?
+  bool get usesSports => AppFeature.sports.any(uses);
+
   bool get isCoach => accountType == 'coach';
+
+  /// Administrador de la plataforma (revisa verificaciones de clubes). El
+  /// servidor lo comprueba en cada petición; aquí solo decide qué se muestra.
+  bool get isAdmin => role == 'admin';
 
   /// Lo que se guarda en el almacenamiento seguro (sesión).
   Map<String, dynamic> toStorageJson() => {
@@ -66,6 +120,9 @@ class User {
         'height': height,
         'goal': goal,
         'hasStrava': hasStrava,
+        'email': email,
+        if (features != null) 'features': features,
+        if (club != null) 'club': club!.toJson(),
       };
 
   User copyWith({
@@ -82,6 +139,9 @@ class User {
     double? height,
     String? goal,
     bool? hasStrava,
+    String? email,
+    List<String>? features,
+    UserClub? club,
   }) {
     return User(
       id: id ?? this.id,
@@ -97,6 +157,9 @@ class User {
       height: height ?? this.height,
       goal: goal ?? this.goal,
       hasStrava: hasStrava ?? this.hasStrava,
+      email: email ?? this.email,
+      features: features ?? this.features,
+      club: club ?? this.club,
     );
   }
 }

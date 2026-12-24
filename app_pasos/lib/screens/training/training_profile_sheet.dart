@@ -179,7 +179,7 @@ class _TrainingProfileSheetState extends State<TrainingProfileSheet> {
               ),
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.event, color: AppTheme.primary),
+                leading: Icon(Icons.event, color: AppTheme.primary),
                 title: Text(
                   _goalDate == null ? 'Fecha de la carrera' : '${formatShortDate(_goalDate!)} ${_goalDate!.year}',
                   style: style,

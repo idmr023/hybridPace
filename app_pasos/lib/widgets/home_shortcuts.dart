@@ -9,7 +9,13 @@ import 'ui_kit.dart';
 
 /// Accesos directos de Inicio a lo que no se ve en la barra inferior.
 class HomeShortcuts extends StatelessWidget {
-  const HomeShortcuts({super.key});
+  /// Acceso a la pestaña Deportes (la cuenta usa algún deporte).
+  final bool showSports;
+
+  /// Social runs: solo para quien corre o hace trail.
+  final bool showSocialRuns;
+
+  const HomeShortcuts({super.key, this.showSports = true, this.showSocialRuns = true});
 
   @override
   Widget build(BuildContext context) {
@@ -23,13 +29,15 @@ class HomeShortcuts extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: 8,
               children: [
-                _Shortcut(
+                if (showSports)
+                  _Shortcut(
                   icon: Icons.directions_run,
                   label: 'Salir a correr',
                   accent: true,
                   onTap: () => MainShellScope.of(context)?.goToTab(MainShell.tabRun),
                 ),
-                _Shortcut(
+                if (showSocialRuns)
+                  _Shortcut(
                   icon: Icons.groups_outlined,
                   label: 'Social runs cerca',
                   onTap: () => pushScreen(context, const SocialRunsScreen()),

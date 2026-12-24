@@ -187,7 +187,7 @@ class _TemplatePickerState extends State<_TemplatePicker> {
                 return ListView(shrinkWrap: true, children: [
                   for (final t in list)
                     ListTile(
-                      leading: const Icon(Icons.bookmark_outline, color: AppTheme.primary),
+                      leading: Icon(Icons.bookmark_outline, color: AppTheme.primary),
                       title: Text(t['name'].toString()),
                       subtitle: Text('${t['weeks']} semanas · ${t['count']} sesiones · ${t['totalKm']} km${(t['raceName'] ?? '').toString().isNotEmpty ? ' · ${t['raceName']}' : ''}'),
                       trailing: IconButton(tooltip: 'Borrar', icon: const Icon(Icons.delete_outline), onPressed: () => _delete(t)),

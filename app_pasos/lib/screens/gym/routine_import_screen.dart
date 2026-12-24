@@ -42,7 +42,7 @@ Future<void> showRoutineCsvMenu(BuildContext context) {
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         const SizedBox(height: 8),
         ListTile(
-          leading: const Icon(Icons.auto_awesome, color: AppTheme.primary),
+          leading: Icon(Icons.auto_awesome, color: AppTheme.primary),
           title: const Text('Importar con tu IA'),
           subtitle: const Text('Gym, plan de carrera y series en un solo pegado. Copias un prompt y pegas la respuesta.'),
           onTap: () {
@@ -387,7 +387,7 @@ class _RoutineImportScreenState extends State<RoutineImportScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 6, 16, 4),
             child: Row(children: [
-              const Icon(Icons.fitness_center, size: 18, color: AppTheme.primary),
+              Icon(Icons.fitness_center, size: 18, color: AppTheme.primary),
               const SizedBox(width: 8),
               Expanded(child: Text(r['name'].toString(), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16))),
               Text('${rows.length}', style: TextStyle(color: AppTheme.white.withValues(alpha: 0.5))),

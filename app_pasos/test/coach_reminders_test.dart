@@ -84,9 +84,11 @@ void main() {
     });
 
     testWidgets('registro: usuario y contraseña nuevos', (tester) async {
+      // El alta va por pasos: correo y contraseña están en una pantalla
+      // posterior, montada pero oculta, dentro del mismo AutofillGroup.
       await tester.pumpWidget(wrap(const RegisterScreen()));
       expect(find.byType(AutofillGroup), findsOneWidget);
-      final h = hints(tester);
+      final h = tester.widgetList<TextField>(find.byType(TextField, skipOffstage: false)).map((f) => f.autofillHints).toList();
       expect(h, contains(contains(AutofillHints.newUsername)));
       expect(h.where((x) => x?.contains(AutofillHints.newPassword) ?? false).length, 1);
     });

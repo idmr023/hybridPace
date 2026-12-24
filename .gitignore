@@ -31,3 +31,6 @@ backend/public/app/
 key.properties
 *.apk
 *.aab
+
+# Repo aparte de testers (mobile-agent-testers), tiene su propio remoto
+hybridpace-testers/

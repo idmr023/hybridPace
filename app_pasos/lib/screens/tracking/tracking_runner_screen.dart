@@ -342,7 +342,7 @@ class _TrackingRunnerScreenState extends State<TrackingRunnerScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
+                Icon(
                   Icons.emoji_events,
                   size: 56,
                   color: AppTheme.primary,
@@ -561,7 +561,7 @@ class _TrackingRunnerScreenState extends State<TrackingRunnerScreen> {
                   onPressed: _exitFlow,
                 ),
                 IconButton(
-                  icon: const Icon(Icons.share, color: AppTheme.primary),
+                  icon: Icon(Icons.share, color: AppTheme.primary),
                   tooltip: 'Compartir código',
                   onPressed: () {
                     final code =
@@ -881,7 +881,7 @@ class _TrackingRunnerScreenState extends State<TrackingRunnerScreen> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.meeting_room, size: 18, color: AppTheme.primary),
+              Icon(Icons.meeting_room, size: 18, color: AppTheme.primary),
               const SizedBox(width: 6),
               Text(
                 'Sala: ${widget.roomCode}',
@@ -893,7 +893,7 @@ class _TrackingRunnerScreenState extends State<TrackingRunnerScreen> {
                 ),
               ),
               IconButton(
-                icon: const Icon(Icons.copy, size: 16, color: AppTheme.primary),
+                icon: Icon(Icons.copy, size: 16, color: AppTheme.primary),
                 tooltip: 'Copiar código',
                 visualDensity: VisualDensity.compact,
                 onPressed: () {
@@ -943,7 +943,7 @@ class _TrackingRunnerScreenState extends State<TrackingRunnerScreen> {
                           ),
                         ),
                         IconButton(
-                          icon: const Icon(Icons.send, color: AppTheme.primary),
+                          icon: Icon(Icons.send, color: AppTheme.primary),
                           tooltip: 'Enviar',
                           onPressed: _sendMessage,
                         ),
@@ -971,7 +971,7 @@ class _TrackingRunnerScreenState extends State<TrackingRunnerScreen> {
                                   dense: true,
                                   title: Text(
                                     msg['message'] ?? '',
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       color: AppTheme.primary,
                                       fontWeight: FontWeight.w600,
                                     ),

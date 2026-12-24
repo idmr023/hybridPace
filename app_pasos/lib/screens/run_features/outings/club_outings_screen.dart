@@ -197,7 +197,7 @@ class _ClubOutingsScreenState extends State<ClubOutingsScreen> {
                 padding: const EdgeInsets.all(12),
                 child: Row(
                   children: [
-                    const Icon(Icons.repeat, color: AppTheme.primary),
+                    Icon(Icons.repeat, color: AppTheme.primary),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(

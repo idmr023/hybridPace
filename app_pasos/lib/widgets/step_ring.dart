@@ -6,7 +6,9 @@ import '../config/theme.dart';
 class StepRing extends StatelessWidget {
   final double size;
   final double progress;
-  final Color color;
+
+  /// Color del anillo; por defecto el acento ([AppTheme.primary]).
+  final Color? color;
   final Color trackColor;
   final double strokeWidth;
   final Widget? center;
@@ -16,7 +18,7 @@ class StepRing extends StatelessWidget {
     super.key,
     this.size = 120,
     required this.progress,
-    this.color = AppTheme.primary,
+    this.color,
     this.trackColor = AppTheme.darkGrey,
     this.strokeWidth = 8,
     this.center,
@@ -35,7 +37,7 @@ class StepRing extends StatelessWidget {
             size: Size(size, size),
             painter: _RingPainter(
               progress: progress.clamp(0.0, 1.0),
-              color: color,
+              color: color ?? AppTheme.primary,
               trackColor: trackColor,
               strokeWidth: strokeWidth,
             ),

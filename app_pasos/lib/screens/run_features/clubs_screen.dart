@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
+import 'dart:convert';
+
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../config/theme.dart';
 import '../../providers/auth_provider.dart';
+import '../../services/club_directory.dart';
 import '../../services/run_features_api.dart';
+import '../../widgets/club_picker.dart';
 import '../panel/club_dashboard_screen.dart';
 import '../panel/club_live_map_screen.dart';
 import '../panel/coach_panel_screen.dart';
@@ -13,6 +18,7 @@ import '../tracking/tracking_spectator_screen.dart';
 import '../../widgets/ui_kit.dart';
 import 'club_members_screen.dart';
 import 'events/event_common.dart';
+import 'logo_crop_screen.dart';
 import 'outings/club_attendance_screen.dart';
 import 'outings/club_outings_screen.dart';
 import 'outings/outing_form_screen.dart';
@@ -96,7 +102,7 @@ class _ClubsScreenState extends State<ClubsScreen> {
                   children: [
                     Row(
                       children: [
-                        const CircleAvatar(
+                        CircleAvatar(
                           backgroundColor: AppTheme.primary,
                           child: Icon(Icons.groups, color: Colors.white),
                         ),
@@ -355,6 +361,223 @@ class _ClubDetailScreenState extends State<ClubDetailScreen> {
     );
   }
 
+  /// Modo club: el color que toma la app de quienes tienen este club como
+  /// principal, y si aparece en la lista pública al crear la cuenta.
+  Future<void> _editBrand(Map<String, dynamic> club) async {
+    var accent = (club['accent'] ?? 'orange').toString();
+    var listed = club['listed'] == true;
+    final verified = club['verified'] == true;
+    final isOwner = club['isOwner'] == true;
+    var verification = Map<String, dynamic>.from(club['verification'] as Map? ?? const {'status': 'none'});
+
+    // Pide a HybridPace que verifique el club (solo el creador).
+    Future<void> askVerification(BuildContext ctx, StateSetter setD) async {
+      final evidence = TextEditingController();
+      final send = await showDialog<bool>(
+        context: ctx,
+        builder: (c) => AlertDialog(
+          title: const Text('Verificar el club'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Comprobamos que representas a este team antes de mostrarlo en la lista pública. Dinos dónde verlo: Instagram o web del club y un contacto.',
+                  style: AppTheme.bodySmall,
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: evidence,
+                  autofocus: true,
+                  maxLength: 400,
+                  maxLines: 4,
+                  decoration: const InputDecoration(labelText: 'Cómo comprobarlo', hintText: 'Instagram @miteam, soy el capitán. Cel 9XXXXXXXX'),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancelar')),
+            FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Enviar')),
+          ],
+        ),
+      );
+      if (send != true) return;
+      try {
+        final d = await _api.post('/clubs/${widget.clubId}/verification', {'evidence': evidence.text.trim()});
+        setD(() => verification = Map<String, dynamic>.from(d['verification'] as Map));
+        if (mounted) rfSnack(context, 'Solicitud enviada. Te avisaremos aquí cuando se revise.');
+      } catch (e) {
+        if (mounted) rfSnack(context, rfError(e));
+      }
+    }
+    var logoVersion = (club['logoVersion'] as num?)?.toInt() ?? 0;
+    var logoBusy = false;
+    String? logoError;
+
+    // El logo se sube o se quita al momento (no espera a «Guardar»).
+    Future<void> changeLogo(StateSetter setD, {required bool remove}) async {
+      String? data;
+      if (!remove) {
+        // Se elige la foto y se recorta en cuadrado (sale un PNG de 512 px).
+        final file = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 2048, maxHeight: 2048);
+        if (file == null || !mounted) return;
+        final original = await file.readAsBytes();
+        if (!mounted) return;
+        final cropped = await Navigator.of(context).push<Uint8List>(
+          MaterialPageRoute(builder: (_) => LogoCropScreen(bytes: original)),
+        );
+        if (cropped == null) return;
+        data = base64Encode(cropped);
+      }
+      setD(() {
+        logoBusy = true;
+        logoError = null;
+      });
+      try {
+        final d = remove
+            ? await _api.delete('/clubs/${widget.clubId}/logo')
+            : await _api.put('/clubs/${widget.clubId}/logo', {'data': data});
+        logoVersion = (d['logoVersion'] as num?)?.toInt() ?? 0;
+      } catch (e) {
+        logoError = rfError(e);
+      }
+      if (mounted) setD(() => logoBusy = false);
+    }
+
+    final ok = await showDialog<bool>(
+      context: context,
+      builder:
+          (ctx) => StatefulBuilder(
+            builder:
+                (ctx, setD) => AlertDialog(
+                  title: const Text('Logo, color y visibilidad'),
+                  content: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Logo del club', style: AppTheme.labelLarge),
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            ClubBadge(
+                              name: club['name'].toString(),
+                              color: AppTheme.accents[accent] ?? AppTheme.brand,
+                              size: 56,
+                              logoUrl: clubLogoUrl(widget.clubId, logoVersion),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Wrap(
+                                spacing: 8,
+                                children: [
+                                  OutlinedButton(
+                                    onPressed: logoBusy ? null : () => changeLogo(setD, remove: false),
+                                    child: Text(logoBusy ? 'Subiendo…' : (logoVersion > 0 ? 'Cambiar' : 'Subir logo')),
+                                  ),
+                                  if (logoVersion > 0)
+                                    TextButton(
+                                      onPressed: logoBusy ? null : () => changeLogo(setD, remove: true),
+                                      child: const Text('Quitar'),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          logoError ?? 'Eliges una imagen y la recortas en cuadrado. Sin logo se ven las iniciales.',
+                          style: AppTheme.bodySmall.copyWith(color: logoError != null ? AppTheme.error : null),
+                        ),
+                        const SizedBox(height: 18),
+                        Text('Color del club', style: AppTheme.labelLarge),
+                        const SizedBox(height: 4),
+                        Text('La app de quienes corren con este team toma este color.', style: AppTheme.bodySmall),
+                        const SizedBox(height: 12),
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 10,
+                          children: [
+                            for (final e in AppTheme.accents.entries)
+                              Semantics(
+                                button: true,
+                                selected: accent == e.key,
+                                label: 'Color ${e.key}',
+                                child: InkWell(
+                                  key: ValueKey('accent-${e.key}'),
+                                  borderRadius: AppTheme.corners,
+                                  onTap: () => setD(() => accent = e.key),
+                                  child: Container(
+                                    width: 40,
+                                    height: 40,
+                                    decoration: BoxDecoration(
+                                      color: e.value,
+                                      borderRadius: AppTheme.corners,
+                                      border: Border.all(color: accent == e.key ? Colors.white : Colors.transparent, width: 2),
+                                    ),
+                                    child: accent == e.key ? const Icon(Icons.check, size: 20, color: Colors.white) : null,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        Text('Lista pública', style: AppTheme.labelLarge),
+                        if (verified)
+                          SwitchListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: const Text('Aparecer en la lista de clubes'),
+                            subtitle: const Text('Club verificado. Cualquiera puede encontrarlo al crear su cuenta y entrar sin código.'),
+                            value: listed,
+                            onChanged: (v) => setD(() => listed = v),
+                          )
+                        else ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            switch (verification['status']) {
+                              'pending' => 'Verificación en revisión. Mientras tanto se entra solo con el código.',
+                              'rejected' => 'No se verificó: ${verification['note']}',
+                              _ => 'Solo los clubes verificados aparecen en la lista pública. Sin verificar se entra con el código de invitación.',
+                            },
+                            style: AppTheme.bodySmall.copyWith(color: verification['status'] == 'rejected' ? AppTheme.error : null),
+                          ),
+                          if (verification['status'] != 'pending')
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: TextButton(
+                                onPressed: isOwner ? () => askVerification(ctx, setD) : null,
+                                child: Text(isOwner ? 'Solicitar verificación' : 'Solo el creador puede solicitarla'),
+                              ),
+                            ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  actions: [
+                    TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
+                    FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Guardar')),
+                  ],
+                ),
+          ),
+    );
+    // Si es mi club principal, Inicio y Perfil toman el logo nuevo.
+    if (mounted && context.read<AuthProvider>().user?.club?.id == widget.clubId) {
+      context.read<AuthProvider>().refreshProfile();
+    }
+    if (ok != true) {
+      // El logo ya se guardó aunque se cancele el resto: refresca la pantalla.
+      if (logoVersion != ((club['logoVersion'] as num?)?.toInt() ?? 0)) await _act(() async {});
+      return;
+    }
+    await _act(
+      () => _api.put('/clubs/${widget.clubId}', {'accent': accent, if (verified) 'listed': listed}),
+      'Guardado. El color se ve al volver a abrir la app.',
+    );
+  }
+
   Future<void> _newOuting(bool canManage) async {
     final ok = await pushScreen<bool>(context, OutingFormScreen(clubId: widget.clubId, canManage: canManage));
     if (ok == true) {
@@ -405,7 +628,20 @@ class _ClubDetailScreenState extends State<ClubDetailScreen> {
             children: [
               Row(
                 children: [
-                  Expanded(child: Text(club['name'].toString(), style: AppTheme.headlineMedium)),
+                  ClubBadge(
+                    name: club['name'].toString(),
+                    color: AppTheme.accents[club['accent']] ?? AppTheme.brand,
+                    logoUrl: clubLogoUrl(widget.clubId, (club['logoVersion'] as num?)?.toInt() ?? 0),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Row(
+                      children: [
+                        Flexible(child: Text(club['name'].toString(), style: AppTheme.headlineMedium)),
+                        if (club['verified'] == true) const VerifiedMark(size: 20),
+                      ],
+                    ),
+                  ),
                   IconButton(
                     tooltip: 'Invitar',
                     icon: const Icon(Icons.person_add_alt),
@@ -416,6 +652,7 @@ class _ClubDetailScreenState extends State<ClubDetailScreen> {
                   PopupMenuButton<String>(
                     onSelected: (v) async {
                       if (v == 'edit') await _editCause(club, cause);
+                      if (v == 'brand') await _editBrand(club);
                       if (v == 'attendance' && context.mounted) {
                         await pushScreen(context, ClubAttendanceScreen(clubId: widget.clubId));
                       }
@@ -424,7 +661,14 @@ class _ClubDetailScreenState extends State<ClubDetailScreen> {
                         await _key.currentState?.reload();
                       }
                       if (v == 'leave') {
-                        await _act(() => _api.post('/clubs/${widget.clubId}/leave'));
+                        // Si el servidor no lo permite (el creador sin organizadores), se queda aquí.
+                        try {
+                          await _api.post('/clubs/${widget.clubId}/leave');
+                        } catch (e) {
+                          if (context.mounted) rfSnack(context, rfError(e));
+                          return;
+                        }
+                        widget.onChanged?.call();
                         if (widget.onLeft != null) {
                           widget.onLeft!();
                         } else if (context.mounted) {
@@ -435,6 +679,7 @@ class _ClubDetailScreenState extends State<ClubDetailScreen> {
                     itemBuilder:
                         (_) => [
                           if (canManage) const PopupMenuItem(value: 'edit', child: Text('Metas y reto solidario')),
+                          if (canManage) const PopupMenuItem(value: 'brand', child: Text('Logo, color y visibilidad')),
                           if (widget.showMembersMenu)
                             const PopupMenuItem(value: 'members', child: Text('Miembros y organizadores')),
                           if (canManage && widget.showMembersMenu)

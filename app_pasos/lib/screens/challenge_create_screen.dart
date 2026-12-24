@@ -187,7 +187,7 @@ class _ChallengeCreateScreenState extends State<ChallengeCreateScreen> {
                 shape: BoxShape.circle,
                 color: AppTheme.primary.withValues(alpha: 0.1),
               ),
-              child: const Icon(Icons.add_circle_outline, size: 64, color: AppTheme.primary),
+              child: Icon(Icons.add_circle_outline, size: 64, color: AppTheme.primary),
             ),
             const SizedBox(height: 24),
             Text('Crear un nuevo reto', style: AppTheme.headlineLarge),

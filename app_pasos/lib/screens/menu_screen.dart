@@ -11,6 +11,10 @@ import '../widgets/ui_kit.dart';
 import 'analytics_screen.dart';
 import 'body/body_screen.dart';
 import 'delete_account_screen.dart';
+import 'features_screen.dart';
+import 'admin/club_verifications_screen.dart';
+import 'run_mode_screen.dart';
+import '../models/app_features.dart';
 import 'nutrition/nutrition_screen.dart';
 import 'games/game_hub_screen.dart';
 import 'wallet/wallet_screen.dart';
@@ -83,15 +87,18 @@ class MenuScreen extends StatelessWidget {
           RowGroup(children: [
             NavRow(icon: Icons.bar_chart, title: 'Estadísticas', subtitle: 'Pasos por semana y mes', onTap: () => pushScreen(context, const AnalyticsScreen())),
             NavRow(icon: Icons.insights_outlined, title: 'Mi progreso', subtitle: 'Récords y riesgo de lesión', onTap: () => pushScreen(context, const ProgressDashboardScreen())),
-            NavRow(icon: Icons.monitor_weight_outlined, title: 'Peso y medidas', subtitle: 'Tendencia, objetivo y medidas', onTap: () => pushScreen(context, const BodyScreen())),
-            NavRow(icon: Icons.restaurant_outlined, title: 'Nutrición', subtitle: 'Comidas, agua y plan de carrera', onTap: () => pushScreen(context, const NutritionScreen())),
+            if (user?.uses(AppFeature.body) ?? true)
+              NavRow(icon: Icons.monitor_weight_outlined, title: 'Peso y medidas', subtitle: 'Tendencia, objetivo y medidas', onTap: () => pushScreen(context, const BodyScreen())),
+            if (user?.uses(AppFeature.nutrition) ?? true)
+              NavRow(icon: Icons.restaurant_outlined, title: 'Nutrición', subtitle: 'Comidas, agua y plan de carrera', onTap: () => pushScreen(context, const NutritionScreen())),
             NavRow(icon: Icons.photo_outlined, title: 'Rutas y portadas', subtitle: 'Strava, diseños y fotos', onTap: () => pushScreen(context, const RoutesScreen())),
           ]),
           const SectionLabel('Comunidad'),
           RowGroup(children: [
             NavRow(icon: Icons.people_outline, title: 'Amigos', subtitle: 'Sus carreras y reacciones', onTap: () => pushScreen(context, const FeedScreen())),
             NavRow(icon: Icons.groups_outlined, title: 'Clubes', subtitle: 'Ranking, salidas y retos solidarios', onTap: () => pushScreen(context, const ClubsScreen())),
-            NavRow(icon: Icons.flag_outlined, title: 'Retos de pasos', subtitle: 'Activos y finalizados', onTap: () => MainShellScope.of(context)?.goToTab(MainShell.tabHome)),
+            if (user?.uses(AppFeature.steps) ?? true)
+              NavRow(icon: Icons.flag_outlined, title: 'Retos de pasos', subtitle: 'Activos y finalizados', onTap: () => MainShellScope.of(context)?.goToTab(MainShell.tabHome)),
           ]),
           const SectionLabel('Recompensas'),
           RowGroup(children: [
@@ -101,6 +108,20 @@ class MenuScreen extends StatelessWidget {
           const SectionLabel('Cuenta'),
           RowGroup(children: [
             NavRow(icon: Icons.person_outline, title: 'Editar perfil', subtitle: 'Nombre, avatar y contraseña', onTap: () => pushScreen(context, const ProfileScreen())),
+            NavRow(
+              icon: Icons.groups_outlined,
+              title: '¿Cómo corres?',
+              subtitle: user?.club == null ? 'Por mi cuenta' : 'Con ${user!.club!.name}',
+              onTap: () => pushScreen(context, const RunModeScreen()),
+            ),
+            if (user?.isAdmin ?? false)
+              NavRow(
+                icon: Icons.verified_outlined,
+                title: 'Verificar clubes',
+                subtitle: 'Solicitudes de verificación (administrador)',
+                onTap: () => pushScreen(context, const ClubVerificationsScreen()),
+              ),
+            NavRow(icon: Icons.tune, title: 'Funciones de la app', subtitle: 'Activa o desactiva lo que usas', onTap: () => pushScreen(context, const FeaturesScreen())),
             if (ApiConfig.webUrl != null) ...[
               NavRow(icon: Icons.help_outline, title: 'Ayuda', subtitle: 'Preguntas frecuentes', onTap: () => _openWeb('#preguntas')),
               NavRow(icon: Icons.privacy_tip_outlined, title: 'Privacidad', subtitle: 'Qué datos usamos y tus derechos', onTap: () => _openWeb('privacidad.html')),

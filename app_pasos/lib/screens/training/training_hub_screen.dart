@@ -64,7 +64,7 @@ class _TrainingHubScreenState extends State<TrainingHubScreen> {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             const SizedBox(height: 8),
             ListTile(
-              leading: const Icon(Icons.upload_file, color: AppTheme.primary),
+              leading: Icon(Icons.upload_file, color: AppTheme.primary),
               title: const Text('Subir archivo .gpx o .fit'),
               subtitle: const Text('De tu reloj, Strava, Garmin o Coros: ritmo, parciales, FC y desnivel'),
               onTap: () => go(const GpxUploadScreen()),
@@ -205,7 +205,7 @@ class _TrainingHubScreenState extends State<TrainingHubScreen> {
 
   // --- Recomendación semanal ------------------------------------------------
 
-  static const _modeLabels = {
+  static Map<String, (String, Color)> get _modeLabels => {
     'build': ('Progresar', AppTheme.tertiary),
     'hold': ('Mantener', AppTheme.gold),
     'deload': ('Semana de descarga', Color(0xFF64B5F6)),
@@ -326,7 +326,7 @@ class _TrainingHubScreenState extends State<TrainingHubScreen> {
           children: [
             Row(
               children: [
-                const Icon(Icons.monitor_heart_outlined, color: AppTheme.primary),
+                Icon(Icons.monitor_heart_outlined, color: AppTheme.primary),
                 const SizedBox(width: 8),
                 Expanded(child: Text('Estado de forma', style: AppTheme.titleMedium)),
                 Text(label, style: TextStyle(color: color, fontWeight: FontWeight.w600)),
@@ -548,7 +548,7 @@ class _TrainingHubScreenState extends State<TrainingHubScreen> {
           onTap: () => TrainingProfileSheet.show(context),
           child: Row(
             children: [
-              const Icon(Icons.flag_outlined, color: AppTheme.primary),
+              Icon(Icons.flag_outlined, color: AppTheme.primary),
               const SizedBox(width: 12),
               Expanded(child: Text('Define un objetivo (10K, media maratón…) para ver si vas en camino.', style: AppTheme.bodyMedium)),
               const Icon(Icons.chevron_right, color: AppTheme.grey),

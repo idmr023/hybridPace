@@ -139,7 +139,7 @@ class _ShareAuraScreenState extends State<ShareAuraScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const SizedBox(
+          SizedBox(
             width: 28,
             height: 28,
             child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.primary),

@@ -8,7 +8,7 @@ Todo sale de `lib/config/theme.dart` (`AppTheme`) y de las piezas de
 
 | Tema | Regla |
 |---|---|
-| Color | Fondo `#0B0B0C`, superficies `surface`/`surfaceAlt`, bordes de 1 px (`border`). **Un solo acento**: `primary` naranja señal `#FF5A1F` (acción principal, selección, dato clave). `secondary` es la variante clara del acento. Verde/ámbar/rojo (`tertiary`/`gold`/`error`) solo con significado. |
+| Color | Fondo `#0B0B0C`, superficies `surface`/`surfaceAlt`, bordes de 1 px (`border`). **Un solo acento**: `primary` naranja señal `#FF5A1F` (acción principal, selección, dato clave); en «modo club» `primary` toma el color del club principal (paleta fija `AppTheme.accents`, `AppTheme.brand` = naranja fijo) y por eso no es `const`. `secondary` es la variante clara del acento. Verde/ámbar/rojo (`tertiary`/`gold`/`error`) solo con significado. |
 | Forma | Esquinas rectas: `AppTheme.radius` = 4 (2 en chips y segmentos). Sin sombras, sin degradados, sin desenfoque. Paneles: `AppTheme.panel()`; destacado: `AppTheme.accentPanel()` (filo izquierdo, sin radio). |
 | Tipografía | Empaquetada en `assets/fonts` (OFL): **Inter Tight** (texto, títulos con tracking negativo) y **JetBrains Mono** (etiquetas de sección y cifras de tabla, `AppTheme.mono()`). Cifras grandes con dígitos tabulares (`counterLarge/Medium`). Nada de `letterSpacing` ≥ 1: estira las letras. Botones en tipo oración ("Crear reto"), no en mayúsculas. |
 | Botones | Primario `ElevatedButton`/`NeonButton` (bloque naranja, 46–54 px de alto); secundario `OutlinedButton` (borde fino); terciario `TextButton`. Sobre mapas y 3D: `MapPillButton` (tamaño de letra fijo, sin escalado del sistema). |

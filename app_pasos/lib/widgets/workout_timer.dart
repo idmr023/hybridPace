@@ -194,7 +194,7 @@ class _WorkoutTimerState extends State<WorkoutTimer> {
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
-                      children: const [
+                      children: [
                         Icon(Icons.pause, color: AppTheme.primary, size: 18),
                         SizedBox(width: 4),
                         Text('PAUSAR', style: TextStyle(color: AppTheme.primary, fontSize: 11, fontWeight: FontWeight.w700)),

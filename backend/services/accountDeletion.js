@@ -7,6 +7,8 @@ const User = require('../models/User');
 const ChangeRequest = require('../models/ChangeRequest');
 const Challenge = require('../models/Challenge');
 const Club = require('../models/Club');
+const ClubLogo = require('../models/ClubLogo');
+const { REVOKED } = require('../utils/clubVerification');
 const ClubEvent = require('../models/ClubEvent');
 const ClubOuting = require('../models/ClubOuting');
 const EventRegistration = require('../models/EventRegistration');
@@ -126,6 +128,7 @@ async function deleteClub(clubId) {
   await SessionComment.deleteMany({ group: { $in: groupIds } });
   await ChangeRequest.deleteMany({ group: { $in: groupIds } });
   await TrainingGroup.deleteMany({ club: clubId });
+  await ClubLogo.deleteOne({ club: clubId });
   await Club.deleteOne({ _id: clubId });
 }
 
@@ -140,6 +143,12 @@ async function leaveClubs(userId) {
     club.members = members;
     club.owner = next.owner;
     club.admins = next.admins;
+    if (next.unvetted) {
+      // Quedó a cargo alguien que el creador no eligió: deja de estar
+      // verificado y sale de la lista pública hasta que lo pidan de nuevo.
+      club.verification = REVOKED;
+      club.listed = false;
+    }
     await club.save();
     // Lo que organizó sigue a nombre de quien queda a cargo.
     const mine = { club: club._id, createdBy: userId };

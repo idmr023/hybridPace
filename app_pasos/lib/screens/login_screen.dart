@@ -49,6 +49,8 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
       // Ofrece guardar usuario y contraseña en el gestor (Google Contraseñas,
       // llavero de iCloud). Debe ir antes de salir de la pantalla.
       TextInput.finishAutofillContext();
+      // Modo club: el color del club principal de esta cuenta (o el de la marca).
+      AppTheme.setAccent(auth.user?.club?.accent);
       if (widget.coach) {
         await auth.becomeCoach();
         if (mounted) openCoachHome(context);
@@ -100,10 +102,10 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                               textInputAction: TextInputAction.next,
                               autocorrect: false,
                               enableSuggestions: false,
-                              decoration: const InputDecoration(labelText: 'Usuario', prefixIcon: Icon(Icons.person_outline)),
+                              decoration: const InputDecoration(labelText: 'Correo o usuario', prefixIcon: Icon(Icons.person_outline)),
                               style: const TextStyle(color: Colors.white),
                               validator: (value) {
-                                if (value == null || value.trim().isEmpty) return 'Ingresa tu usuario';
+                                if (value == null || value.trim().isEmpty) return 'Ingresa tu correo o usuario';
                                 return null;
                               },
                             ),

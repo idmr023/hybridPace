@@ -1,7 +1,11 @@
 const express = require('express');
 const rateLimit = require('express-rate-limit');
 const QRCode = require('qrcode');
+const mongoose = require('mongoose');
+const Club = require('../models/Club');
+const ClubLogo = require('../models/ClubLogo');
 const ClubEvent = require('../models/ClubEvent');
+const { publicClubView, searchRegex } = require('../utils/clubBranding');
 const EventRegistration = require('../models/EventRegistration');
 const { PAYMENT_METHODS } = require('../utils/eventRegistration');
 const { rankResults } = require('../utils/eventResults');
@@ -66,6 +70,49 @@ async function loadOwnRegistration(req, res) {
   if (!ev) { res.status(404).json({ error: 'Evento no encontrado' }); return null; }
   return { reg, ev };
 }
+
+// GET /api/public/clubs?q= → clubes de la lista pública (verificados y que
+// eligieron aparecer). Lo usa el alta de la cuenta: «¿Cómo corres? · Con un team running».
+router.get('/clubs', lookupLimiter, async (req, res) => {
+  try {
+    const name = searchRegex(req.query.q);
+    const clubs = await Club.find({ listed: true, 'verification.status': 'approved', ...(name ? { name } : {}) })
+      .select('name description accent logoVersion verification.status members').sort({ name: 1 }).limit(30).lean();
+    res.json({ success: true, clubs: clubs.map(publicClubView) });
+  } catch (error) {
+    fail(res, error);
+  }
+});
+
+// GET /api/public/clubs/code/:code → el club de ese código de invitación
+// (para confirmar el nombre antes de crear la cuenta).
+router.get('/clubs/code/:code', lookupLimiter, async (req, res) => {
+  try {
+    const code = String(req.params.code || '').trim().toUpperCase();
+    const club = /^[A-Z0-9]{4,10}$/.test(code)
+      ? await Club.findOne({ code }).select('name description accent logoVersion verification.status members').lean()
+      : null;
+    if (!club) return res.status(404).json({ error: 'No existe un club con ese código' });
+    res.json({ success: true, club: publicClubView(club) });
+  } catch (error) {
+    fail(res, error);
+  }
+});
+
+// GET /api/public/clubs/:id/logo?v=N → la imagen del logo. `v` es
+// `logoVersion`: cada logo nuevo cambia la URL, así que se cachea un año.
+router.get('/clubs/:id/logo', liveLimiter, async (req, res) => {
+  try {
+    const logo = mongoose.isValidObjectId(req.params.id) ? await ClubLogo.findOne({ club: req.params.id }).lean() : null;
+    if (!logo) return res.status(404).json({ error: 'Sin logo' });
+    res.set('Content-Type', logo.contentType);
+    res.set('Cache-Control', 'public, max-age=31536000, immutable');
+    res.set('X-Content-Type-Options', 'nosniff');
+    res.send(logo.data.buffer ? Buffer.from(logo.data.buffer) : logo.data);
+  } catch (error) {
+    fail(res, error);
+  }
+});
 
 // GET /api/public/events/:slug
 router.get('/events/:slug', lookupLimiter, async (req, res) => {

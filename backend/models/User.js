@@ -83,6 +83,48 @@ const userSchema = new mongoose.Schema({
     enum: ['lose_weight', 'gain_muscle', 'maintain', 'endurance', 'general'],
     default: 'general'
   },
+  // Alta por pasos (ver utils/signup.js). El correo también sirve para
+  // entrar. Sin valor por defecto: el índice único es "sparse" y las cuentas
+  // antiguas no lo tienen (nunca guardar '' ni null).
+  email: {
+    type: String,
+    trim: true,
+    lowercase: true,
+    index: { unique: true, sparse: true }
+  },
+  phone: {
+    type: String,
+    default: ''
+  },
+  birthYear: {
+    type: Number,
+    default: null
+  },
+  country: {
+    type: String,
+    default: ''
+  },
+  department: {
+    type: String,
+    default: ''
+  },
+  province: {
+    type: String,
+    default: ''
+  },
+  // Usos de la app activos en esta cuenta (correr, gimnasio…). Sin valor =
+  // todos (cuentas anteriores a esta función).
+  features: {
+    type: [String],
+    default: undefined
+  },
+  // «¿Cómo corres?»: null = por mi cuenta; un club = «modo club» (la app
+  // toma su color y pone lo del club primero). Solo vale mientras sea miembro.
+  primaryClub: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Club',
+    default: null
+  },
   // Contactos de emergencia (SOS por WhatsApp). Máx. 3.
   emergencyContacts: {
     type: [{

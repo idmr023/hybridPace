@@ -44,7 +44,7 @@ class DesktopSideNav extends StatelessWidget {
                   width: 28,
                   height: 28,
                   alignment: Alignment.center,
-                  decoration: const BoxDecoration(color: AppTheme.primary, borderRadius: AppTheme.corners),
+                  decoration: BoxDecoration(color: AppTheme.primary, borderRadius: AppTheme.corners),
                   child: const Icon(Icons.directions_run, size: 18, color: Colors.white),
                 ),
                 const SizedBox(width: 10),

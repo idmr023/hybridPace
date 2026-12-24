@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../config/breakpoints.dart';
 import '../config/theme.dart';
+import '../models/app_features.dart';
+import '../models/user.dart';
 import '../widgets/desktop_side_nav.dart';
 import '../providers/auth_provider.dart';
 import '../providers/challenge_provider.dart';
@@ -49,6 +51,19 @@ class MainShell extends StatefulWidget {
   /// Solo en escritorio: panel del coach (grupos que dirijo, carga y
   /// cumplimiento de cada atleta). En móvil se abre desde el club.
   static const tabCoachPanel = 7;
+
+  /// Pestañas que se muestran: Deportes y Gimnasio solo si la cuenta los usa
+  /// (Perfil → Funciones de la app); las del Panel, solo en escritorio. Los
+  /// índices no cambian: una pestaña oculta se puede seguir abriendo por
+  /// código (p. ej. al recuperar un entrenamiento a medias).
+  static List<int> visibleTabs(User? user, {required bool wide}) => [
+        MainShell.tabHome,
+        if (user?.usesSports ?? true) MainShell.tabRun,
+        if (user?.uses(AppFeature.gym) ?? true) MainShell.tabGym,
+        MainShell.tabCoach,
+        MainShell.tabProfile,
+        if (wide) ...[MainShell.tabClubs, MainShell.tabAnalysis, MainShell.tabCoachPanel],
+      ];
 
   @override
   State<MainShell> createState() => _MainShellState();
@@ -211,6 +226,35 @@ class _MainShellState extends State<MainShell>
     OutingReminders.instance.sync();
   }
 
+  static const List<NavigationDestination> _destinations = [
+    NavigationDestination(
+      icon: Icon(Icons.home_outlined),
+      selectedIcon: Icon(Icons.home),
+      label: 'Inicio',
+    ),
+    NavigationDestination(
+      key: ValueKey('bottomNavTracking'),
+      icon: Icon(Icons.directions_run_outlined),
+      selectedIcon: Icon(Icons.directions_run),
+      label: 'Deportes',
+    ),
+    NavigationDestination(
+      icon: Icon(Icons.fitness_center_outlined),
+      selectedIcon: Icon(Icons.fitness_center),
+      label: 'Gimnasio',
+    ),
+    NavigationDestination(
+      icon: Icon(Icons.chat_bubble_outline),
+      selectedIcon: Icon(Icons.chat_bubble),
+      label: 'Coach',
+    ),
+    NavigationDestination(
+      icon: Icon(Icons.person_outline),
+      selectedIcon: Icon(Icons.person),
+      label: 'Perfil',
+    ),
+  ];
+
   Widget _tabStack({required bool wide}) {
     return FadeTransition(
       opacity: CurvedAnimation(parent: _fade, curve: Curves.easeOut),
@@ -244,20 +288,25 @@ class _MainShellState extends State<MainShell>
         if (mounted) _goToTab(MainShell.tabProfile);
       });
     }
+    final tabs = MainShell.visibleTabs(context.watch<AuthProvider>().user, wide: wide);
     return MainShellScope(
       goToTab: _goToTab,
-      child: wide ? _buildWide() : _buildNarrow(),
+      child: wide ? _buildWide(tabs) : _buildNarrow(tabs),
     );
   }
 
   /// Escritorio / Panel: menú lateral + contenido.
-  Widget _buildWide() {
+  Widget _buildWide(List<int> tabs) {
     return Scaffold(
       backgroundColor: AppTheme.background,
       body: SafeArea(
         child: Row(
           children: [
-            DesktopSideNav(items: _sideNavItems, selectedIndex: _currentIndex, onSelected: _goToTab),
+            DesktopSideNav(
+              items: [for (final t in tabs) _sideNavItems[t]],
+              selectedIndex: tabs.indexOf(_currentIndex),
+              onSelected: (i) => _goToTab(tabs[i]),
+            ),
             Expanded(child: _tabStack(wide: true)),
           ],
         ),
@@ -265,45 +314,20 @@ class _MainShellState extends State<MainShell>
     );
   }
 
-  /// Móvil: barra inferior de 5 pestañas.
-  Widget _buildNarrow() {
+  /// Móvil: barra inferior con las pestañas que usa la cuenta (3 a 5).
+  Widget _buildNarrow(List<int> tabs) {
+    final selected = tabs.indexOf(_currentIndex);
     return Scaffold(
       backgroundColor: AppTheme.background,
       body: SafeArea(child: _tabStack(wide: false)),
       bottomNavigationBar: DecoratedBox(
         decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppTheme.border))),
         child: NavigationBar(
-          selectedIndex: _currentIndex.clamp(0, MainShell.tabProfile),
-          onDestinationSelected: _goToTab,
+          // En una pestaña oculta (abierta por código) se marca Inicio.
+          selectedIndex: selected < 0 ? 0 : selected,
+          onDestinationSelected: (i) => _goToTab(tabs[i]),
           animationDuration: const Duration(milliseconds: 200),
-          destinations: const [
-            NavigationDestination(
-              icon: Icon(Icons.home_outlined),
-              selectedIcon: Icon(Icons.home),
-              label: 'Inicio',
-            ),
-            NavigationDestination(
-              key: ValueKey('bottomNavTracking'),
-              icon: Icon(Icons.directions_run_outlined),
-              selectedIcon: Icon(Icons.directions_run),
-              label: 'Deportes',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.fitness_center_outlined),
-              selectedIcon: Icon(Icons.fitness_center),
-              label: 'Gimnasio',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.chat_bubble_outline),
-              selectedIcon: Icon(Icons.chat_bubble),
-              label: 'Coach',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.person_outline),
-              selectedIcon: Icon(Icons.person),
-              label: 'Perfil',
-            ),
-          ],
+          destinations: [for (final t in tabs) _destinations[t]],
         ),
       ),
     );

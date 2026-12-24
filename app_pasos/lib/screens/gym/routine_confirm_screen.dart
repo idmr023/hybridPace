@@ -124,7 +124,7 @@ class RoutineConfirmScreen extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.fitness_center, size: 20, color: AppTheme.primary),
+              Icon(Icons.fitness_center, size: 20, color: AppTheme.primary),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(routineName, style: AppTheme.titleMedium),
@@ -149,7 +149,7 @@ class RoutineConfirmScreen extends StatelessWidget {
     return Expanded(
       child: Column(
         children: [
-          Text(value, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: AppTheme.primary)),
+          Text(value, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: AppTheme.primary)),
           Text(label, style: const TextStyle(fontSize: 11, color: AppTheme.darkGrey)),
         ],
       ),
@@ -183,7 +183,7 @@ class RoutineConfirmScreen extends StatelessWidget {
                       color: AppTheme.primary.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(4),
                     ),
-                    child: Center(child: Text('${i + 1}', style: const TextStyle(fontSize: 12, color: AppTheme.primary, fontWeight: FontWeight.w700))),
+                    child: Center(child: Text('${i + 1}', style: TextStyle(fontSize: 12, color: AppTheme.primary, fontWeight: FontWeight.w700))),
                   ),
                   const SizedBox(width: 12),
                   Expanded(

@@ -1,9 +1,16 @@
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const mongoose = require('mongoose');
 const User = require('../models/User');
+const Club = require('../models/Club');
+const { clubBrand } = require('../utils/clubBranding');
 const auth = require('../middleware/auth');
 const { deleteAccount, blockingEvents } = require('../services/accountDeletion');
+const {
+  normalizeEmail, normalizePhone, normalizeFeatures, birthYearFromAge, cleanPlace, usernameBase,
+  MIN_AGE, MAX_AGE
+} = require('../utils/signup');
 
 const router = express.Router();
 
@@ -16,10 +23,20 @@ const validatePassword = (password) =>
 const ACCOUNT_TYPES = ['athlete', 'coach'];
 // Los que se pueden elegir al crear la cuenta; el resto se gana por nivel.
 const STARTER_AVATARS = ['runner', 'fire', 'star', 'crown'];
+const VALID_GOALS = ['lose_weight', 'gain_muscle', 'maintain', 'endurance', 'general'];
 
-/** Datos del usuario que recibe la app (login, registro, perfil). */
-function userView(user) {
+/** Club principal de la cuenta («modo club»), solo mientras siga siendo
+ *  miembro; null = corre por su cuenta. */
+async function primaryClubOf(user) {
+  if (!user.primaryClub) return null;
+  return clubBrand(await Club.findOne({ _id: user.primaryClub, members: user._id }).select('name accent logoVersion verification.status').lean());
+}
+
+/** Datos del usuario que recibe la app (login, registro, perfil). `club` =
+ *  resultado de [primaryClubOf]. */
+function userView(user, club = null) {
   return {
+    club,
     id: user._id,
     username: user.username,
     displayName: user.displayName,
@@ -32,13 +49,66 @@ function userView(user) {
     weight: user.weight,
     height: user.height,
     goal: user.goal,
+    email: user.email || '',
+    phone: user.phone || '',
+    birthYear: user.birthYear || null,
+    country: user.country || '',
+    department: user.department || '',
+    province: user.province || '',
+    // null = todos los usos activos (cuentas anteriores a esta función).
+    features: Array.isArray(user.features) && user.features.length ? [...user.features] : null,
     hasStrava: !!(user.strava && user.strava.accessToken)
   };
 }
 
 router.post('/register', async (req, res) => {
   try {
-    const { username, password, displayName, accountType, avatar } = req.body;
+    const { password, displayName, accountType, avatar } = req.body;
+    let { username } = req.body;
+
+    // Alta por pasos: entra con correo y el usuario interno sale del correo.
+    let email;
+    if (req.body.email !== undefined) {
+      email = normalizeEmail(req.body.email);
+      if (!email) return res.status(400).json({ error: 'Escribe un correo válido' });
+    }
+    const derivedUsername = username === undefined && !!email;
+    if (derivedUsername) username = usernameBase(email);
+
+    const extra = {};
+    if (req.body.phone !== undefined && req.body.phone !== '') {
+      extra.phone = normalizePhone(req.body.phone);
+      if (!extra.phone) return res.status(400).json({ error: 'El celular debe tener 9 dígitos y empezar en 9' });
+    }
+    if (req.body.age !== undefined) {
+      extra.birthYear = birthYearFromAge(req.body.age);
+      if (!extra.birthYear) return res.status(400).json({ error: `La edad debe estar entre ${MIN_AGE} y ${MAX_AGE} años` });
+    }
+    for (const field of ['country', 'department', 'province']) {
+      if (req.body[field] === undefined) continue;
+      extra[field] = cleanPlace(req.body[field]);
+      if (!extra[field]) return res.status(400).json({ error: 'Lugar inválido' });
+    }
+    if (req.body.weight !== undefined) {
+      if (typeof req.body.weight !== 'number' || req.body.weight < 20 || req.body.weight > 500) {
+        return res.status(400).json({ error: 'El peso debe estar entre 20 y 500 kg' });
+      }
+      extra.weight = req.body.weight;
+    }
+    if (req.body.height !== undefined) {
+      if (typeof req.body.height !== 'number' || req.body.height < 50 || req.body.height > 300) {
+        return res.status(400).json({ error: 'La altura debe estar entre 50 y 300 cm' });
+      }
+      extra.height = req.body.height;
+    }
+    if (req.body.goal !== undefined) {
+      if (!VALID_GOALS.includes(req.body.goal)) return res.status(400).json({ error: 'Meta inválida' });
+      extra.goal = req.body.goal;
+    }
+    if (req.body.features !== undefined) {
+      extra.features = normalizeFeatures(req.body.features);
+      if (!extra.features) return res.status(400).json({ error: 'Elige al menos un uso de la app' });
+    }
 
     if (!validateUsername(username)) {
       return res.status(400).json({ error: 'El usuario debe tener entre 3 y 20 caracteres (letras, números, _ y .)' });
@@ -56,16 +126,30 @@ router.post('/register', async (req, res) => {
       return res.status(400).json({ error: 'Avatar inválido' });
     }
 
-    const existingUser = await User.findOne({ username: username.trim() });
+    if (email && await User.exists({ email })) {
+      return res.status(400).json({ error: 'Ese correo ya tiene una cuenta. Inicia sesión.' });
+    }
+
+    username = username.trim();
+    if (derivedUsername) {
+      // El usuario interno no lo elige la persona: si está tomado, se le suma un número.
+      const base = username.slice(0, 16);
+      for (let i = 0; i < 6 && await User.exists({ username }); i++) {
+        username = `${base}${Math.floor(1000 + Math.random() * 9000)}`;
+      }
+    }
+    const existingUser = await User.findOne({ username });
     if (existingUser) {
       return res.status(400).json({ error: 'El usuario ya existe' });
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
     const user = new User({
-      username: username.trim(),
+      username,
       password: hashedPassword,
-      displayName: displayName ? displayName.trim() : username.trim(),
+      displayName: displayName ? displayName.trim() : username,
+      ...(email ? { email } : {}),
+      ...extra,
       accountType: accountType || 'athlete',
       avatar: avatar || 'runner',
       coachSince: accountType === 'coach' ? new Date() : null
@@ -95,7 +179,9 @@ router.post('/login', async (req, res) => {
       return res.status(400).json({ error: 'Usuario o contraseña incorrectos' });
     }
 
-    const user = await User.findOne({ username: username.trim() });
+    // Se entra con el usuario o con el correo (un usuario nunca lleva @).
+    const id = username.trim();
+    const user = await User.findOne(id.includes('@') ? { email: id.toLowerCase() } : { username: id });
     if (!user) {
       return res.status(400).json({ error: 'Usuario o contraseña incorrectos' });
     }
@@ -113,7 +199,7 @@ router.post('/login', async (req, res) => {
 
     res.json({
       token,
-      user: userView(user)
+      user: userView(user, await primaryClubOf(user))
     });
   } catch (error) {
     res.status(500).json({ error: 'Error al iniciar sesión' });
@@ -123,7 +209,7 @@ router.post('/login', async (req, res) => {
 router.get('/profile', auth, async (req, res) => {
   try {
     res.json({
-      user: userView(req.user)
+      user: userView(req.user, await primaryClubOf(req.user))
     });
   } catch (error) {
     res.status(500).json({ error: 'Error al obtener perfil' });
@@ -139,7 +225,7 @@ router.post('/coach', auth, async (req, res) => {
       req.user.coachSince = new Date();
       await req.user.save();
     }
-    res.json({ user: userView(req.user) });
+    res.json({ user: userView(req.user, await primaryClubOf(req.user)) });
   } catch (error) {
     res.status(500).json({ error: 'No se pudo activar la cuenta de coach' });
   }
@@ -178,18 +264,37 @@ router.put('/profile', auth, async (req, res) => {
       req.user.height = height;
     }
 
-    const validGoals = ['lose_weight', 'gain_muscle', 'maintain', 'endurance', 'general'];
+    if (req.body.features !== undefined) {
+      const features = normalizeFeatures(req.body.features);
+      if (!features) {
+        return res.status(400).json({ error: 'Elige al menos un uso de la app' });
+      }
+      req.user.features = features;
+    }
+
     if (goal !== undefined) {
-      if (!validGoals.includes(goal)) {
+      if (!VALID_GOALS.includes(goal)) {
         return res.status(400).json({ error: 'Meta inválida' });
       }
       req.user.goal = goal;
     }
 
+    // «¿Cómo corres?»: null = por mi cuenta; un club mío = modo club.
+    if (req.body.primaryClub !== undefined) {
+      const id = req.body.primaryClub;
+      if (id === null) {
+        req.user.primaryClub = null;
+      } else if (mongoose.isValidObjectId(id) && await Club.exists({ _id: id, members: req.user._id })) {
+        req.user.primaryClub = id;
+      } else {
+        return res.status(400).json({ error: 'Primero únete a ese club' });
+      }
+    }
+
     await req.user.save();
 
     res.json({
-      user: userView(req.user)
+      user: userView(req.user, await primaryClubOf(req.user))
     });
   } catch (error) {
     res.status(500).json({ error: 'Error al actualizar perfil' });

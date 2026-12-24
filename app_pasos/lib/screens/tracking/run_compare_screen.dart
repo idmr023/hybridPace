@@ -11,7 +11,7 @@ import '../run_features/outings/outing_map.dart' show routeFromJson;
 import '../run_features/rf_common.dart';
 
 /// Colores de las carreras comparadas (1.ª, 2.ª, 3.ª).
-const List<Color> kCompareColors = [AppTheme.primary, Color(0xFF4EA8DE), AppTheme.tertiary];
+List<Color> get kCompareColors => [AppTheme.primary, const Color(0xFF4EA8DE), AppTheme.tertiary];
 
 const int kMaxCompare = 3;
 

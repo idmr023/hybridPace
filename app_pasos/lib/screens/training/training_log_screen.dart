@@ -150,7 +150,7 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
             const SizedBox(height: 12),
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.event, color: AppTheme.primary),
+              leading: Icon(Icons.event, color: AppTheme.primary),
               title: Text(
                 '${formatShortDate(_date)} ${_date.year} · ${_date.hour.toString().padLeft(2, '0')}:${_date.minute.toString().padLeft(2, '0')}',
                 style: style,

@@ -7,7 +7,8 @@ class NeonButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
   final IconData? icon;
-  final Color color;
+  /// Color del botón; por defecto el acento ([AppTheme.primary]).
+  final Color? color;
   final bool isLoading;
   final double width;
 
@@ -16,13 +17,14 @@ class NeonButton extends StatelessWidget {
     required this.label,
     this.onPressed,
     this.icon,
-    this.color = AppTheme.primary,
+    this.color,
     this.isLoading = false,
     this.width = double.infinity,
   });
 
   @override
   Widget build(BuildContext context) {
+    final color = this.color ?? AppTheme.primary;
     return SizedBox(
       width: width,
       height: 50,

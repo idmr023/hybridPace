@@ -303,7 +303,7 @@ class RunningLogChart extends StatelessWidget {
           child: Wrap(spacing: 10, children: [
             Text('Dolor y sueño', style: AppTheme.titleMedium),
             for (var i = 0; i < labels.take(4).length; i++) _Dot(_palette[i % _palette.length], labels.elementAt(i)),
-            const _Dot(AppTheme.primary, 'sueño (h)'),
+            _Dot(AppTheme.primary, 'sueño (h)'),
           ]),
         ),
         const SizedBox(height: 8),

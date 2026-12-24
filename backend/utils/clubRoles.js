@@ -45,18 +45,30 @@ function setAdmin(club, targetId, makeAdmin) {
   return [...admins, targetId];
 }
 
+/** ¿Puede salir del club? El creador solo si deja a un organizador que él
+ *  nombró (o si es el último): el control nunca pasa a un miembro cualquiera. */
+function canLeave(club, leaverId, remainingMembers) {
+  if (!same(club.owner, leaverId) || !remainingMembers.length) return true;
+  return (club.admins || []).some((a) => !same(a, leaverId) && remainingMembers.some((m) => same(m, a)));
+}
+
 /**
  * Al salir alguien: deja de ser admin y, si era el dueño, el club pasa al
- * primer co-admin (o al primer miembro). Devuelve { owner, admins }.
+ * primer co-admin (o al primer miembro). Devuelve { owner, admins, unvetted }.
+ * `unvetted` = heredó un miembro que el creador no eligió (solo pasa al
+ * borrarse la cuenta del dueño; al salir a mano lo impide [canLeave]): quien
+ * llama debe quitarle la verificación al club.
  */
 function afterLeave(club, leaverId, remainingMembers) {
   let admins = (club.admins || []).filter((a) => !same(a, leaverId) && remainingMembers.some((m) => same(m, a)));
   let owner = club.owner;
   if (same(club.owner, leaverId)) {
+    const unvetted = !admins.length;
     owner = admins[0] ?? remainingMembers[0];
     admins = admins.filter((a) => !same(a, owner));
+    return { owner, admins, unvetted };
   }
-  return { owner, admins };
+  return { owner, admins, unvetted: false };
 }
 
-module.exports = { ROLES, MAX_ADMINS, clubRole, canManage, setAdmin, afterLeave };
+module.exports = { ROLES, MAX_ADMINS, clubRole, canManage, setAdmin, canLeave, afterLeave };

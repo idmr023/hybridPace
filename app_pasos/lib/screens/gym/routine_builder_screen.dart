@@ -197,7 +197,7 @@ class _RoutineBuilderScreenState extends State<RoutineBuilderScreen> {
         decoration: InputDecoration(
           labelText: 'Nombre de la rutina',
           hintText: 'Ej: Push Pull, Full Body...',
-          prefixIcon: const Icon(Icons.edit, color: AppTheme.primary, size: 20),
+          prefixIcon: Icon(Icons.edit, color: AppTheme.primary, size: 20),
           border: InputBorder.none,
           enabledBorder: InputBorder.none,
           focusedBorder: InputBorder.none,
@@ -247,7 +247,7 @@ class _RoutineBuilderScreenState extends State<RoutineBuilderScreen> {
               color: AppTheme.primary.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(4),
             ),
-            child: const Icon(Icons.add, color: AppTheme.primary, size: 24),
+            child: Icon(Icons.add, color: AppTheme.primary, size: 24),
           ),
           const SizedBox(width: 16),
           Expanded(

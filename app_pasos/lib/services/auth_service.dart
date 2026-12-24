@@ -69,18 +69,14 @@ class AuthService {
     });
   }
 
-  Future<Map<String, dynamic>> register(String username, String password, String displayName, {String accountType = 'athlete', String? avatar}) async {
+  /// Crea la cuenta con los datos del alta por pasos ([body]: `email`,
+  /// `password`, `displayName`, `age`, `department`, `features`…).
+  Future<Map<String, dynamic>> register(Map<String, dynamic> body) async {
     return _withRetry(() async {
       final response = await apiHttp.post(
         Uri.parse('${ApiConfig.baseUrl}/auth/register'),
         headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'username': username,
-          'password': password,
-          'displayName': displayName,
-          'accountType': accountType,
-          if (avatar != null) 'avatar': avatar,
-        }),
+        body: jsonEncode(body),
       ).timeout(ApiConfig.timeout);
 
       final data = _parseJson(response);
@@ -94,13 +90,19 @@ class AuthService {
     });
   }
 
-  Future<User> updateProfile(String token, {String? displayName, String? avatar, double? weight, double? height, String? goal}) async {
+  Future<User> updateProfile(String token, {String? displayName, String? avatar, double? weight, double? height, String? goal, List<String>? features}) async {
     final body = <String, dynamic>{};
     if (displayName != null) body['displayName'] = displayName;
     if (avatar != null) body['avatar'] = avatar;
     if (weight != null) body['weight'] = weight;
     if (height != null) body['height'] = height;
     if (goal != null) body['goal'] = goal;
+    if (features != null) body['features'] = features;
+    return putProfile(token, body);
+  }
+
+  /// `PUT /auth/profile` con el cuerpo tal cual (p. ej. `primaryClub: null`).
+  Future<User> putProfile(String token, Map<String, dynamic> body) async {
 
     final response = await apiHttp.put(
       Uri.parse('${ApiConfig.baseUrl}/auth/profile'),

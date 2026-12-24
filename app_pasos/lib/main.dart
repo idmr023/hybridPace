@@ -64,7 +64,10 @@ class HybridPaceApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => LeagueProvider()),
         ChangeNotifierProvider(create: (_) => TrainingProvider()),
       ],
-      child: MaterialApp(
+      // El tema se rehace cuando cambia el acento (modo club, AppTheme.setAccent).
+      child: ValueListenableBuilder<String>(
+        valueListenable: AppTheme.accent,
+        builder: (context, _, _) => MaterialApp(
         title: 'HybridPace',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.darkTheme,
@@ -81,6 +84,7 @@ class HybridPaceApp extends StatelessWidget {
           '/forgot-password': (context) => const ForgotPasswordScreen(),
           '/tracker': (context) => const LiveHubScreen(),
         },
+        ),
       ),
     );
   }

@@ -160,7 +160,7 @@ class _ExerciseDetailSheetState extends State<ExerciseDetailSheet> {
             children: [
               Row(
                 children: [
-                  const Icon(Icons.trending_up, color: AppTheme.primary, size: 18),
+                  Icon(Icons.trending_up, color: AppTheme.primary, size: 18),
                   const SizedBox(width: 8),
                   Text('TU PROGRESIÓN', style: AppTheme.labelLarge),
                   const Spacer(),
@@ -423,7 +423,7 @@ class _ExerciseDetailSheetState extends State<ExerciseDetailSheet> {
                 controller: _youtubeController!,
                 showVideoProgressIndicator: true,
                 progressIndicatorColor: AppTheme.primary,
-                progressColors: const ProgressBarColors(
+                progressColors: ProgressBarColors(
                   playedColor: AppTheme.primary,
                   handleColor: AppTheme.primary,
                 ),

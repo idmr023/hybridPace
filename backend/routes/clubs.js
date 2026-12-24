@@ -9,11 +9,15 @@ const PlanTemplate = require('../models/PlanTemplate');
 const { templateView } = require('../utils/coachTools');
 const { syncClubOutings, outingSummary } = require('../services/clubOutings');
 const { monthStart, clubRanking, progress, causeActive } = require('../utils/clubStats');
-const { clubRole, canManage, setAdmin, afterLeave } = require('../utils/clubRoles');
+const { clubRole, canManage, setAdmin, canLeave, afterLeave } = require('../utils/clubRoles');
 
 // Clubes de running: código de invitación, ranking interno del mes, meta
 // colectiva, reto solidario (km para una causa), salidas grupales y miembros
 // corriendo en vivo. Ver docs/RUN_FEATURES.md.
+
+const ClubLogo = require('../models/ClubLogo');
+const { isVerified, verificationView, requestVerification } = require('../utils/clubVerification');
+const { cleanAccent, DEFAULT_ACCENT, parseLogo } = require('../utils/clubBranding');
 
 const router = express.Router();
 const MAX_MEMBERS = 200;
@@ -60,6 +64,10 @@ router.get('/', auth, async (req, res) => {
         _id: c._id, name: c.name, code: c.code, description: c.description,
         membersCount: c.members.length, isOwner: String(c.owner) === String(req.user._id),
         role: clubRole(c, req.user._id),
+        accent: cleanAccent(c.accent) || DEFAULT_ACCENT,
+        logoVersion: c.logoVersion || 0,
+        verified: isVerified(c),
+        isPrimary: String(req.user.primaryClub || '') === String(c._id),
         month: progress(km, c.monthlyGoalKm),
         causeTitle: causeActive(c.cause) ? c.cause.title : null,
       });
@@ -95,13 +103,25 @@ router.post('/', auth, async (req, res) => {
   }
 });
 
-// POST /api/clubs/join { code }
+// POST /api/clubs/join { code } | { clubId } (solo clubes de la lista
+// pública) + `primary: true` para dejarlo como club principal (modo club).
 router.post('/join', auth, async (req, res) => {
   try {
     const code = String(req.body?.code || '').trim().toUpperCase();
-    const club = await Club.findOne({ code });
-    if (!club) return res.status(404).json({ error: 'No existe un club con ese código' });
+    let club = null;
+    if (code) club = await Club.findOne({ code });
+    else if (mongoose.isValidObjectId(req.body?.clubId)) {
+      // Sin código solo se entra a clubes verificados que están en la lista pública.
+      club = await Club.findOne({ _id: req.body.clubId, listed: true, 'verification.status': 'approved' });
+    }
+    if (!club) return res.status(404).json({ error: code ? 'No existe un club con ese código' : 'Club no encontrado' });
+    const makePrimary = async () => {
+      if (req.body?.primary !== true) return;
+      req.user.primaryClub = club._id;
+      await req.user.save();
+    };
     if (club.members.some((m) => String(m) === String(req.user._id))) {
+      await makePrimary();
       return res.json({ success: true, club: { _id: club._id, code: club.code, name: club.name }, already: true });
     }
     if (club.members.length >= MAX_MEMBERS) return res.status(400).json({ error: 'El club está lleno' });
@@ -110,6 +130,7 @@ router.post('/join', auth, async (req, res) => {
     }
     club.members.push(req.user._id);
     await club.save();
+    await makePrimary();
     res.json({ success: true, club: { _id: club._id, code: club.code, name: club.name } });
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -232,6 +253,12 @@ router.get('/:id', auth, async (req, res) => {
         canManage: canManage(club, req.user._id),
         monthlyGoalKm: club.monthlyGoalKm,
         membersCount: club.members.length,
+        accent: cleanAccent(club.accent) || DEFAULT_ACCENT,
+        logoVersion: club.logoVersion || 0,
+        listed: !!club.listed,
+        verified: isVerified(club),
+        verification: verificationView(club),
+        isPrimary: String(req.user.primaryClub || '') === String(club._id),
       },
       month: progress(monthKm, club.monthlyGoalKm),
       ranking,
@@ -244,7 +271,7 @@ router.get('/:id', auth, async (req, res) => {
   }
 });
 
-// PUT /api/clubs/:id (dueño o co-admin) { description?, monthlyGoalKm?, cause? | cause: null }
+// PUT /api/clubs/:id (dueño o co-admin) { description?, monthlyGoalKm?, cause? | cause: null, accent?, listed? }
 router.put('/:id', auth, async (req, res) => {
   try {
     const club = await loadMemberClub(req, res);
@@ -254,6 +281,17 @@ router.put('/:id', auth, async (req, res) => {
     if (Number(req.body?.monthlyGoalKm) > 0) club.monthlyGoalKm = Math.min(100000, Number(req.body.monthlyGoalKm));
     if (req.body?.cause === null) club.cause = { title: '', description: '', pledge: '', goalKm: 0 };
     else if (req.body?.cause) club.cause = cleanCause(req.body.cause);
+    if (req.body?.accent !== undefined) {
+      const accent = cleanAccent(req.body.accent);
+      if (!accent) return res.status(400).json({ error: 'Color inválido' });
+      club.accent = accent;
+    }
+    if (typeof req.body?.listed === 'boolean') {
+      if (req.body.listed && !isVerified(club)) {
+        return res.status(400).json({ error: 'Solo un club verificado puede aparecer en la lista pública' });
+      }
+      club.listed = req.body.listed;
+    }
     await club.save();
     res.json({ success: true });
   } catch (error) {
@@ -261,13 +299,69 @@ router.put('/:id', auth, async (req, res) => {
   }
 });
 
-// POST /api/clubs/:id/leave (si sale el dueño, pasa al siguiente; si queda vacío, se borra)
+// POST /api/clubs/:id/verification { evidence } (solo el creador) → pide que
+// HybridPace verifique el club. Lo revisa un administrador (routes/admin.js).
+router.post('/:id/verification', auth, async (req, res) => {
+  try {
+    const club = await loadMemberClub(req, res);
+    if (!club) return;
+    club.verification = requestVerification(club, req.user._id, req.body?.evidence);
+    await club.save();
+    res.json({ success: true, verification: verificationView(club) });
+  } catch (error) {
+    res.status(error.status || 500).json({ error: error.message });
+  }
+});
+
+// PUT /api/clubs/:id/logo { data: base64 } (creador u organizador) → sube o
+// reemplaza el logo. Se sirve en GET /api/public/clubs/:id/logo?v=.
+router.put('/:id/logo', auth, async (req, res) => {
+  try {
+    const club = await loadMemberClub(req, res);
+    if (!club) return;
+    if (!canManage(club, req.user._id)) return res.status(403).json({ error: 'Solo los organizadores pueden cambiar el logo' });
+    const logo = parseLogo(req.body?.data);
+    await ClubLogo.findOneAndUpdate({ club: club._id }, { $set: logo }, { upsert: true });
+    club.logoVersion = (club.logoVersion || 0) + 1;
+    await club.save();
+    res.json({ success: true, logoVersion: club.logoVersion });
+  } catch (error) {
+    res.status(error.status || 500).json({ error: error.message });
+  }
+});
+
+// DELETE /api/clubs/:id/logo (creador u organizador) → vuelve a las iniciales.
+router.delete('/:id/logo', auth, async (req, res) => {
+  try {
+    const club = await loadMemberClub(req, res);
+    if (!club) return;
+    if (!canManage(club, req.user._id)) return res.status(403).json({ error: 'Solo los organizadores pueden cambiar el logo' });
+    await ClubLogo.deleteOne({ club: club._id });
+    club.logoVersion = 0;
+    await club.save();
+    res.json({ success: true, logoVersion: 0 });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// POST /api/clubs/:id/leave (si sale el creador, pasa al primer organizador que nombró; sin organizadores no puede salir; si queda vacío, se borra)
 router.post('/:id/leave', auth, async (req, res) => {
   try {
     const club = await loadMemberClub(req, res);
     if (!club) return;
-    club.members = club.members.filter((m) => String(m) !== String(req.user._id));
+    const remaining = club.members.filter((m) => String(m) !== String(req.user._id));
+    if (!canLeave(club, req.user._id, remaining)) {
+      return res.status(400).json({ error: 'Eres el creador: nombra a un organizador antes de salir, para que el club quede a su cargo' });
+    }
+    club.members = remaining;
+    // Si era su club principal, vuelve a «por mi cuenta».
+    if (String(req.user.primaryClub || '') === String(club._id)) {
+      req.user.primaryClub = null;
+      await req.user.save();
+    }
     if (!club.members.length) {
+      await ClubLogo.deleteOne({ club: club._id });
       await club.deleteOne();
       return res.json({ success: true, deleted: true });
     }
