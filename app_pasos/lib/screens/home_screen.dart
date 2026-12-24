@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../config/theme.dart';
 import '../models/app_features.dart';
 import '../widgets/club_home_card.dart';
+import 'rewind/rewind_screen.dart';
 import '../providers/auth_provider.dart';
 import '../providers/challenge_provider.dart';
 import '../providers/step_provider.dart';
@@ -81,6 +82,8 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
                 SliverToBoxAdapter(child: _buildHeader(user)),
+                // Diciembre y enero: «Tu Rewind» del año (solo si hubo actividad).
+                const SliverToBoxAdapter(child: RewindEntry()),
                 // Modo club: lo del team va primero.
                 if (user?.club != null) SliverToBoxAdapter(child: ClubHomeCard(club: user!.club!)),
                 SliverToBoxAdapter(child: CoachCompanionCard(key: _coachKey)),
