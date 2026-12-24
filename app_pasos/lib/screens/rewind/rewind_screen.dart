@@ -1,12 +1,15 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:gal/gal.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../config/theme.dart';
+import '../../services/rewind_video.dart';
 import '../../services/run_features_api.dart';
 import '../../utils/rewind_slides.dart';
 import 'rewind_poster.dart';
@@ -70,6 +73,13 @@ class _RewindScreenState extends State<RewindScreen>
   int _index = 0;
   bool _sharing = false;
 
+  /// Grabando el video: avance de la animación que se está grabando (null =
+  /// sin grabar), avance total (0–1) y qué está haciendo.
+  double? _recPoster;
+  double _recProgress = 0;
+  String _recStage = '';
+  bool _recCancel = false;
+
   bool get _last => _index == _slides.length - 1;
 
   @override
@@ -87,6 +97,8 @@ class _RewindScreenState extends State<RewindScreen>
 
   void _go(int index) {
     if (index < 0 || index >= _slides.length) return;
+    // Grabando el video: no cambiar de historia (se cortaría la grabación).
+    if (_recStage.isNotEmpty) return;
     HapticFeedback.selectionClick();
     setState(() => _index = index);
     _progress.duration = widget.slideDuration * _slides[index].length;
@@ -104,7 +116,131 @@ class _RewindScreenState extends State<RewindScreen>
     d.globalPosition.dx < width / 3 ? _prev() : _next();
   }
 
+  /// Compartir: con salidas y en el teléfono se ofrece el video (lo que se ve
+  /// en la app, fluido) además de la imagen; si no, directo la imagen.
   Future<void> _share() async {
+    if (_sharing) return;
+    if (_timeline == null || !RewindVideo.supported) return _shareImage();
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: AppTheme.surface,
+      builder:
+          (ctx) => SafeArea(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.movie_outlined),
+                  title: const Text('Compartir video'),
+                  subtitle: const Text('La animación completa, para historias y reels'),
+                  onTap: () => Navigator.pop(ctx, 'video'),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.download_outlined),
+                  title: const Text('Guardar video en la galería'),
+                  onTap: () => Navigator.pop(ctx, 'save'),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.image_outlined),
+                  title: const Text('Compartir imagen'),
+                  onTap: () => Navigator.pop(ctx, 'image'),
+                ),
+              ],
+            ),
+          ),
+    );
+    if (!mounted || choice == null) return;
+    if (choice == 'image') return _shareImage();
+    final path = await _recordVideo();
+    if (path == null || !mounted) return;
+    final year = widget.rewind['year'];
+    try {
+      if (choice == 'save') {
+        if (!await Gal.hasAccess(toAlbum: true)) {
+          await Gal.requestAccess(toAlbum: true);
+        }
+        await Gal.putVideo(path, album: 'HybridPace');
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Video guardado en la galería (álbum HybridPace)')),
+          );
+        }
+      } else {
+        await Share.shareXFiles([
+          XFile(path, mimeType: 'video/mp4', name: 'hybridpace_rewind_$year.mp4'),
+        ], text: 'Mi Rewind $year en HybridPace ⚡');
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('No se pudo ${choice == 'save' ? 'guardar' : 'compartir'}: $e')));
+      }
+    }
+  }
+
+  /// Graba la animación del póster cuadro a cuadro (se ve en pantalla mientras
+  /// tanto) y la convierte en .mp4. null si se canceló o falló.
+  Future<String?> _recordVideo() async {
+    setState(() {
+      _sharing = true;
+      _recCancel = false;
+      _recPoster = 0;
+      _recProgress = 0;
+      _recStage = 'Grabando';
+    });
+    Directory? dir;
+    try {
+      dir = await RewindVideo.framesDir();
+      final total = RewindVideo.frameCount;
+      final frames = <String>[];
+      for (var f = 0; f < total; f++) {
+        if (_recCancel || !mounted) return null;
+        setState(() {
+          _recPoster = f / (total - 1);
+          _recProgress = 0.85 * f / total;
+        });
+        await WidgetsBinding.instance.endOfFrame;
+        final boundary = _shareKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+        if (boundary == null) return null;
+        final image = await boundary.toImage(
+          pixelRatio: (RewindVideo.size.width / boundary.size.width).clamp(1.0, 8.0),
+        );
+        final data = await image.toByteData(format: ui.ImageByteFormat.png);
+        image.dispose();
+        if (data == null) return null;
+        final path = RewindVideo.framePath(dir, f);
+        await File(path).writeAsBytes(data.buffer.asUint8List(), flush: false);
+        frames.add(path);
+      }
+      if (!mounted || _recCancel) return null;
+      setState(() {
+        _recStage = 'Creando video';
+        _recPoster = null; // el póster vuelve a quedarse quieto
+      });
+      return await RewindVideo.encode(
+        frames,
+        year: (widget.rewind['year'] as num?)?.toInt() ?? DateTime.now().year,
+        onProgress: (p) {
+          if (mounted) setState(() => _recProgress = 0.85 + 0.15 * p);
+        },
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('No se pudo crear el video: $e')));
+      }
+      return null;
+    } finally {
+      await RewindVideo.clean(dir);
+      if (mounted) {
+        setState(() {
+          _sharing = false;
+          _recPoster = null;
+          _recStage = '';
+        });
+      }
+    }
+  }
+
+  Future<void> _shareImage() async {
     if (_sharing) return;
     setState(() => _sharing = true);
     try {
@@ -181,6 +317,10 @@ class _RewindScreenState extends State<RewindScreen>
                               shareKey: _shareKey,
                               sharing: _sharing,
                               onShare: _share,
+                              recPoster: _recPoster,
+                              recProgress: _recProgress,
+                              recStage: _recStage,
+                              onCancelRec: () => setState(() => _recCancel = true),
                               onReplay: () => _go(0),
                             )
                             : slide.kind == RewindSlideKind.poster &&
@@ -492,6 +632,13 @@ class _SummaryPage extends StatelessWidget {
   final VoidCallback onShare;
   final VoidCallback onReplay;
 
+  /// Grabando el video: avance de la animación (null = póster quieto),
+  /// avance total y etapa ('' = sin grabar).
+  final double? recPoster;
+  final double recProgress;
+  final String recStage;
+  final VoidCallback onCancelRec;
+
   const _SummaryPage({
     required this.rewind,
     required this.timeline,
@@ -499,6 +646,10 @@ class _SummaryPage extends StatelessWidget {
     required this.sharing,
     required this.onShare,
     required this.onReplay,
+    this.recPoster,
+    this.recProgress = 0,
+    this.recStage = '',
+    required this.onCancelRec,
   });
 
   @override
@@ -516,13 +667,36 @@ class _SummaryPage extends StatelessWidget {
                   // Con salidas, el póster terminado; si no, la tarjeta de datos.
                   child:
                       timeline != null
-                          ? RewindPoster(timeline: timeline!, still: true)
+                          ? (recPoster != null
+                              ? RewindPoster(timeline: timeline!, progress: recPoster!)
+                              : RewindPoster(timeline: timeline!, still: true))
                           : RewindShareCard(rewind: rewind),
                 ),
               ),
             ),
           ),
           const SizedBox(height: 16),
+          if (recStage.isNotEmpty)
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '$recStage… ${(recProgress * 100).round()} %',
+                        style: AppTheme.mono(size: 12, weight: FontWeight.w700),
+                      ),
+                      const SizedBox(height: 6),
+                      LinearProgressIndicator(value: recProgress, minHeight: 4),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                TextButton(onPressed: recPoster != null ? onCancelRec : null, child: const Text('Cancelar')),
+              ],
+            )
+          else
           Row(
             children: [
               Expanded(
