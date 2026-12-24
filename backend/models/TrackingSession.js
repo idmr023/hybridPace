@@ -113,6 +113,16 @@ const trackingSessionSchema = new mongoose.Schema({
   // Carrera de un evento del club (seguimiento en vivo, utils/eventLive.js).
   event: { type: mongoose.Schema.Types.ObjectId, ref: 'ClubEvent', default: null },
   eventRegistration: { type: mongoose.Schema.Types.ObjectId, ref: 'EventRegistration', default: null },
+  // Forma del recorrido para el Rewind (services/rewindShapes.js): ≤ 40 puntos
+  // normalizados a [-1, 1] y el desnivel positivo. Se calcula la primera vez
+  // que se pide el Rewind y queda guardada.
+  rewindShape: {
+    type: {
+      points: { type: [[Number]], default: undefined },
+      gain: { type: Number, default: 0 },
+    },
+    default: undefined,
+  },
   // Papelera: fecha en que el corredor la eliminó. null = visible. Pasados
   // TRASH_DAYS (utils/trackingTrash.js) se borra de verdad con sus puntos GPS.
   deletedAt: {
