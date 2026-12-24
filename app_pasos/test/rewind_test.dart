@@ -282,6 +282,29 @@ void main() {
     expect(RewindPosterPhase.still.shownCount(3), 3);
   });
 
+  test('póster: varias rutas se trazan a la vez y los totales suben sin saltos', () {
+    // Con muchas salidas, a mitad del armado hay varias dibujándose a la vez.
+    const n = 120;
+    final mid = RewindPosterPhase.at(0.3);
+    final drawing = [for (var i = 0; i < n; i++) mid.drawn(i, n)].where((f) => f > 0 && f < 1).length;
+    expect(drawing, greaterThanOrEqualTo(4));
+    // El trazo avanza continuo, no de golpe.
+    final a = RewindPosterPhase.at(0.300).drawn(40, n);
+    final b = RewindPosterPhase.at(0.302).drawn(40, n);
+    expect(b, greaterThanOrEqualTo(a));
+    expect(b - a, lessThan(0.2));
+
+    final t = RewindTimeline.from(_withTimeline())!;
+    var last = -1.0;
+    for (var p = 0.0; p <= 0.72; p += 0.01) {
+      final km = RewindPosterPhase.at(p).totals(t).km;
+      expect(km, greaterThanOrEqualTo(last));
+      last = km;
+    }
+    expect(RewindPosterPhase.at(0.75).totals(t).km, closeTo(62.7, 1e-9));
+    expect(RewindPosterPhase.still.totals(t).seconds, 31140);
+  });
+
   testWidgets(
     'pantalla con salidas: abre con el póster, cuenta y comparte el póster terminado',
     (tester) async {
@@ -290,9 +313,13 @@ void main() {
       );
       expect(find.byType(RewindPoster), findsOneWidget);
       expect(find.text('AÑO EN\nMOVIMIENTO'), findsOneWidget);
-      // A mitad del póster ya salieron salidas y los contadores subieron.
+      // A mitad del póster ya salieron salidas y los contadores subieron
+      // (suben a la par que se dibuja cada ruta).
       await tester.pump(const Duration(seconds: 9));
-      expect(find.text('25,0 KM'), findsOneWidget);
+      final km = RewindPosterPhase.at(9 / 24).totals(RewindTimeline.from(_withTimeline())!).km;
+      expect(km, greaterThan(5));
+      expect(km, lessThan(62.7));
+      expect(find.text('${rewindNumber(km, decimals: 1)} KM'), findsOneWidget);
       // Al final, la cifra de kilómetros.
       await tester.pump(const Duration(seconds: 14));
       expect(find.text('KILÓMETROS'), findsOneWidget);
@@ -308,6 +335,13 @@ void main() {
       expect(find.byType(RewindPoster), findsOneWidget);
       expect(find.text('62,7 KM'), findsOneWidget);
       expect(tester.takeException(), isNull);
+
+      // En el teléfono se ofrece compartir el video, además de la imagen.
+      await tester.tap(find.text('Compartir'));
+      await tester.pumpAndSettle();
+      expect(find.text('Compartir video'), findsOneWidget);
+      expect(find.text('Guardar video en la galería'), findsOneWidget);
+      expect(find.text('Compartir imagen'), findsOneWidget);
     },
   );
 
