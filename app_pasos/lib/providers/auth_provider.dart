@@ -108,7 +108,7 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<bool> updateProfile({String? displayName, String? avatar, double? weight, double? height, String? goal, List<String>? features}) async {
+  Future<bool> updateProfile({String? displayName, String? email, String? avatar, double? weight, double? height, String? goal, List<String>? features}) async {
     final token = _token;
     if (token == null) return false;
     _isLoading = true;
@@ -116,7 +116,7 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final user = await _authService.updateProfile(token, displayName: displayName, avatar: avatar, weight: weight, height: height, goal: goal, features: features);
+      final user = await _authService.updateProfile(token, displayName: displayName, email: email, avatar: avatar, weight: weight, height: height, goal: goal, features: features);
       _user = user;
       _isLoading = false;
       notifyListeners();

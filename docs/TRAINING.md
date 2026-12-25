@@ -1,7 +1,8 @@
 # Módulo Entrenamiento (resistencia)
 
 Análisis profesional de carrera (y otros deportes de resistencia) con sesiones
-importadas de Strava **a elección del usuario** o registradas a mano.
+importadas de Strava (solas al abrir Entrenamiento, o a elección del usuario
+las más antiguas) o registradas a mano.
 
 Entrada: Explorar → **Entrenamiento** (`TrainingHubScreen`).
 
@@ -15,6 +16,18 @@ Entrada: Explorar → **Entrenamiento** (`TrainingHubScreen`).
    `TrainingSession` (upsert por `user + stravaActivityId`; reimportar no pisa RPE/notas/tipo).
 4. **Analizar**: detalle de sesión con insights + el atleta anota tipo, RPE, sensación y notas.
 5. **Progresar**: el hub muestra forma, nivel, objetivo y plan de la próxima semana.
+
+**Sincronización automática**: al abrir Entrenamiento (o deslizar para
+recargar), `TrainingProvider.syncStrava` llama a `POST /strava/auto-sync`, que
+trae las actividades nuevas con **una** petición de lista (desde la última
+importada, o los últimos 30 días la primera vez; 50 como máximo) y las guarda
+sin detalle (`$setOnInsert`: no pisa lo ya importado ni lo anotado). Como
+mucho una vez cada 15 min por usuario (en memoria); al conectar Strava se
+fuerza. Los parciales, vueltas y mejores esfuerzos se piden al **abrir** la
+sesión (`withStravaDetail`, 1 petición, una vez). Antes había que elegirlas a
+mano en «Elegir» y por eso no aparecían; «Elegir» queda para traer las más
+antiguas. Solo las ve su dueño: el coach sigue sin ver datos de Strava
+(`docs/PANEL.md`).
 
 Independiente de `Route` (portadas/mapas): una actividad puede estar en ambos.
 
@@ -55,6 +68,7 @@ resto suaves; con ritmos VDOT si hay nivel, si no por RPE.
 | POST | `/sessions` | Registro manual (`movingTime` s obligatorio, `distance` m) |
 | PUT | `/sessions/:id` | `sessionType`, `rpe`, `feeling`, `notes`, `title` |
 | DELETE | `/sessions/:id` | Borra solo del módulo (no de Strava) |
+| POST | `/strava/auto-sync {force?}` | Trae las actividades nuevas (1 petición; cada 15 min salvo `force`) → `{connected, added, skipped?}` |
 | GET | `/strava/activities?page` | Actividades de Strava con `imported`/`sessionId` |
 | POST | `/strava/import {activityIds}` | Importa ≤ 15; secuencial; corta al primer 429 y devuelve `failed` |
 | POST | `/sessions/gpx` | Sube un `.gpx` (texto, ≤ 15 MB) o un `.fit` / `.zip` de Garmin Connect (base64): `{gpx \| fit, sport?, title?, sessionType?, rpe?, feeling?, notes?, runWorkoutId?, tzOffsetMin?}` → 201 `{session, stats, plan:{added, marked}}`; 409 `GPX_DUPLICATE` + `sessionId` si ya se subió |

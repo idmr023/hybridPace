@@ -88,6 +88,16 @@ class TrainingService {
     return (items: items, hasMore: data['hasMore'] == true);
   }
 
+  /// Trae solas las actividades nuevas de Strava (el servidor lo limita a una
+  /// vez cada 15 min salvo `force`). Devuelve cuántas sesiones agregó.
+  Future<int> autoSyncStrava({bool force = false}) async {
+    final res = await apiHttp
+        .post(_uri('/strava/auto-sync'), headers: _headers, body: jsonEncode({'force': force}))
+        .timeout(const Duration(seconds: 60));
+    final data = _parse(res, 'No se pudo sincronizar con Strava');
+    return (data['added'] as num?)?.toInt() ?? 0;
+  }
+
   Future<({int imported, int failed})> importStrava(List<int> ids) async {
     final res = await apiHttp
         .post(_uri('/strava/import'), headers: _headers, body: jsonEncode({'activityIds': ids}))

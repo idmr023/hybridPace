@@ -18,6 +18,9 @@ const auth = async (req, res, next) => {
       return res.status(401).json({ error: 'Usuario no encontrado' });
     }
 
+    // Tokens anteriores al último cambio de contraseña dejan de valer. El
+    // token que se entrega al cambiarla lleva iat redondeado hacia arriba
+    // (sessionTokenAfterChange en routes/auth.js), así que pasa este filtro.
     const tokenIssuedAt = decoded.iat ? decoded.iat * 1000 : 0;
     if (user.passwordChangedAt && tokenIssuedAt < new Date(user.passwordChangedAt).getTime()) {
       return res.status(401).json({ error: 'Sesión expirada, inicia sesión de nuevo' });

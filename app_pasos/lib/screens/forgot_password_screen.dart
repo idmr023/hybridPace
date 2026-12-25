@@ -5,6 +5,9 @@ import '../config/theme.dart';
 import '../widgets/loading_states.dart';
 import 'package:app_pasos/config/http_client.dart';
 
+/// Recuperar la contraseña con un código de 6 dígitos que llega al correo de
+/// la cuenta (POST /auth/forgot-password y /auth/reset-password-code; ver
+/// docs/AUTH.md). Paso 1: usuario o correo. Paso 2: código y contraseña nueva.
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});
 
@@ -13,131 +16,96 @@ class ForgotPasswordScreen extends StatefulWidget {
 }
 
 class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
-  final _usernameController = TextEditingController();
-  final _answerController = TextEditingController();
+  final _idController = TextEditingController();
+  final _codeController = TextEditingController();
   final _newPasswordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
-  String? _question;
-  bool _showQuestion = false;
-  bool _showReset = false;
+  bool _codeSent = false;
   bool _isLoading = false;
   String? _error;
-  String? _token;
+  String? _info;
 
   @override
   void dispose() {
-    _usernameController.dispose();
-    _answerController.dispose();
+    _idController.dispose();
+    _codeController.dispose();
     _newPasswordController.dispose();
     _confirmPasswordController.dispose();
     super.dispose();
   }
 
-  Future<void> _getQuestion() async {
-    final username = _usernameController.text.trim();
-    if (username.isEmpty) {
-      setState(() => _error = 'Ingresa tu nombre de usuario');
-      return;
-    }
-
-    setState(() { _isLoading = true; _error = null; });
-
+  Map<String, dynamic> _json(String body) {
     try {
-      final res = await apiHttp.get(
-        Uri.parse('${ApiConfig.baseUrl}/auth/security-question/$username'),
-      ).timeout(ApiConfig.timeout);
-
-      final data = jsonDecode(res.body);
-      if (res.statusCode != 200) {
-        setState(() { _error = data['error'] ?? 'Usuario no encontrado'; _isLoading = false; });
-        return;
-      }
-
-      setState(() {
-        _question = data['question'];
-        _showQuestion = true;
-        _isLoading = false;
-        _error = null;
-      });
-    } catch (e) {
-      setState(() { _error = 'Error al conectar con el servidor'; _isLoading = false; });
+      final d = jsonDecode(body);
+      return d is Map<String, dynamic> ? d : {};
+    } catch (_) {
+      return {};
     }
   }
 
-  Future<void> _verifyAnswer() async {
-    final answer = _answerController.text.trim();
-    if (answer.isEmpty) {
-      setState(() => _error = 'Responde la pregunta de seguridad');
+  Future<void> _sendCode() async {
+    final id = _idController.text.trim();
+    if (id.isEmpty) {
+      setState(() => _error = 'Escribe tu usuario o tu correo');
       return;
     }
-
     setState(() { _isLoading = true; _error = null; });
-
     try {
       final res = await apiHttp.post(
-        Uri.parse('${ApiConfig.baseUrl}/auth/verify-security'),
+        Uri.parse('${ApiConfig.baseUrl}/auth/forgot-password'),
         headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'username': _usernameController.text.trim(),
-          'answer': answer,
-        }),
+        body: jsonEncode({'identifier': id}),
       ).timeout(ApiConfig.timeout);
-
-      final data = jsonDecode(res.body);
+      final data = _json(res.body);
+      if (!mounted) return;
       if (res.statusCode != 200) {
-        setState(() { _error = data['error'] ?? 'Respuesta incorrecta'; _isLoading = false; });
+        setState(() { _error = data['error'] ?? 'No se pudo enviar el código'; _isLoading = false; });
         return;
       }
-
       setState(() {
-        _token = data['resetToken'];
-        _showReset = true;
+        _codeSent = true;
+        _info = data['message'] ?? 'Si la cuenta tiene correo, te enviamos un código.';
         _isLoading = false;
-        _error = null;
       });
-    } catch (e) {
-      setState(() { _error = 'Error al conectar con el servidor'; _isLoading = false; });
+    } catch (_) {
+      if (mounted) setState(() { _error = 'Error al conectar con el servidor'; _isLoading = false; });
     }
   }
 
   Future<void> _resetPassword() async {
-    final newPass = _newPasswordController.text.trim();
-    final confirm = _confirmPasswordController.text.trim();
-
+    final code = _codeController.text.replaceAll(RegExp(r'\D'), '');
+    final newPass = _newPasswordController.text;
+    if (code.length != 6) {
+      setState(() => _error = 'El código tiene 6 dígitos');
+      return;
+    }
     if (newPass.length < 6) {
       setState(() => _error = 'La contraseña debe tener al menos 6 caracteres');
       return;
     }
-    if (newPass != confirm) {
+    if (newPass != _confirmPasswordController.text) {
       setState(() => _error = 'Las contraseñas no coinciden');
       return;
     }
-
     setState(() { _isLoading = true; _error = null; });
-
     try {
       final res = await apiHttp.post(
-        Uri.parse('${ApiConfig.baseUrl}/auth/reset-password'),
+        Uri.parse('${ApiConfig.baseUrl}/auth/reset-password-code'),
         headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'resetToken': _token,
-          'newPassword': newPass,
-        }),
+        body: jsonEncode({'identifier': _idController.text.trim(), 'code': code, 'newPassword': newPass}),
       ).timeout(ApiConfig.timeout);
-
-      final data = jsonDecode(res.body);
+      final data = _json(res.body);
+      if (!mounted) return;
       if (res.statusCode != 200) {
-        setState(() { _error = data['error'] ?? 'Error al restablecer'; _isLoading = false; });
+        setState(() { _error = data['error'] ?? 'No se pudo cambiar la contraseña'; _isLoading = false; });
         return;
       }
-
-      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Contraseña restablecida correctamente'), backgroundColor: AppTheme.tertiary),
+        const SnackBar(content: Text('Listo: entra con tu contraseña nueva'), backgroundColor: AppTheme.tertiary),
       );
       Navigator.pop(context);
-    } catch (e) {
-      setState(() { _error = 'Error al conectar con el servidor'; _isLoading = false; });
+    } catch (_) {
+      if (mounted) setState(() { _error = 'Error al conectar con el servidor'; _isLoading = false; });
     }
   }
 
@@ -145,112 +113,102 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: Container(
-        decoration: const BoxDecoration(
-          color: AppTheme.background,
-        ),
+        decoration: const BoxDecoration(color: AppTheme.background),
         child: Center(
           // En escritorio el formulario no se estira de lado a lado.
           child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 480),
-          child: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                IconButton(tooltip: 'Volver',
-                  icon: const Icon(Icons.arrow_back, color: Colors.white70),
-                  onPressed: () => Navigator.pop(context),
+            constraints: const BoxConstraints(maxWidth: 480),
+            child: SafeArea(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    IconButton(
+                      tooltip: 'Volver',
+                      icon: const Icon(Icons.arrow_back, color: Colors.white70),
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                    const SizedBox(height: 24),
+                    Text('RECUPERAR CONTRASEÑA', style: AppTheme.titleLarge.copyWith(letterSpacing: 0.4)),
+                    const SizedBox(height: 8),
+                    Text(
+                      _codeSent
+                          ? 'Escribe el código de 6 dígitos que te llegó y tu contraseña nueva.'
+                          : 'Te enviaremos un código al correo de tu cuenta.',
+                      style: AppTheme.bodyMedium,
+                    ),
+                    const SizedBox(height: 32),
+                    if (!_codeSent) ...[
+                      _buildField('Usuario o correo', _idController, keyboard: TextInputType.emailAddress),
+                      const SizedBox(height: 16),
+                      if (_error != null) _buildError(),
+                      _button('ENVIAR CÓDIGO', _sendCode),
+                    ] else ...[
+                      if (_info != null)
+                        Container(
+                          width: double.infinity,
+                          margin: const EdgeInsets.only(bottom: 16),
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: AppTheme.surface.withValues(alpha: 0.4),
+                            borderRadius: BorderRadius.circular(4),
+                            border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+                          ),
+                          child: Text(_info!, style: AppTheme.bodyMedium),
+                        ),
+                      _buildField('Código', _codeController, keyboard: TextInputType.number, maxLength: 7),
+                      const SizedBox(height: 16),
+                      _buildField('Nueva contraseña', _newPasswordController, obscure: true),
+                      const SizedBox(height: 16),
+                      _buildField('Confirmar contraseña', _confirmPasswordController, obscure: true),
+                      const SizedBox(height: 16),
+                      if (_error != null) _buildError(),
+                      _button('CAMBIAR CONTRASEÑA', _resetPassword),
+                      const SizedBox(height: 8),
+                      Center(
+                        child: TextButton(
+                          onPressed: _isLoading
+                              ? null
+                              : () => setState(() { _codeSent = false; _error = null; _info = null; _codeController.clear(); }),
+                          child: const Text('No me llegó: pedir otro código'),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 24),
+                    Text(
+                      '¿Tu cuenta no tiene correo? Escríbele a tu coach o al soporte de HybridPace para recuperarla.',
+                      style: AppTheme.bodySmall,
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 24),
-                Text('RECUPERAR CONTRASEÑA', style: AppTheme.titleLarge.copyWith(letterSpacing: 0.4)),
-                const SizedBox(height: 8),
-                Text('Responde tu pregunta de seguridad para restablecer tu contraseña',
-                  style: AppTheme.bodyMedium),
-                const SizedBox(height: 32),
-
-                if (!_showQuestion) ...[
-                  _buildField('Nombre de usuario', _usernameController, false),
-                  const SizedBox(height: 16),
-                  if (_error != null) _buildError(),
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      onPressed: _isLoading ? null : _getQuestion,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.primary,
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
-                      ),
-                      child: _isLoading
-                          ? const InlineSpinner()
-                          : const Text('OBTENER PREGUNTA', style: TextStyle(fontWeight: FontWeight.w700, letterSpacing: 0.4)),
-                    ),
-                  ),
-                ],
-
-                if (_showQuestion && !_showReset) ...[
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: AppTheme.surface.withValues(alpha: 0.4),
-                      borderRadius: BorderRadius.circular(4),
-                      border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
-                    ),
-                    child: Text(_question ?? '', style: AppTheme.bodyLarge),
-                  ),
-                  const SizedBox(height: 16),
-                  _buildField('Tu respuesta', _answerController, false),
-                  const SizedBox(height: 16),
-                  if (_error != null) _buildError(),
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      onPressed: _isLoading ? null : _verifyAnswer,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.primary,
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
-                      ),
-                      child: _isLoading
-                          ? const InlineSpinner()
-                          : const Text('VERIFICAR', style: TextStyle(fontWeight: FontWeight.w700, letterSpacing: 0.4)),
-                    ),
-                  ),
-                ],
-
-                if (_showReset) ...[
-                  _buildField('Nueva contraseña', _newPasswordController, true),
-                  const SizedBox(height: 16),
-                  _buildField('Confirmar contraseña', _confirmPasswordController, true),
-                  const SizedBox(height: 16),
-                  if (_error != null) _buildError(),
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      onPressed: _isLoading ? null : _resetPassword,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.primary,
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
-                      ),
-                      child: _isLoading
-                          ? const InlineSpinner()
-                          : const Text('RESTABLECER', style: TextStyle(fontWeight: FontWeight.w700, letterSpacing: 0.4)),
-                    ),
-                  ),
-                ],
-              ],
+              ),
             ),
           ),
-        )),
         ),
       ),
     );
   }
 
-  Widget _buildField(String label, TextEditingController controller, bool obscure) {
+  Widget _button(String label, VoidCallback onPressed) {
+    return SizedBox(
+      width: double.infinity,
+      child: ElevatedButton(
+        onPressed: _isLoading ? null : onPressed,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: AppTheme.primary,
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+        ),
+        child: _isLoading
+            ? const InlineSpinner()
+            : Text(label, style: const TextStyle(fontWeight: FontWeight.w700, letterSpacing: 0.4)),
+      ),
+    );
+  }
+
+  Widget _buildField(String label, TextEditingController controller,
+      {bool obscure = false, TextInputType? keyboard, int? maxLength}) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
@@ -260,11 +218,15 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       child: TextField(
         controller: controller,
         obscureText: obscure,
+        keyboardType: keyboard,
+        maxLength: maxLength,
+        autocorrect: false,
         style: const TextStyle(color: Colors.white),
         decoration: InputDecoration(
           labelText: label,
           labelStyle: TextStyle(color: AppTheme.darkGrey),
           border: InputBorder.none,
+          counterText: '',
         ),
       ),
     );
