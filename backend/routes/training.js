@@ -203,11 +203,32 @@ router.get('/sessions', auth, async (req, res) => {
   }
 });
 
+// Una sesión que llegó con la sincronización automática no trae parciales ni
+// vueltas: al abrirla se pide su detalle a Strava (1 petición, una sola vez por
+// sesión mientras el servidor esté arriba). Si Strava falla, se muestra igual.
+const detailTried = new Set();
+async function withStravaDetail(user, session) {
+  if (session.source !== 'strava' || !session.stravaActivityId || !hasStrava(user)) return session;
+  if ((session.splits?.length || session.laps?.length) || detailTried.has(String(session._id))) return session;
+  detailTried.add(String(session._id));
+  try {
+    const token = await getStravaAccessToken(user);
+    const act = await stravaGet(token, `/activities/${session.stravaActivityId}`, { include_all_efforts: false });
+    const { rpe, ...fields } = toSessionFromStrava(user._id, act);
+    const updated = await TrainingSession.findOneAndUpdate({ _id: session._id }, { $set: fields }, { new: true }).lean();
+    return updated || session;
+  } catch (e) {
+    console.warn('[training] detalle de Strava no disponible:', e.response?.status || e.status || e.name);
+    return session;
+  }
+}
+
 router.get('/sessions/:id', auth, async (req, res) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ error: 'Sesión no encontrada' });
-    const session = await TrainingSession.findOne({ _id: req.params.id, user: req.user._id }).lean();
+    let session = await TrainingSession.findOne({ _id: req.params.id, user: req.user._id }).lean();
     if (!session) return res.status(404).json({ error: 'Sesión no encontrada' });
+    session = await withStravaDetail(req.user, session);
 
     const [history, profile] = await Promise.all([
       TrainingSession.find({ user: req.user._id, sport: session.sport, startDate: { $lt: session.startDate } })
@@ -433,6 +454,54 @@ router.get('/strava/activities', auth, async (req, res) => {
     });
   } catch (error) {
     sendStravaError(res, error, 'Error al obtener actividades de Strava');
+  }
+});
+
+// Sincronización automática con Strava: al abrir Entrenamiento la app trae
+// sola las actividades nuevas (1 petición de lista, sin detalle) desde la
+// última importada, o de los últimos 30 días la primera vez. Como mucho una
+// vez cada 15 min por usuario (en memoria: un reinicio solo adelanta una).
+// El detalle (parciales, vueltas) se pide al abrir la sesión.
+const AUTO_SYNC_EVERY_MS = 15 * 60 * 1000;
+const AUTO_SYNC_FIRST_DAYS = 30;
+const lastAutoSync = new Map();
+
+/** Campos de una actividad de la lista: los que no vienen se dejan en paz. */
+function summaryFields(doc) {
+  const { splits, laps, bestEfforts, rpe, ...rest } = doc;
+  return rest;
+}
+
+router.post('/strava/auto-sync', auth, async (req, res) => {
+  try {
+    if (!hasStrava(req.user)) return res.json({ success: true, connected: false, added: 0 });
+    const key = String(req.user._id);
+    const now = Date.now();
+    if (req.body?.force !== true && now - (lastAutoSync.get(key) || 0) < AUTO_SYNC_EVERY_MS) {
+      return res.json({ success: true, connected: true, added: 0, skipped: true });
+    }
+    lastAutoSync.set(key, now);
+
+    const latest = await TrainingSession.findOne({ user: req.user._id, source: 'strava' })
+      .sort({ startDate: -1 }).select('startDate').lean();
+    const afterMs = latest ? latest.startDate.getTime() - 3600 * 1000 : now - AUTO_SYNC_FIRST_DAYS * 86400000;
+    const token = await getStravaAccessToken(req.user);
+    const acts = await stravaGet(token, '/athlete/activities', { after: Math.floor(afterMs / 1000), per_page: 50 });
+
+    let added = 0;
+    for (const act of Array.isArray(acts) ? acts : []) {
+      const doc = toSessionFromStrava(req.user._id, act);
+      const r = await TrainingSession.updateOne(
+        { user: req.user._id, stravaActivityId: act.id },
+        { $setOnInsert: { ...summaryFields(doc), ...(doc.rpe ? { rpe: doc.rpe } : {}) } },
+        { upsert: true, setDefaultsOnInsert: true }
+      );
+      if (r.upsertedCount) added++;
+    }
+    res.json({ success: true, connected: true, added });
+  } catch (error) {
+    lastAutoSync.delete(String(req.user._id)); // si falló, se puede reintentar
+    sendStravaError(res, error, 'No se pudo sincronizar con Strava');
   }
 });
 

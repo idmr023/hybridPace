@@ -28,7 +28,33 @@ class TrainingProvider with ChangeNotifier {
   void setToken(String token) {
     final changed = token != _token;
     _token = token;
-    if (changed || _summary == null) load();
+    if (changed || _summary == null) {
+      load().then((_) => syncStrava());
+    } else {
+      syncStrava();
+    }
+  }
+
+  bool _syncing = false;
+  bool get isSyncingStrava => _syncing;
+
+  /// Al abrir Entrenamiento: trae solas las carreras nuevas de Strava y, si
+  /// llegó alguna, recarga la lista. En silencio: si Strava falla, queda como
+  /// estaba (siempre se puede usar «Importar de Strava»).
+  Future<void> syncStrava({bool force = false}) async {
+    final svc = service;
+    if (svc == null || _syncing || (!_hasStrava && !force)) return;
+    _syncing = true;
+    notifyListeners();
+    try {
+      final added = await svc.autoSyncStrava(force: force);
+      if (added > 0) await load();
+    } catch (_) {
+      // sin red o Strava limitado: se reintenta al volver a abrir
+    } finally {
+      _syncing = false;
+      notifyListeners();
+    }
   }
 
   String _msg(Object e) => e.toString().replaceAll('Exception: ', '');

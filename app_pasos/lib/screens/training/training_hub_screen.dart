@@ -42,7 +42,10 @@ class _TrainingHubScreenState extends State<TrainingHubScreen> {
     final connected = await StravaConnectDialog.show(context, onConnectedMessage: 'Strava conectado');
     if (!connected || !mounted) return;
     await context.read<AuthProvider>().refreshProfile();
-    if (mounted) await context.read<TrainingProvider>().load();
+    if (!mounted) return;
+    final prov = context.read<TrainingProvider>();
+    await prov.load();
+    await prov.syncStrava(force: true); // trae sola el último mes
   }
 
   void _openImport() {
@@ -128,7 +131,7 @@ class _TrainingHubScreenState extends State<TrainingHubScreen> {
           return ErrorState(message: prov.error!, onRetry: prov.load);
         }
         return RefreshIndicator(
-          onRefresh: prov.load,
+          onRefresh: () async { await prov.load(); await prov.syncStrava(); },
           child: NotificationListener<ScrollNotification>(
             onNotification: (n) {
               if (n.metrics.pixels > n.metrics.maxScrollExtent - 300) prov.loadMoreSessions();
@@ -181,11 +184,13 @@ class _TrainingHubScreenState extends State<TrainingHubScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(hasStrava ? 'Importar de Strava' : 'Conecta Strava', style: AppTheme.titleMedium),
+                Text(hasStrava ? 'Strava conectado' : 'Conecta Strava', style: AppTheme.titleMedium),
                 const SizedBox(height: 2),
                 Text(
                   hasStrava
-                      ? 'Elige qué actividades analizar: splits, FC, vueltas y mejores esfuerzos.'
+                      ? (context.watch<TrainingProvider>().isSyncingStrava
+                          ? 'Trayendo tus actividades nuevas…'
+                          : 'Tus actividades nuevas llegan solas al abrir esta pantalla. Con «Elegir» traes las más antiguas.')
                       : 'Trae tus carreras con splits y frecuencia cardíaca para analizarlas.',
                   style: AppTheme.bodySmall.copyWith(color: AppTheme.grey),
                 ),
