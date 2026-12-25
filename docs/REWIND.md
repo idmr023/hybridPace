@@ -32,3 +32,25 @@
 - Usa el acento activo (modo club incluido) y las fuentes empaquetadas. Sin música (derechos).
 
 Tests: `backend/tests/rewind.test.js`, `app_pasos/test/rewind_test.dart`.
+
+## Resumen en video (mes o año, todo el año)
+
+El mismo póster animado del Rewind, pero para **un mes o un año, en cualquier época** (no solo en la temporada del Rewind), y con la opción de que **el coach lo vea**.
+
+- **Atleta:** Perfil → Actividad → «Resumen en video» (`lib/screens/rewind/activity_summary_screen.dart`). Elige Mes o Año y avanza con las flechas: desde enero de 2026 (`summaryFirstYear`) hasta el período en curso, sin meses futuros. Se reproduce solo, se repite tocando el póster o «Ver de nuevo», y «Compartir» ofrece video, galería o imagen (el mismo flujo del Rewind, en el mixin `PosterShare` de `poster_share.dart`). Archivos: `hybridpace_resumen_2026_03.mp4` / `hybridpace_resumen_2026.mp4`.
+- **Permiso para el coach (opt-in):** interruptor «Compartir con mi coach» en esa pantalla. Se guarda en `User.shareSummaryWithCoach` (apagado por defecto).
+- **Coach:** en el detalle del atleta (Panel → grupo → atleta) aparece «Resumen en video» solo si el atleta lo activó (`summaryShared` en `GET …/athletes/:uid`). El coach lo ve, pero no lo comparte. **Sin Strava**, por sus términos: el coach solo ve las salidas de la app, los .gpx y las registradas a mano.
+- **Póster de un mes:** el anillo da una vuelta en los días del mes, con una marca por día y etiquetas 1, 8, 15, 22 y 29. Abajo dice «SEPTIEMBRE EN MOVIMIENTO» y la cifra final, «N SALIDAS · SEP 2026». `RewindTimeline.month`/`days` vienen de `period`.
+- **Sin salidas con distancia** en el período: no hay video (el póster dibuja recorridos). La pantalla lo avisa.
+
+### API
+
+| Método | Ruta | Qué hace |
+|---|---|---|
+| GET | `/api/rewind/summary?kind=month\|year&year=&month=&tz=` | Resumen del usuario (incluye Strava). `{ period, summary \| null, shareWithCoach }`. 400 si el período no es válido o es futuro. |
+| PUT | `/api/rewind/summary/sharing` `{ shareWithCoach: bool }` | El atleta activa o desactiva que sus coaches lo vean. |
+| GET | `/api/clubs/:id/groups/:gid/athletes/:uid/summary?kind=&year=&month=&tz=` | Para el coach del grupo: `{ shared:false }` sin permiso; si no, `{ shared:true, period, summary }` sin Strava. |
+
+- Lógica pura en `backend/services/periodSummary.js` (`periodOf`, `buildPeriodSummary`; pruebas en `tests/periodSummary.test.js`).
+- La carga de salidas con su forma está en `backend/services/activityLoad.js`, compartida con el Rewind. `loadOutings(…, { strava: false })` es la versión del coach.
+- `summary` tiene los mismos campos que lee `RewindTimeline`, más `period` y `totals`.

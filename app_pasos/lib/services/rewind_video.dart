@@ -1,6 +1,8 @@
 import 'dart:io';
 import 'dart:ui' show Size;
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
+
 import 'package:path_provider/path_provider.dart';
 import 'package:pro_video_editor/pro_video_editor.dart' as pve;
 
@@ -22,7 +24,11 @@ class RewindVideo {
   /// 720×1280, como una historia; nítido y liviano para compartir.
   static const size = Size(720, 1280);
 
-  static int get frameCount => fps * seconds;
+  /// Solo para tests: menos cuadros que los del video real.
+  @visibleForTesting
+  static int? debugFrameCount;
+
+  static int get frameCount => debugFrameCount ?? fps * seconds;
 
   static bool get supported => VideoCoverRenderer.supported;
 
@@ -36,11 +42,11 @@ class RewindVideo {
 
   static String framePath(Directory dir, int i) => '${dir.path}/f_${i.toString().padLeft(4, '0')}.png';
 
-  /// Une los cuadros [frames] (rutas de PNG, en orden) en un .mp4 y devuelve
-  /// su ruta. [onProgress] recibe 0–1.
+  /// Une los cuadros [frames] (rutas de PNG, en orden) en `[name].mp4` y
+  /// devuelve su ruta. [onProgress] recibe 0–1.
   static Future<String> encode(
     List<String> frames, {
-    required int year,
+    required String name,
     void Function(double progress)? onProgress,
   }) async {
     final data = pve.StopMotionRenderData(
@@ -51,7 +57,7 @@ class RewindVideo {
       bitrate: 8000000,
     );
     final tmp = await getTemporaryDirectory();
-    final target = '${tmp.path}/hybridpace_rewind_$year.mp4';
+    final target = '${tmp.path}/$name.mp4';
     final old = File(target);
     if (await old.exists()) await old.delete();
     final sub = data.progressStream.listen((p) => onProgress?.call(p.progress.clamp(0.0, 1.0)));

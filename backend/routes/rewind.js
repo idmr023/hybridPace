@@ -3,14 +3,13 @@ const auth = require('../middleware/auth');
 const Club = require('../models/Club');
 const DailyStepCredit = require('../models/DailyStepCredit');
 const LiveMessage = require('../models/LiveMessage');
-const Route = require('../models/Route');
 const RunRecord = require('../models/RunRecord');
-const TrackingLocation = require('../models/TrackingLocation');
-const TrackingSession = require('../models/TrackingSession');
+const User = require('../models/User');
 const TrainingSession = require('../models/TrainingSession');
 const Workout = require('../models/Workout');
 const { currentRewindYear, yearAvailable, yearRange, buildRewind } = require('../services/rewind');
-const { normalizeShape, trackingShape } = require('../services/rewindShapes');
+const { fillTrackingShapes, stravaShapes, runsQuery, loadOutings } = require('../services/activityLoad');
+const { periodOf, buildPeriodSummary } = require('../services/periodSummary');
 
 // «Tu Rewind»: el resumen del año. Ver services/rewind.js y docs/REWIND.md.
 const router = express.Router();
@@ -20,42 +19,11 @@ function tzOf(req) {
   return Number.isFinite(tz) && Math.abs(tz) <= 840 ? tz : -300;
 }
 
-/** Forma y desnivel de las carreras que todavía no los tienen: se calculan
- *  desde sus puntos GPS y se guardan en la sesión (la próxima vez ya están). */
-async function fillTrackingShapes(runs) {
-  const missing = runs.filter((r) => !r.rewindShape);
-  for (let i = 0; i < missing.length; i += 5) {
-    await Promise.all(missing.slice(i, i + 5).map(async (r) => {
-      const locations = await TrackingLocation.find({ roomCode: r.code })
-        .sort({ timestamp: 1 })
-        .select('latitude longitude altitude accuracy -_id')
-        .lean();
-      r.rewindShape = trackingShape(locations);
-      await TrackingSession.updateOne({ _id: r._id }, { $set: { rewindShape: r.rewindShape } });
-    }));
-  }
-}
-
-/** Formas de las actividades de Strava que tienen su ruta guardada en Rutas. */
-async function stravaShapes(user, trainings) {
-  const ids = trainings.map((t) => t.stravaActivityId).filter((id) => Number.isFinite(id));
-  if (!ids.length) return;
-  const routes = await Route.find({ user: user._id, stravaActivityId: { $in: ids } })
-    .select('stravaActivityId coordinates.lat coordinates.lng').lean();
-  const byId = new Map(routes.map((r) => [r.stravaActivityId, r]));
-  for (const t of trainings) {
-    const route = byId.get(t.stravaActivityId);
-    if (route) t.shape = normalizeShape((route.coordinates || []).map((c) => [c.lat, c.lng]));
-  }
-}
-
 /** Todo lo del año de [user] y su Rewind (null si no tuvo actividad). */
 async function rewindFor(user, year, tz) {
   const { from, to } = yearRange(year, tz);
   const [runs, trainings, workouts, stepDays, records, clubs] = await Promise.all([
-    // Sin las salas del simulador de GPS (solo desarrollo, ver lib/utils/gps_simulator.dart).
-    TrackingSession.find({ runner: user._id, status: 'completed', deletedAt: null, title: { $ne: 'Prueba simulada' }, startedAt: { $gte: from, $lt: to } })
-      .select('code sport startedAt totalDistance avgPace rewindShape').lean(),
+    runsQuery(user._id, from, to),
     TrainingSession.find({ user: user._id, startDate: { $gte: from, $lt: to } })
       .select('sport startDate distance movingTime elapsedTime elevationGain stravaActivityId').lean(),
     Workout.find({ user: user._id, date: { $gte: from, $lt: to } })
@@ -64,7 +32,7 @@ async function rewindFor(user, year, tz) {
     RunRecord.find({ user: user._id }).select('distance seconds achievedAt history').lean(),
     Club.find({ members: user._id }).select('name').lean(),
   ]);
-  await Promise.all([fillTrackingShapes(runs), stravaShapes(user, trainings)]);
+  await Promise.all([fillTrackingShapes(runs), stravaShapes(user._id, trainings)]);
   // Ánimos que recibió en sus carreras del año (de los espectadores).
   const codes = runs.map((r) => r.code);
   let cheers = null;
@@ -87,9 +55,52 @@ async function rewindFor(user, year, tz) {
     level: user.level || 0,
   });
   // Para la cabecera del póster: «Arequipa, Perú».
-  if (rewind) rewind.place = [user.province || user.department, user.country].filter(Boolean).join(', ') || null;
+  if (rewind) rewind.place = placeOf(user);
   return rewind;
 }
+
+const placeOf = (user) => [user.province || user.department, user.country].filter(Boolean).join(', ') || null;
+
+/** Resumen en video de [user] para [period] (de periodOf). strava: false para
+ *  el coach. null si no hubo salidas con distancia. */
+async function summaryFor(user, period, tz, { strava = true } = {}) {
+  const data = await loadOutings(user._id, period.from, period.to, { strava });
+  return buildPeriodSummary({ period, tz, name: user.displayName || user.username, place: placeOf(user), ...data });
+}
+
+/** Período de la consulta (?kind=month|year&year=&month=), o responde 400. */
+function periodFromQuery(req, res) {
+  const tz = tzOf(req);
+  const period = periodOf({ kind: req.query.kind, year: req.query.year, month: req.query.month }, new Date(), tz);
+  if (!period) res.status(400).json({ error: 'Período no válido' });
+  return period;
+}
+
+// GET /api/rewind/summary?kind=month|year&year=&month=&tz= → resumen en video
+// del mes o del año (cualquier época del año, incluye Strava porque lo ve el
+// propio atleta): { success, period, summary (null sin salidas), shareWithCoach }.
+router.get('/summary', auth, async (req, res) => {
+  try {
+    const period = periodFromQuery(req, res);
+    if (!period) return;
+    const summary = await summaryFor(req.user, period, tzOf(req));
+    res.json({ success: true, period: summary?.period ?? { kind: period.kind, year: period.year, month: period.month, days: period.days, label: period.label }, summary, shareWithCoach: req.user.shareSummaryWithCoach === true });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// PUT /api/rewind/summary/sharing { shareWithCoach } → el atleta deja (o no)
+// que sus coaches vean su resumen en video (sin Strava). Apagado por defecto.
+router.put('/summary/sharing', auth, async (req, res) => {
+  try {
+    if (typeof req.body?.shareWithCoach !== 'boolean') return res.status(400).json({ error: 'shareWithCoach debe ser true o false' });
+    await User.updateOne({ _id: req.user._id }, { $set: { shareSummaryWithCoach: req.body.shareWithCoach } });
+    res.json({ success: true, shareWithCoach: req.body.shareWithCoach });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
 
 // GET /api/rewind?tz= → el Rewind del momento: { available, year, rewind }.
 // Fuera de temporada (febrero a noviembre) available = false. rewind = null
@@ -116,3 +127,5 @@ router.get('/:year', auth, async (req, res) => {
 });
 
 module.exports = router;
+module.exports.summaryFor = summaryFor;
+module.exports.periodFromQuery = periodFromQuery;

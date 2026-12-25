@@ -4,6 +4,7 @@ import '../../config/theme.dart';
 import '../../services/run_features_api.dart';
 import '../../widgets/ui_kit.dart';
 import '../body/body_widgets.dart';
+import '../rewind/activity_summary_screen.dart';
 import '../run_features/plan_screen.dart' show planTypeIcon, withGym;
 import '../run_features/rf_common.dart';
 import 'coach_athlete_extras.dart';
@@ -135,6 +136,20 @@ class _CoachAthleteScreenState extends State<CoachAthleteScreen> {
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 40),
                   children: [
                     _header(d),
+                    // Resumen en video: solo si el atleta lo compartió (opt-in).
+                    if (d['summaryShared'] == true) ...[
+                      const SizedBox(height: 10),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: OutlinedButton.icon(
+                          icon: const Icon(Icons.movie_outlined),
+                          label: const Text('Resumen en video'),
+                          onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                            builder: (_) => ActivitySummaryScreen.forAthlete(base: _base, athleteName: name),
+                          )),
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 12),
                     _pacesCard(d['paces'] as Map?, d['suggested'] as Map?),
                     if (d['nutrition'] != null) ...[
