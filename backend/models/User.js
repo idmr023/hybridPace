@@ -68,6 +68,14 @@ const userSchema = new mongoose.Schema({
     type: Date,
     default: null
   },
+  // Código para recuperar la contraseña por correo (services/passwordReset.js):
+  // solo su huella, cuándo vence, intentos fallidos y cuándo se envió.
+  passwordReset: {
+    codeHash: { type: String, default: null },
+    expiresAt: { type: Date, default: null },
+    attempts: { type: Number, default: 0 },
+    sentAt: { type: Date, default: null }
+  },
   securityQuestion: {
     type: String,
     default: ''

@@ -131,6 +131,8 @@ const authLimiter = rateLimit({
 app.use('/api/auth/login', authLimiter);
 app.use('/api/auth/register', authLimiter);
 app.use('/api/auth/verify-security', authLimiter);
+app.use('/api/auth/forgot-password', authLimiter);
+app.use('/api/auth/reset-password-code', authLimiter);
 app.use('/api/auth/delete-account', authLimiter);
 
 const chatLimiter = rateLimit({

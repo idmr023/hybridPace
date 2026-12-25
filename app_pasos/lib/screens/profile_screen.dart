@@ -19,6 +19,7 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   late TextEditingController _nameController;
+  late TextEditingController _emailController;
   late TextEditingController _weightController;
   late TextEditingController _heightController;
   String _selectedAvatar = 'runner';
@@ -38,6 +39,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     super.initState();
     final user = context.read<AuthProvider>().user;
     _nameController = TextEditingController(text: user?.displayName ?? '');
+    _emailController = TextEditingController(text: user?.email ?? '');
     _weightController = TextEditingController(
       text: user?.weight != null && user!.weight > 0 ? user.weight.toStringAsFixed(0) : '',
     );
@@ -55,6 +57,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   void dispose() {
     _nameController.dispose();
+    _emailController.dispose();
     _weightController.dispose();
     _heightController.dispose();
     super.dispose();
@@ -100,11 +103,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
       return;
     }
 
+    // Correo: para entrar y para recuperar la contraseña. Solo se envía si
+    // cambió; vacío no se manda (no se puede quitar, solo cambiar).
+    final auth = context.read<AuthProvider>();
+    final email = _emailController.text.trim().toLowerCase();
+    final emailChanged = email.isNotEmpty && email != (auth.user?.email ?? '');
+    if (emailChanged && !RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]{2,}$').hasMatch(email)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Escribe un correo válido'), backgroundColor: AppTheme.error),
+      );
+      return;
+    }
+
     setState(() => _isSaving = true);
 
-    final auth = context.read<AuthProvider>();
     final success = await auth.updateProfile(
       displayName: name,
+      email: emailChanged ? email : null,
       avatar: _selectedAvatar,
       weight: weight,
       height: height,
@@ -705,6 +720,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 16),
+          TextFormField(
+            controller: _emailController,
+            keyboardType: TextInputType.emailAddress,
+            autocorrect: false,
+            style: AppTheme.bodyLarge,
+            decoration: InputDecoration(
+              labelText: 'Correo',
+              hintText: 'tu@correo.com',
+              helperText: 'Para entrar y para recuperar tu contraseña si la olvidas',
+              prefixIcon: Icon(Icons.mail_outline, color: AppTheme.primary, size: 20),
+              filled: true,
+              fillColor: Colors.white.withValues(alpha: 0.06),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(4),
+                borderSide: BorderSide.none,
+              ),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            ),
           ),
           const SizedBox(height: 20),
           Text('DATOS FÍSICOS', style: AppTheme.labelLarge),

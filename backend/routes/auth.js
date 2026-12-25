@@ -7,6 +7,8 @@ const Club = require('../models/Club');
 const { clubBrand } = require('../utils/clubBranding');
 const auth = require('../middleware/auth');
 const { deleteAccount, blockingEvents } = require('../services/accountDeletion');
+const { sendEmail, isEmailEnabled } = require('../services/mailer');
+const passwordReset = require('../services/passwordReset');
 const {
   normalizeEmail, normalizePhone, normalizeFeatures, birthYearFromAge, cleanPlace, usernameBase,
   MIN_AGE, MAX_AGE
@@ -19,6 +21,26 @@ const validateUsername = (username) =>
 
 const validatePassword = (password) =>
   typeof password === 'string' && password.length >= 6 && password.length <= 128;
+
+// Token de sesión que se entrega al cambiar la contraseña. iat va en segundos
+// enteros: se redondea hacia arriba para que quede después de
+// passwordChangedAt (si no, middleware/auth.js lo rechazaría como viejo y la
+// app cerraría la sesión justo al cambiarla).
+function sessionTokenAfterChange(userId, changedAt) {
+  return jwt.sign(
+    { userId, purpose: 'session', iat: Math.ceil(changedAt.getTime() / 1000) },
+    process.env.JWT_SECRET,
+    { expiresIn: '30d' }
+  );
+}
+
+// Marca del cambio de contraseña: siempre después del token que entregó el
+// cambio anterior (su iat va redondeado hacia arriba), para que ese token
+// también caduque aunque se vuelva a cambiar en el mismo segundo.
+function nextPasswordChangedAt(prev, now = Date.now()) {
+  const floor = prev ? Math.ceil(new Date(prev).getTime() / 1000) * 1000 + 1 : 0;
+  return new Date(Math.max(now, floor));
+}
 
 const ACCOUNT_TYPES = ['athlete', 'coach'];
 // Los que se pueden elegir al crear la cuenta; el resto se gana por nivel.
@@ -272,6 +294,16 @@ router.put('/profile', auth, async (req, res) => {
       req.user.features = features;
     }
 
+    // Correo: para entrar y para recuperar la contraseña.
+    if (req.body.email !== undefined) {
+      const email = normalizeEmail(req.body.email);
+      if (!email) return res.status(400).json({ error: 'Escribe un correo válido' });
+      if (email !== req.user.email && await User.exists({ email, _id: { $ne: req.user._id } })) {
+        return res.status(409).json({ error: 'Ese correo ya está en otra cuenta' });
+      }
+      req.user.email = email;
+    }
+
     if (goal !== undefined) {
       if (!VALID_GOALS.includes(goal)) {
         return res.status(400).json({ error: 'Meta inválida' });
@@ -318,14 +350,10 @@ router.put('/password', auth, async (req, res) => {
     }
 
     req.user.password = await bcrypt.hash(newPassword, 10);
-    req.user.passwordChangedAt = new Date();
+    req.user.passwordChangedAt = nextPasswordChangedAt(req.user.passwordChangedAt);
     await req.user.save();
 
-    const token = jwt.sign(
-      { userId: req.user._id, purpose: 'session' },
-      process.env.JWT_SECRET,
-      { expiresIn: '30d' }
-    );
+    const token = sessionTokenAfterChange(req.user._id, req.user.passwordChangedAt);
 
     res.json({ success: true, token });
   } catch (error) {
@@ -433,7 +461,7 @@ router.post('/reset-password', async (req, res) => {
     }
 
     user.password = await bcrypt.hash(newPassword, 10);
-    user.passwordChangedAt = new Date();
+    user.passwordChangedAt = nextPasswordChangedAt(user.passwordChangedAt);
     await user.save();
 
     res.json({ success: true });
@@ -442,5 +470,62 @@ router.post('/reset-password', async (req, res) => {
   }
 });
 
+// Recuperar la contraseña con un código por correo (services/passwordReset.js).
+const findByIdentifier = (id) => User.findOne(id.includes('@') ? { email: id.toLowerCase() } : { username: id });
+const FORGOT_SENT = 'Si la cuenta existe y tiene correo, te enviamos un código. Revisa también la carpeta de spam.';
+
+// POST /api/auth/forgot-password { identifier: usuario o correo } → envía un
+// código de 6 dígitos al correo de la cuenta. Responde lo mismo exista o no la
+// cuenta (no revela quién está registrado). 503 si el correo no está configurado.
+router.post('/forgot-password', async (req, res) => {
+  try {
+    const id = typeof req.body?.identifier === 'string' ? req.body.identifier.trim() : '';
+    if (!id) return res.status(400).json({ error: 'Escribe tu usuario o tu correo' });
+    if (!isEmailEnabled()) {
+      return res.status(503).json({ error: 'La recuperación por correo no está disponible por ahora. Escríbenos para ayudarte.' });
+    }
+    const user = await findByIdentifier(id);
+    if (user?.email && !passwordReset.inCooldown(user.passwordReset)) {
+      const code = passwordReset.generateCode();
+      user.passwordReset = passwordReset.newReset(user._id, code);
+      await user.save();
+      const mail = passwordReset.resetEmail({ name: user.displayName || user.username, code });
+      const result = await sendEmail({ to: user.email, ...mail });
+      if (!result.sent) console.warn('forgot-password: correo no enviado', result.reason);
+    }
+    res.json({ success: true, message: FORGOT_SENT });
+  } catch (error) {
+    res.status(500).json({ error: 'No se pudo enviar el código' });
+  }
+});
+
+// POST /api/auth/reset-password-code { identifier, code, newPassword } → cambia
+// la contraseña con el código del correo. Cierra las sesiones abiertas.
+router.post('/reset-password-code', async (req, res) => {
+  try {
+    const { identifier, code, newPassword } = req.body || {};
+    if (typeof identifier !== 'string' || !identifier.trim()) return res.status(400).json({ error: 'Escribe tu usuario o tu correo' });
+    if (!validatePassword(newPassword)) return res.status(400).json({ error: 'La contraseña debe tener entre 6 y 128 caracteres' });
+    const user = await findByIdentifier(identifier.trim());
+    const verdict = user ? passwordReset.checkCode(user._id, user.passwordReset, code) : 'expired';
+    if (verdict === 'expired') return res.status(400).json({ error: 'El código venció o no es válido. Pide uno nuevo.' });
+    if (verdict === 'locked') return res.status(429).json({ error: 'Demasiados intentos. Pide un código nuevo.' });
+    if (verdict === 'wrong') {
+      user.passwordReset.attempts = (user.passwordReset.attempts || 0) + 1;
+      await user.save();
+      const left = passwordReset.MAX_ATTEMPTS - user.passwordReset.attempts;
+      return res.status(400).json({ error: left > 0 ? `Código incorrecto (te quedan ${left} intentos)` : 'Demasiados intentos. Pide un código nuevo.' });
+    }
+    user.password = await bcrypt.hash(newPassword, 10);
+    user.passwordChangedAt = nextPasswordChangedAt(user.passwordChangedAt);
+    user.passwordReset = { codeHash: null, expiresAt: null, attempts: 0, sentAt: null };
+    await user.save();
+    res.json({ success: true });
+  } catch (error) {
+    res.status(500).json({ error: 'No se pudo cambiar la contraseña' });
+  }
+});
+
 module.exports = router;
+module.exports.nextPasswordChangedAt = nextPasswordChangedAt;
 module.exports.userView = userView;

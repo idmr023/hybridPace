@@ -90,9 +90,10 @@ class AuthService {
     });
   }
 
-  Future<User> updateProfile(String token, {String? displayName, String? avatar, double? weight, double? height, String? goal, List<String>? features}) async {
+  Future<User> updateProfile(String token, {String? displayName, String? email, String? avatar, double? weight, double? height, String? goal, List<String>? features}) async {
     final body = <String, dynamic>{};
     if (displayName != null) body['displayName'] = displayName;
+    if (email != null) body['email'] = email;
     if (avatar != null) body['avatar'] = avatar;
     if (weight != null) body['weight'] = weight;
     if (height != null) body['height'] = height;
