@@ -20,6 +20,8 @@ import 'gym/workout_screen.dart';
 import '../services/workout_draft.dart';
 import 'chat/chat_screen.dart';
 import 'tracking/live_hub_screen.dart';
+import 'sports/sports_screen.dart';
+import '../services/sport_choice.dart';
 import 'coach/weekly_checkin_screen.dart';
 import 'panel/club_panel_screen.dart';
 import 'panel/coach_panel_screen.dart';
@@ -52,6 +54,11 @@ class MainShell extends StatefulWidget {
   /// cumplimiento de cada atleta). En móvil se abre desde el club.
   static const tabCoachPanel = 7;
 
+  /// En vivo: grabar y seguir salidas con GPS y "Mis carreras en vivo" (antes
+  /// dentro de Deportes). Va junto a Gimnasio; índice al final para no mover
+  /// los demás.
+  static const tabLive = 8;
+
   /// Pestañas que se muestran: Deportes y Gimnasio solo si la cuenta los usa
   /// (Perfil → Funciones de la app); las del Panel, solo en escritorio. Los
   /// índices no cambian: una pestaña oculta se puede seguir abriendo por
@@ -60,6 +67,7 @@ class MainShell extends StatefulWidget {
         MainShell.tabHome,
         if (user?.usesSports ?? true) MainShell.tabRun,
         if (user?.uses(AppFeature.gym) ?? true) MainShell.tabGym,
+        if (SportChoice.live(user).isNotEmpty) MainShell.tabLive,
         MainShell.tabCoach,
         MainShell.tabProfile,
         if (wide) ...[MainShell.tabClubs, MainShell.tabAnalysis, MainShell.tabCoachPanel],
@@ -120,17 +128,18 @@ class _MainShellState extends State<MainShell>
     super.dispose();
   }
 
-  // Orden de las pestañas (ver MainShell.tab*): Inicio · Deportes · Gimnasio ·
-  // Coach · Perfil. Cada dominio tiene su pestaña; lo secundario vive dentro.
+  // Orden de las pestañas (ver visibleTabs): Inicio · Deportes · Gimnasio ·
+  // En vivo · Coach · Perfil. Esta lista va por índice (MainShell.tab*).
   final List<Widget> _screens = const [
     HomeScreen(),
-    LiveHubScreen(),
+    SportsScreen(),
     GymScreen(),
     ChatScreen(),
     MenuScreen(),
     ClubPanelScreen(),
     RunCompareScreen(embedded: true),
     CoachHomeScreen(embedded: true),
+    LiveHubScreen(),
   ];
 
   /// Pestañas que se ven a pantalla completa en escritorio (las demás están
@@ -146,6 +155,7 @@ class _MainShellState extends State<MainShell>
     SideNavItem(icon: Icons.groups_outlined, selectedIcon: Icons.groups, label: 'Clubes', section: 'Panel'),
     SideNavItem(icon: Icons.insights_outlined, selectedIcon: Icons.insights, label: 'Comparar carreras'),
     SideNavItem(icon: Icons.assignment_ind_outlined, selectedIcon: Icons.assignment_ind, label: 'Panel del coach'),
+    SideNavItem(icon: Icons.sensors_outlined, selectedIcon: Icons.sensors, label: 'En vivo'),
   ];
 
   @override
@@ -226,34 +236,41 @@ class _MainShellState extends State<MainShell>
     OutingReminders.instance.sync();
   }
 
-  static const List<NavigationDestination> _destinations = [
-    NavigationDestination(
+  // Barra inferior (móvil): solo las pestañas de móvil, por índice.
+  static const Map<int, NavigationDestination> _destinations = {
+    MainShell.tabHome: NavigationDestination(
       icon: Icon(Icons.home_outlined),
       selectedIcon: Icon(Icons.home),
       label: 'Inicio',
     ),
-    NavigationDestination(
-      key: ValueKey('bottomNavTracking'),
+    MainShell.tabRun: NavigationDestination(
+      key: ValueKey('bottomNavSports'),
       icon: Icon(Icons.directions_run_outlined),
       selectedIcon: Icon(Icons.directions_run),
       label: 'Deportes',
     ),
-    NavigationDestination(
+    MainShell.tabGym: NavigationDestination(
       icon: Icon(Icons.fitness_center_outlined),
       selectedIcon: Icon(Icons.fitness_center),
       label: 'Gimnasio',
     ),
-    NavigationDestination(
+    MainShell.tabLive: NavigationDestination(
+      key: ValueKey('bottomNavTracking'),
+      icon: Icon(Icons.sensors_outlined),
+      selectedIcon: Icon(Icons.sensors),
+      label: 'En vivo',
+    ),
+    MainShell.tabCoach: NavigationDestination(
       icon: Icon(Icons.chat_bubble_outline),
       selectedIcon: Icon(Icons.chat_bubble),
       label: 'Coach',
     ),
-    NavigationDestination(
+    MainShell.tabProfile: NavigationDestination(
       icon: Icon(Icons.person_outline),
       selectedIcon: Icon(Icons.person),
       label: 'Perfil',
     ),
-  ];
+  };
 
   Widget _tabStack({required bool wide}) {
     return FadeTransition(
@@ -283,7 +300,7 @@ class _MainShellState extends State<MainShell>
     final wide = Breakpoints.isWide(context);
     // Si la ventana se achica estando en una pestaña solo de escritorio,
     // volvemos a Perfil (donde viven los clubes en móvil).
-    if (!wide && _currentIndex >= 5) {
+    if (!wide && _fullWidthTabs.contains(_currentIndex)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _goToTab(MainShell.tabProfile);
       });
@@ -314,7 +331,7 @@ class _MainShellState extends State<MainShell>
     );
   }
 
-  /// Móvil: barra inferior con las pestañas que usa la cuenta (3 a 5).
+  /// Móvil: barra inferior con las pestañas que usa la cuenta (3 a 6).
   Widget _buildNarrow(List<int> tabs) {
     final selected = tabs.indexOf(_currentIndex);
     return Scaffold(
@@ -327,7 +344,7 @@ class _MainShellState extends State<MainShell>
           selectedIndex: selected < 0 ? 0 : selected,
           onDestinationSelected: (i) => _goToTab(tabs[i]),
           animationDuration: const Duration(milliseconds: 200),
-          destinations: [for (final t in tabs) _destinations[t]],
+          destinations: [for (final t in tabs) _destinations[t]!],
         ),
       ),
     );

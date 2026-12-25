@@ -53,11 +53,13 @@ void main() {
   });
 
   test('pestañas visibles según los usos de la cuenta', () {
-    const all = [MainShell.tabHome, MainShell.tabRun, MainShell.tabGym, MainShell.tabCoach, MainShell.tabProfile];
+    const all = [MainShell.tabHome, MainShell.tabRun, MainShell.tabGym, MainShell.tabLive, MainShell.tabCoach, MainShell.tabProfile];
     expect(MainShell.visibleTabs(null, wide: false), all);
     expect(MainShell.visibleTabs(_user(null), wide: false), all);
     expect(MainShell.visibleTabs(_user(['gym']), wide: false), [MainShell.tabHome, MainShell.tabGym, MainShell.tabCoach, MainShell.tabProfile]);
+    // Nadar no va en vivo: sin pestaña En vivo.
     expect(MainShell.visibleTabs(_user(['swim', 'steps']), wide: false), [MainShell.tabHome, MainShell.tabRun, MainShell.tabCoach, MainShell.tabProfile]);
+    expect(MainShell.visibleTabs(_user(['ride']), wide: false), [MainShell.tabHome, MainShell.tabRun, MainShell.tabLive, MainShell.tabCoach, MainShell.tabProfile]);
     expect(MainShell.visibleTabs(_user(['steps']), wide: false), [MainShell.tabHome, MainShell.tabCoach, MainShell.tabProfile]);
     expect(MainShell.visibleTabs(_user(['steps']), wide: true).last, MainShell.tabCoachPanel);
   });

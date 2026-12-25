@@ -172,4 +172,4 @@ Flutter: `test/run_workout_format_test.dart`.
 
 ## Cupo de atletas de Strava
 
-Strava limita cuántas cuentas puede conectar la app (10 sin aprobación; más, solo si Strava la aprueba). Con el cupo lleno, `POST /oauth/token` responde 403: el callback (`isStravaCapacityError` en `routes/routes.js`) guarda `StravaState.error = 'capacity'`, muestra "Strava está lleno por ahora" y `GET /routes/strava/status/:state` devuelve `error: 'capacity'`; `StravaConnectDialog` lo avisa y sugiere subir `.gpx`/`.fit` (Deportes › Subir actividad). Test: `backend/tests/stravaCapacity.test.js`.
+Strava limita cuántas cuentas puede conectar la app (10 sin aprobación; más, solo si Strava la aprueba). Con el cupo lleno, `POST /oauth/token` responde 403: el callback (`isStravaCapacityError` en `routes/routes.js`) guarda `StravaState.error = 'capacity'`, muestra "Strava está lleno por ahora" y `GET /routes/strava/status/:state` devuelve `error: 'capacity'`; `StravaConnectDialog` lo avisa y sugiere subir `.gpx`/`.fit` (Deportes › botón de subir, abajo a la derecha). Test: `backend/tests/stravaCapacity.test.js`.

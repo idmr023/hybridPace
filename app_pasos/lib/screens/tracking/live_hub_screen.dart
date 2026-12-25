@@ -3,7 +3,6 @@ import 'package:app_pasos/utils/gpx_picker.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:app_pasos/widgets/pending_uploads_banner.dart';
-import 'package:app_pasos/widgets/weather_card.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:app_pasos/config/api.dart';
 import 'package:app_pasos/config/theme.dart';
@@ -14,21 +13,8 @@ import 'package:app_pasos/providers/tracking_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:app_pasos/utils/gps_simulator.dart';
 import 'package:app_pasos/widgets/ui_kit.dart';
-import 'package:app_pasos/widgets/today_plan_card.dart';
-import 'package:app_pasos/screens/training/training_hub_screen.dart';
-import 'package:app_pasos/screens/training/run_workouts_screen.dart';
-import 'package:app_pasos/screens/training/training_log_screen.dart';
-import 'package:app_pasos/screens/training/gpx_upload_screen.dart';
-import 'package:app_pasos/screens/gym/warmup_player_screen.dart';
-import 'package:app_pasos/data/warmups.dart';
-import 'package:app_pasos/utils/run_workout_format.dart';
-import 'package:app_pasos/models/user.dart';
-import 'package:app_pasos/screens/run_features/plan_screen.dart';
-import 'package:app_pasos/screens/run_features/segments_screen.dart';
-import 'package:app_pasos/screens/run_features/shoes_screen.dart';
-import 'package:app_pasos/screens/run_features/social_runs_screen.dart';
-import 'package:app_pasos/screens/run_features/clubs_screen.dart';
-import 'package:app_pasos/screens/run_features/safety_screen.dart';
+import 'package:app_pasos/services/sport_choice.dart';
+import 'package:app_pasos/screens/sports/sports_screen.dart' show SportChips;
 import 'tracking_runner_screen.dart';
 import 'tracking_spectator_screen.dart';
 import 'tracking_trash_screen.dart';
@@ -57,7 +43,7 @@ class _LiveHubScreenState extends State<LiveHubScreen> {
   void initState() {
     super.initState();
     _loadPastSessions();
-    _loadSport();
+    SportChoice.instance.load();
     // Puntos de carreras anteriores que quedaron en el celular (la app se
     // cerró o no había señal al terminar): se suben en segundo plano.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -518,109 +504,23 @@ class _LiveHubScreenState extends State<LiveHubScreen> {
     Navigator.push(context, MaterialPageRoute(builder: (_) => TrackingSpectatorScreen(roomCode: code, spectatorName: name)));
   }
 
-  /// Deporte elegido arriba (se recuerda entre aperturas).
-  String _sport = 'run';
-  static const _sportPrefKey = 'sports_hub_sport';
-  static const _sportIcons = {'run': Icons.directions_run, 'trail': Icons.terrain, 'ride': Icons.directions_bike, 'swim': Icons.pool};
-
-  Future<void> _loadSport() async {
-    final prefs = await SharedPreferences.getInstance();
-    final s = prefs.getString(_sportPrefKey);
-    if (!mounted) return;
-    final enabled = _enabledSports(context.read<AuthProvider>().user);
-    if (s != null && enabled.contains(s)) {
-      setState(() => _sport = s);
-    } else if (!enabled.contains(_sport) && enabled.isNotEmpty) {
-      setState(() => _sport = enabled.first);
-    }
-  }
-
-  /// Deportes que usa la cuenta (Perfil → Funciones de la app).
-  static List<String> _enabledSports(User? user) => [
-        for (final id in runWorkoutSports.keys)
-          if (user?.uses(id) ?? true) id,
-      ];
-
-  Future<void> _setSport(String s) async {
-    setState(() => _sport = s);
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_sportPrefKey, s);
-  }
-
-  String get _sportName => (runWorkoutSports[_sport] ?? '').toLowerCase();
-
-  Widget _sportSelector() {
-    final enabled = _enabledSports(context.watch<AuthProvider>().user);
-    if (enabled.isNotEmpty && !enabled.contains(_sport)) {
-      // Se apagó el deporte elegido: pasa al primero que sigue activo.
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && !enabled.contains(_sport)) setState(() => _sport = enabled.first);
-      });
-    }
-    if (enabled.length < 2) return const SizedBox.shrink();
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-      child: Row(
-        children: [
-          for (final e in runWorkoutSports.entries.where((e) => enabled.contains(e.key)))
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: ChoiceChip(
-                key: ValueKey('sport-${e.key}'),
-                avatar: Icon(_sportIcons[e.key], size: 16),
-                label: Text(e.value),
-                selected: _sport == e.key,
-                onSelected: (_) => _setSport(e.key),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  /// Rutinas, calentamiento y registro del deporte elegido.
-  Widget _routinesSection() {
-    final warmup = warmupForSport(_sport);
-    return RowGroup(
-      children: [
-        NavRow(
-          icon: Icons.list_alt,
-          title: 'Mis rutinas de $_sportName',
-          subtitle: switch (_sport) {
-            'swim' => 'Series, técnica, estilos y «sales cada»',
-            'ride' => 'Rodadas, series y subidas',
-            'trail' => 'Rodajes, cuestas y fondos con desnivel',
-            _ => 'Series, tempo, rodajes… y cómo mejoras',
-          },
-          onTap: () => pushScreen(context, RunWorkoutsScreen(sport: _sport)),
-        ),
-        NavRow(
-          icon: Icons.self_improvement,
-          title: 'Calentamiento',
-          subtitle: '${warmup.title} · ~${warmup.minutes} min',
-          onTap: () => pushScreen(context, WarmupPlayerScreen(warmup: warmup)),
-        ),
-        NavRow(
-          icon: Icons.upload_file,
-          title: 'Subir actividad',
-          subtitle: 'Archivo .gpx o .fit de tu reloj',
-          onTap: () => pushScreen(context, GpxUploadScreen(sport: _sport)),
-        ),
-        NavRow(
-          icon: Icons.edit_note,
-          title: 'Registrar a mano',
-          subtitle: 'Tiempo, distancia y sensación',
-          onTap: () => pushScreen(context, TrainingLogScreen(sport: _sport)),
-        ),
-      ],
-    );
+  /// Deporte elegido (compartido con Deportes). Nadar no va en vivo.
+  String get _sport {
+    final s = SportChoice.instance.value;
+    return s == 'swim' ? 'run' : s;
   }
 
   @override
   Widget build(BuildContext context) {
+    final liveSports = SportChoice.live(context.watch<AuthProvider>().user);
+    return ValueListenableBuilder<String>(
+      valueListenable: SportChoice.instance,
+      builder: (context, _, _) => _build(context, liveSports),
+    );
+  }
+
+  Widget _build(BuildContext context, List<String> liveSports) {
     final running = _sport == 'run' || _sport == 'trail';
-    final swim = _sport == 'swim';
     return Scaffold(
       backgroundColor: AppTheme.background,
       body: Stack(
@@ -628,35 +528,11 @@ class _LiveHubScreenState extends State<LiveHubScreen> {
           ListView(
             padding: const EdgeInsets.only(bottom: 32),
             children: [
-              const PageHeader(title: 'Deportes', subtitle: 'Correr, trail, bici y natación'),
-              _sportSelector(),
-              // Clima, UV y aire antes de salir + puntos sin subir.
+              const PageHeader(title: 'En vivo', subtitle: 'Graba tu salida y compártela en tiempo real'),
+              SportChips(sports: liveSports),
+              // Puntos de carreras anteriores que quedaron sin subir.
               const Padding(padding: EdgeInsets.symmetric(horizontal: 16), child: PendingUploadsBanner()),
-              if (!swim) const Padding(padding: EdgeInsets.symmetric(horizontal: 16), child: WeatherCard()),
-              if (running) const TodayPlanCard(),
-              if (running) ...[
-                const SectionLabel('Correr con otros'),
-                RowGroup(
-                  children: [
-                    NavRow(
-                      icon: Icons.near_me_outlined,
-                      title: 'Social runs cerca de ti',
-                      subtitle: 'Salidas grupales y carreras',
-                      onTap: () => pushScreen(context, const SocialRunsScreen()),
-                    ),
-                    NavRow(
-                      icon: Icons.groups_outlined,
-                      title: 'Clubes',
-                      subtitle: 'Ranking, salidas y retos solidarios',
-                      onTap: () => pushScreen(context, const ClubsScreen()),
-                    ),
-                  ],
-                ),
-              ],
-              SectionLabel('Rutinas de $_sportName'),
-              _routinesSection(),
-              if (!swim) const SectionLabel('En vivo'),
-              if (!swim)
+              const SizedBox(height: 8),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Column(
@@ -705,48 +581,9 @@ class _LiveHubScreenState extends State<LiveHubScreen> {
                     ],
                   ),
                 ),
-              const SectionLabel('Entrenar'),
-              RowGroup(
-                children: [
-                  if (running)
-                    NavRow(
-                      icon: Icons.event_note_outlined,
-                      title: 'Plan de carrera',
-                      subtitle: '5K a maratón, día a día',
-                      onTap: () => pushScreen(context, const PlanScreen()),
-                    ),
-                  NavRow(
-                    icon: Icons.monitor_heart_outlined,
-                    title: 'Entrenamiento',
-                    subtitle: 'Carga, ritmos y todas tus sesiones',
-                    onTap: () => pushScreen(context, const TrainingHubScreen()),
-                  ),
-                  if (!swim)
-                    NavRow(
-                      icon: Icons.terrain_outlined,
-                      title: 'Segmentos',
-                      subtitle: 'Rey de la montaña',
-                      onTap: () => pushScreen(context, const SegmentsScreen()),
-                    ),
-                  if (running)
-                    NavRow(
-                      icon: Icons.do_not_step,
-                      title: 'Zapatillas',
-                      subtitle: 'Km y cuándo cambiarlas',
-                      onTap: () => pushScreen(context, const ShoesScreen()),
-                    ),
-                  if (!swim)
-                    NavRow(
-                      icon: Icons.health_and_safety_outlined,
-                      title: 'Seguridad SOS',
-                      subtitle: 'Contactos y detección de caídas',
-                      onTap: () => pushScreen(context, const SafetyScreen()),
-                    ),
-                ],
-              ),
-              if (!swim && _loadingSessions && _pastSessions.isEmpty)
+              if (_loadingSessions && _pastSessions.isEmpty)
                 const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator())),
-              if (!swim && (_pastSessions.isNotEmpty || _trashCount > 0)) ...[
+              if ((_pastSessions.isNotEmpty || _trashCount > 0)) ...[
                 SectionLabel(
                   'Mis carreras en vivo',
                   trailing: TextButton.icon(

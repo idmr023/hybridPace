@@ -33,7 +33,8 @@ propio: bloque oscuro, la vista activa en blanco, sin escalado de texto.
 | Pestaña | Contenido |
 |---|---|
 | **Inicio** (`HomeScreen`) | Saludo y fecha, coach compañero ("hoy toca"), accesos directos (salir a correr, social runs, crear portada: `HomeShortcuts`), pasos de hoy, pasos automáticos y retos de pasos. |
-| **Correr** (`LiveHubScreen`) | Clima, pendientes de subir, plan de hoy; *Correr con otros* (social runs, clubes); *En vivo* (iniciar / seguir a un corredor); *Entrenar* (plan de carrera, entrenamiento, segmentos, zapatillas, seguridad SOS); *Mis carreras* + papelera. |
+| **Deportes** (`SportsScreen`) | Selector de deporte, clima, plan de hoy; *Entrenar* (plan de carrera, entrenamiento, calentamiento, segmentos, zapatillas, seguridad SOS); *Correr con otros* (social runs, clubes); botón flotante **Subir** (.gpx/.fit o a mano). |
+| **En vivo** (`LiveHubScreen`) | Junto a Gimnasio. Pendientes de subir; iniciar / seguir en vivo, evento con dorsal; *Mis carreras en vivo* + papelera. |
 | **Gimnasio** (`GymScreen`) | Racha, nueva rutina, ejercicios, importar/exportar .csv, mis rutinas. |
 | **Coach** (`ChatScreen`) | Chat IA/RAG y acceso al coach de maratón (perfil, check-in del domingo, bitácora). |
 | **Perfil** (`MenuScreen`) | Identidad y nivel, liga; *Actividad* (estadísticas, progreso, rutas y portadas); *Comunidad* (amigos, clubes, retos); *Recompensas* (billetera, Sprint); *Cuenta*. |

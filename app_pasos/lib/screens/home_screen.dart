@@ -3,6 +3,7 @@ import '../widgets/auto_steps_card.dart';
 import 'package:provider/provider.dart';
 import '../config/theme.dart';
 import '../models/app_features.dart';
+import '../services/sport_choice.dart';
 import '../widgets/club_home_card.dart';
 import 'rewind/rewind_screen.dart';
 import '../providers/auth_provider.dart';
@@ -89,7 +90,8 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                 SliverToBoxAdapter(child: CoachCompanionCard(key: _coachKey)),
                 SliverToBoxAdapter(
                   child: HomeShortcuts(
-                    showSports: user?.usesSports ?? true,
+                    // «Salir a correr» abre En vivo: solo si hay un deporte con GPS.
+                    showSports: SportChoice.live(user).isNotEmpty,
                     showSocialRuns: (user?.uses(AppFeature.run) ?? true) || (user?.uses(AppFeature.trail) ?? true),
                   ),
                 ),

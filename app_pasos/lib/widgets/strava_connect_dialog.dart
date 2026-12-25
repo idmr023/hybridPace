@@ -127,7 +127,7 @@ class _StravaDialogState extends State<_StravaDialog> {
             if (_capacity) ...[
               const Text(
                 'Strava está lleno por ahora: HybridPace llegó al máximo de cuentas que Strava le deja conectar.\n\n'
-                'Mientras tanto, sube tu actividad como .gpx o .fit (Deportes › Subir actividad). '
+                'Mientras tanto, sube tu actividad como .gpx o .fit (Deportes › botón de subir, abajo a la derecha). '
                 'En strava.com, abre la actividad › ⋯ › Exportar GPX.',
                 style: TextStyle(color: Colors.white70, fontSize: 14),
                 textAlign: TextAlign.center,
