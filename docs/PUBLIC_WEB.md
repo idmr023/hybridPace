@@ -113,6 +113,17 @@ Guardar el `.jks` y las contraseñas en un gestor de contraseñas y en una copia
 fuera de la PC: **si se pierden, la app ya instalada no se puede actualizar**
 (ni el APK ni Play Store, salvo con Play App Signing). Nunca subirlos al repo.
 
+**Herramientas de compilación Android**: Flutter 3.50 o más nuevo, con
+Gradle 9.5.0, AGP 9.3.1 y Kotlin 2.4.20 (los mismos de la plantilla de Flutter
+3.50). `android/gradle.properties` deja `android.builtInKotlin=false`, como
+pide Flutter mientras plugins como `flutter_tts`, `share_plus`,
+`package_info_plus`, `pedometer` y `wakelock_plus` sigan aplicando su propio
+plugin de Kotlin. `file_picker` 11, en cambio, da por hecho el Kotlin integrado:
+`android/build.gradle.kts` le aplica Kotlin solo a él. Esa excepción se quita
+al subir a `file_picker` 13, que hoy choca con `share_plus` 10 por `win32`.
+`youtube_player_flutter` va en la 10.x (ya sin `flutter_inappwebview`, que AGP
+9 rechaza); la 11 exige Swift Package Manager en iOS.
+
 **Publicar una versión**:
 
 1. Subir `version:` en `app_pasos/pubspec.yaml` (el número tras `+` siempre

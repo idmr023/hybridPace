@@ -61,7 +61,7 @@ Lógica pura en `backend/services/coachCompanion.js` (`companionState`, `replyTo
 
 ## Recordatorios (notificaciones)
 
-`lib/services/coach_reminders.dart` con `flutter_local_notifications` 22.3.x (la 23 exige AGP 9 y compileSdk 37; el proyecto usa AGP 8.11.1 y compileSdk 36).
+`lib/services/coach_reminders.dart` con `flutter_local_notifications` 22.3.x (la 23 exige AGP 9 y compileSdk 37; el proyecto ya usa AGP 9.3.1 y compileSdk 37, así que se puede subir cuando convenga).
 
 - **Activar**: en Inicio, con el chip "🔔 Avísame para entrenar" (se ofrece una vez) o con la campana de la tarjeta del coach o del hub del Coach de maratón. Al activarlos pide el permiso de notificaciones (Android 13+ / iOS). Vienen apagados por defecto.
 - **Qué llega**, solo los días de correr, gym o cruzado según el plan o la semana tipo (`GET /api/coach/upcoming?days=7&tz`):

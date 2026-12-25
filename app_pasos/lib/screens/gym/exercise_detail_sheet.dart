@@ -53,12 +53,12 @@ class _ExerciseDetailSheetState extends State<ExerciseDetailSheet> {
     }
 
     if (videoId != null && videoId.isNotEmpty) {
-      _youtubeController = YoutubePlayerController(
-        initialVideoId: videoId,
-        flags: const YoutubePlayerFlags(
-          autoPlay: false,
-          mute: false,
-          controlsVisibleAtStart: true,
+      _youtubeController = YoutubePlayerController.fromVideoId(
+        videoId: videoId,
+        params: const YoutubePlayerParams(
+          interfaceLanguage: 'es',
+          captionLanguage: 'es',
+          strictRelatedVideos: true,
         ),
       );
       setState(() => _videoReady = true);
@@ -67,7 +67,7 @@ class _ExerciseDetailSheetState extends State<ExerciseDetailSheet> {
 
   @override
   void dispose() {
-    _youtubeController?.dispose();
+    _youtubeController?.close();
     super.dispose();
   }
 
@@ -418,29 +418,16 @@ class _ExerciseDetailSheetState extends State<ExerciseDetailSheet> {
           const SizedBox(height: 12),
           ClipRRect(
             borderRadius: BorderRadius.circular(4),
-            child: YoutubePlayerBuilder(
-              player: YoutubePlayer(
-                controller: _youtubeController!,
-                showVideoProgressIndicator: true,
-                progressIndicatorColor: AppTheme.primary,
-                progressColors: ProgressBarColors(
-                  playedColor: AppTheme.primary,
-                  handleColor: AppTheme.primary,
+            child: Column(
+              children: [
+                YoutubePlayer(controller: _youtubeController!),
+                const SizedBox(height: 8),
+                Text(
+                  'Toca play para ver el video',
+                  style: AppTheme.bodySmall,
+                  textAlign: TextAlign.center,
                 ),
-              ),
-              builder: (context, player) {
-                return Column(
-                  children: [
-                    player,
-                    const SizedBox(height: 8),
-                    Text(
-                      'Toca play para ver el video',
-                      style: AppTheme.bodySmall,
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
-                );
-              },
+              ],
             ),
           ),
         ],
