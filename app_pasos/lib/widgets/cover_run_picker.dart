@@ -50,7 +50,7 @@ class CoverRunPickerState extends State<CoverRunPicker> {
   void _goRun() {
     // Esta pantalla se abre encima de las pestañas: se vuelve a ellas.
     Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const MainShell(initialTab: MainShell.tabRun)),
+      MaterialPageRoute(builder: (_) => const MainShell(initialTab: MainShell.tabLive)),
       (_) => false,
     );
   }

@@ -34,7 +34,7 @@ class HomeShortcuts extends StatelessWidget {
                   icon: Icons.directions_run,
                   label: 'Salir a correr',
                   accent: true,
-                  onTap: () => MainShellScope.of(context)?.goToTab(MainShell.tabRun),
+                  onTap: () => MainShellScope.of(context)?.goToTab(MainShell.tabLive),
                 ),
                 if (showSocialRuns)
                   _Shortcut(

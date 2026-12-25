@@ -5,6 +5,7 @@ import '../../services/run_features_api.dart';
 import '../import/smart_import_screen.dart';
 import '../panel/session_comments.dart';
 import 'plan_journal_screen.dart';
+import 'plan_session_sheet.dart';
 import 'rf_common.dart';
 
 const planTypeIcon = {
@@ -448,7 +449,21 @@ class _PlanView extends StatelessWidget {
           _CoachCard(coach: (plan['coach'] as Map).cast<String, dynamic>(), onOpen: () => onComments?.call(null, 'Tu coach · ${(plan['coach'] as Map)['group']['name']}')),
         ],
         const SizedBox(height: 8),
-        TodaySessionTile(session: todaySession, next: progress['next'] as Map?),
+        TodaySessionTile(
+          session: todaySession,
+          next: progress['next'] as Map?,
+          onTap: todaySession == null
+              ? null
+              : () => showPlanSessionSheet(
+                    context,
+                    todaySession,
+                    today: today,
+                    icon: planTypeIcon[todaySession['type']] ?? '🏃',
+                    onToggle: onToggle,
+                    onComments: onComments,
+                    onRequestChange: onRequestChange,
+                  ),
+        ),
         for (final w in weeks)
           _WeekTile(
             week: w,
@@ -555,13 +570,13 @@ class _WeekTile extends StatelessWidget {
         title: Text('Semana ${week['index']} · ${coachPlan && week['phase'] == 'custom' ? 'Plan del coach' : _phaseLabel(week['phase'] as String?)}'),
         subtitle: Text('${fmtDay(week['weekStart'])} · ${week['targetKm']} km · $done/${sessions.length} ✅'),
         children: [
-          for (final s in sessions) _session(s),
+          for (final s in sessions) _session(context, s),
         ],
       ),
     );
   }
 
-  Widget _session(Map s) {
+  Widget _session(BuildContext context, Map s) {
     final date = s['date'] as String;
     final info = commentDays[date] as Map?;
     final count = (info?['count'] as num? ?? 0).toInt();
@@ -574,6 +589,17 @@ class _WeekTile extends StatelessWidget {
     final title = '${weekdayShort[DateTime.parse(date).weekday - 1]} ${fmtDay(date)} · ${s['title']} ${s['distanceKm']} km';
     return ListTile(
       contentPadding: const EdgeInsets.only(left: 4, right: 4),
+      // Tocar el día abre su ficha: qué toca completo, ritmo y acciones.
+      onTap: () => showPlanSessionSheet(
+        context,
+        s,
+        today: today,
+        icon: planTypeIcon[s['type']] ?? '🏃',
+        onToggle: onToggle,
+        onComments: onComments,
+        onRequestChange: onRequestChange,
+        changePending: pending,
+      ),
       leading: Row(mainAxisSize: MainAxisSize.min, children: [
         Checkbox(value: s['done'] == true, onChanged: date.compareTo(today) > 0 ? null : (_) => onToggle(s)),
         Text(planTypeIcon[s['type']] ?? '🏃', style: const TextStyle(fontSize: 20)),
