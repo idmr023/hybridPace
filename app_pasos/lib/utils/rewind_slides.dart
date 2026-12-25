@@ -102,16 +102,33 @@ class RewindTimeline {
   /// Mejor marca del año para la cabecera: («MEJOR 5K», «21:40»), o null.
   final (String, String)? best;
 
-  RewindTimeline._(this.year, this.name, this.place, this.outings, this.best)
-    : kmUpTo = _cumulative(outings.map((o) => o.km)),
-      secondsUpTo =
-          _cumulative(
-            outings.map((o) => o.seconds.toDouble()),
-          ).map((v) => v.round()).toList(),
-      elevationUpTo =
-          _cumulative(
-            outings.map((o) => o.elevation.toDouble()),
-          ).map((v) => v.round()).toList();
+  /// Resumen de un mes (1–12) en vez del año (`period` de
+  /// `GET /api/rewind/summary`); null = el año entero.
+  final int? month;
+
+  /// Días del período: el anillo del póster da una vuelta en ellos y
+  /// [RewindOuting.day] se cuenta desde su primer día.
+  final int days;
+
+  RewindTimeline._(
+    this.year,
+    this.name,
+    this.place,
+    this.outings,
+    this.best, {
+    this.month,
+    int? days,
+  }) : days =
+           days ?? DateTime.utc(year + 1).difference(DateTime.utc(year)).inDays,
+       kmUpTo = _cumulative(outings.map((o) => o.km)),
+       secondsUpTo =
+           _cumulative(
+             outings.map((o) => o.seconds.toDouble()),
+           ).map((v) => v.round()).toList(),
+       elevationUpTo =
+           _cumulative(
+             outings.map((o) => o.elevation.toDouble()),
+           ).map((v) => v.round()).toList();
 
   static List<double> _cumulative(Iterable<double> values) {
     var sum = 0.0;
@@ -155,6 +172,12 @@ class RewindTimeline {
       record = records.where((x) => x['distance'] == d).firstOrNull;
       if (record != null) break;
     }
+    final period = r['period'];
+    final month =
+        period is Map && period['kind'] == 'month'
+            ? (period['month'] as num?)?.toInt()
+            : null;
+    final periodDays = period is Map ? (period['days'] as num?)?.toInt() : null;
     return RewindTimeline._(
       (r['year'] as num?)?.toInt() ?? DateTime.now().year,
       (r['name'] ?? '').toString().trim(),
@@ -166,6 +189,8 @@ class RewindTimeline {
             'MEJOR ${(_recordNames[record['distance']] ?? '${record['distance']} m').toUpperCase()}',
             rewindTime(record['seconds'] as num),
           ),
+      month: month != null && month >= 1 && month <= 12 ? month : null,
+      days: periodDays != null && periodDays > 0 ? periodDays : null,
     );
   }
 
@@ -182,7 +207,49 @@ class RewindTimeline {
   }
 
   double get maxKm => outings.fold(0, (m, o) => o.km > m ? o.km : m);
+
+  /// Fecha de una salida («06.12»): [day] se cuenta desde el inicio del período.
+  String dayLabel(int day) => rewindDayLabel(year, day, month: month ?? 1);
+
+  /// «2026» o, en un resumen de mes, «DIC 2026».
+  String get periodTag =>
+      month == null ? '$year' : '${rewindMonthsShort[month! - 1]} $year';
+
+  /// Texto junto al año grande del póster.
+  String get periodTitle =>
+      month == null
+          ? 'AÑO EN\nMOVIMIENTO'
+          : '${rewindMonthsLong[month! - 1]}\nEN MOVIMIENTO';
 }
+
+const rewindMonthsShort = [
+  'ENE',
+  'FEB',
+  'MAR',
+  'ABR',
+  'MAY',
+  'JUN',
+  'JUL',
+  'AGO',
+  'SEP',
+  'OCT',
+  'NOV',
+  'DIC',
+];
+const rewindMonthsLong = [
+  'ENERO',
+  'FEBRERO',
+  'MARZO',
+  'ABRIL',
+  'MAYO',
+  'JUNIO',
+  'JULIO',
+  'AGOSTO',
+  'SEPTIEMBRE',
+  'OCTUBRE',
+  'NOVIEMBRE',
+  'DICIEMBRE',
+];
 
 /// Deporte de una salida en la línea del póster.
 String rewindSportTag(String kind) => switch (kind) {
@@ -195,8 +262,8 @@ String rewindSportTag(String kind) => switch (kind) {
 };
 
 /// Día del año [day] (0 = 1 de enero) de [year] → «10.03».
-String rewindDayLabel(int year, int day) {
-  final d = DateTime.utc(year, 1, 1).add(Duration(days: day));
+String rewindDayLabel(int year, int day, {int month = 1}) {
+  final d = DateTime.utc(year, month, 1).add(Duration(days: day));
   return '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}';
 }
 

@@ -34,6 +34,12 @@ const userSchema = new mongoose.Schema({
     type: Date,
     default: null
   },
+  // El atleta deja que sus coaches vean su resumen en video (mes/año, sin
+  // Strava). Apagado por defecto. Ver docs/REWIND.md («Resumen en video»).
+  shareSummaryWithCoach: {
+    type: Boolean,
+    default: false
+  },
   avatar: {
     type: String,
     default: 'runner'

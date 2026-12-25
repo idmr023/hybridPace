@@ -12,6 +12,7 @@ import 'analytics_screen.dart';
 import 'body/body_screen.dart';
 import 'delete_account_screen.dart';
 import 'features_screen.dart';
+import 'rewind/activity_summary_screen.dart';
 import 'rewind/rewind_screen.dart';
 import 'admin/club_verifications_screen.dart';
 import 'run_mode_screen.dart';
@@ -88,6 +89,7 @@ class MenuScreen extends StatelessWidget {
           const RewindEntry(compact: true),
           RowGroup(children: [
             NavRow(icon: Icons.bar_chart, title: 'Estadísticas', subtitle: 'Pasos por semana y mes', onTap: () => pushScreen(context, const AnalyticsScreen())),
+            NavRow(icon: Icons.movie_outlined, title: 'Resumen en video', subtitle: 'Tu mes o tu año animado, para compartir', onTap: () => pushScreen(context, ActivitySummaryScreen.mine())),
             NavRow(icon: Icons.insights_outlined, title: 'Mi progreso', subtitle: 'Récords y riesgo de lesión', onTap: () => pushScreen(context, const ProgressDashboardScreen())),
             if (user?.uses(AppFeature.body) ?? true)
               NavRow(icon: Icons.monitor_weight_outlined, title: 'Peso y medidas', subtitle: 'Tendencia, objetivo y medidas', onTap: () => pushScreen(context, const BodyScreen())),

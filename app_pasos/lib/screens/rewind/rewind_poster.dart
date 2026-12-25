@@ -165,7 +165,7 @@ class RewindPoster extends StatelessWidget {
                         ),
                         const SizedBox(height: 10),
                         Text(
-                          '${rewindNumber(n)} ${n == 1 ? 'SALIDA' : 'SALIDAS'} · ${timeline.year}',
+                          '${rewindNumber(n)} ${n == 1 ? 'SALIDA' : 'SALIDAS'} · ${timeline.periodTag}',
                           style: AppTheme.mono(
                             size: 9,
                             weight: FontWeight.w700,
@@ -192,7 +192,7 @@ class RewindPoster extends StatelessWidget {
                       current == null
                           ? null
                           : Text(
-                            '> ${rewindDayLabel(timeline.year, current.day)} ${rewindSportTag(current.kind)} ${rewindNumber(current.km, decimals: 1)} KM',
+                            '> ${timeline.dayLabel(current.day)} ${rewindSportTag(current.kind)} ${rewindNumber(current.km, decimals: 1)} KM',
                             style: AppTheme.mono(size: 8, color: accent),
                           ),
                 ),
@@ -210,7 +210,7 @@ class RewindPoster extends StatelessWidget {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        'AÑO EN\nMOVIMIENTO',
+                        timeline.periodTitle,
                         style: AppTheme.mono(
                           size: 15,
                           weight: FontWeight.w700,
@@ -398,9 +398,16 @@ class RewindPosterPhase {
 class _PosterGeometry {
   final List<Path?> paths;
   final List<ui.PathMetric?> metrics;
-  final List<TextPainter> months;
+  /// Marcas grandes del anillo (día del período) con su etiqueta, y si la
+  /// etiqueta va centrada en el tramo (meses del año) o sobre la marca (días
+  /// del mes).
+  final List<(int, TextPainter)> labels;
+  final bool labelsMid;
 
-  _PosterGeometry(this.paths, this.metrics, this.months);
+  /// Cada cuántos días va una marca fina.
+  final int minorStep;
+
+  _PosterGeometry(this.paths, this.metrics, this.labels, this.labelsMid, this.minorStep);
 
   static final _cache = Expando<_PosterGeometry>();
 
@@ -427,17 +434,26 @@ class _PosterGeometry {
       paths.add(path);
       metrics.add(it.moveNext() ? it.current : null);
     }
-    final months = [
-      for (final m in _PosterPainter.monthNames)
-        TextPainter(
-          text: TextSpan(
-            text: m,
-            style: AppTheme.mono(size: 6.5, color: AppTheme.darkGrey),
-          ),
-          textDirection: TextDirection.ltr,
-        )..layout(),
-    ];
-    return _PosterGeometry(paths, metrics, months);
+    TextPainter text(String s) => TextPainter(
+      text: TextSpan(
+        text: s,
+        style: AppTheme.mono(size: 6.5, color: AppTheme.darkGrey),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    if (t.month != null) {
+      // Mes: una marca por día y etiquetas cada semana (1, 8, 15, 22, 29).
+      return _PosterGeometry(paths, metrics, [
+        for (var d = 0; d < t.days; d += 7) (d, text('${d + 1}')),
+      ], false, 1);
+    }
+    return _PosterGeometry(paths, metrics, [
+      for (var m = 0; m < 12; m++)
+        (
+          DateTime.utc(t.year, m + 1).difference(DateTime.utc(t.year)).inDays,
+          text(rewindMonthsShort[m]),
+        ),
+    ], true, 7);
   }
 }
 
@@ -452,21 +468,6 @@ class _PosterPainter extends CustomPainter {
     required this.accent,
   });
 
-  static const monthNames = [
-    'ENE',
-    'FEB',
-    'MAR',
-    'ABR',
-    'MAY',
-    'JUN',
-    'JUL',
-    'AGO',
-    'SEP',
-    'OCT',
-    'NOV',
-    'DIC',
-  ];
-
   /// Ángulo del día [day] del año: el 1 de enero arriba, en sentido horario.
   static double _angle(int day, int daysInYear) =>
       day / daysInYear * 2 * math.pi - math.pi / 2;
@@ -480,39 +481,28 @@ class _PosterPainter extends CustomPainter {
     final outings = timeline.outings;
     final n = outings.length;
     final shown = phase.shownCount(n);
-    final days =
-        DateTime.utc(
-          timeline.year,
-          12,
-          31,
-        ).difference(DateTime.utc(timeline.year)).inDays +
-        1;
+    final days = math.max(timeline.days, 1);
     final maxKm = math.max(timeline.maxKm, 0.1);
     final grey = AppTheme.white;
     final lit = phase.lit * (1 - phase.cool);
 
-    // Anillo: marcas finas de semana y los meses.
+    // Anillo: marcas finas (semanas del año o días del mes) y las grandes
+    // con su etiqueta (meses o semanas del mes).
     final tick =
         Paint()
           ..color = AppTheme.borderStrong
           ..strokeWidth = 0.6;
-    for (var d = 0; d < days; d += 7) {
+    for (var d = 0; d < days; d += geo.minorStep) {
       final a = _angle(d, days);
       final dir = Offset(math.cos(a), math.sin(a));
       canvas.drawLine(c + dir * (ring - 2), c + dir * ring, tick);
     }
     tick.strokeWidth = 1;
-    for (var m = 0; m < 12; m++) {
-      final day =
-          DateTime.utc(
-            timeline.year,
-            m + 1,
-          ).difference(DateTime.utc(timeline.year)).inDays;
+    for (final (day, tp) in geo.labels) {
       final a = _angle(day, days);
       final dir = Offset(math.cos(a), math.sin(a));
       canvas.drawLine(c + dir * (ring - 6), c + dir * ring, tick);
-      final tp = geo.months[m];
-      final mid = _angle(day + 15, days);
+      final mid = geo.labelsMid ? _angle(day + 15, days) : a;
       final at = c + Offset(math.cos(mid), math.sin(mid)) * (ring + 9);
       tp.paint(canvas, at - Offset(tp.width / 2, tp.height / 2));
     }

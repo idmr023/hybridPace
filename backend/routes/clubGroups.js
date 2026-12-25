@@ -24,6 +24,7 @@ const { COUNTED, quota, normalizeSessionEdit, applySessionEdit, requestView } = 
 const { normalizeNutritionPlan } = require('../utils/nutritionStats');
 const { extractJson } = require('../services/bundleImport');
 const { planView: nutritionView } = require('./nutrition');
+const { summaryFor, periodFromQuery } = require('./rewind');
 
 // Panel del coach (fase 4): grupos de entrenamiento del club con su plan,
 // y carga + cumplimiento de cada atleta. Montado en /api/clubs/:id.
@@ -512,8 +513,30 @@ router.get('/groups/:gid/athletes/:uid', auth, async (req, res) => {
       changeRequests: requests.map(requestView),
       changeQuota: quota(used, month),
       nutrition: nutritionForCoach(nPlan),
+      summaryShared: athlete.shareSummaryWithCoach === true,
       ...win,
     });
+  } catch (error) {
+    fail(res, 500, error.message);
+  }
+});
+
+// GET /api/clubs/:id/groups/:gid/athletes/:uid/summary?kind=month|year&year=&month=&tz=
+// → resumen en video del atleta para el coach, solo si el atleta lo activó
+// (shareSummaryWithCoach). Sin Strava (sus términos). { shared, period, summary }.
+router.get('/groups/:gid/athletes/:uid/summary', auth, async (req, res) => {
+  try {
+    const ctx = await coachContext(req, res);
+    if (!ctx) return;
+    const uid = athleteOf(req, res, ctx.group);
+    if (!uid) return;
+    const athlete = await User.findById(uid).select('displayName username province department country shareSummaryWithCoach');
+    if (!athlete) return fail(res, 404, 'Atleta no encontrado');
+    if (athlete.shareSummaryWithCoach !== true) return res.json({ shared: false, period: null, summary: null });
+    const period = periodFromQuery(req, res);
+    if (!period) return;
+    const summary = await summaryFor(athlete, period, tzOf(req.query.tz), { strava: false });
+    res.json({ shared: true, period: summary?.period ?? { kind: period.kind, year: period.year, month: period.month, days: period.days, label: period.label }, summary });
   } catch (error) {
     fail(res, 500, error.message);
   }

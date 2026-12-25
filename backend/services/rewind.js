@@ -99,9 +99,10 @@ function activities({ runs = [], trainings = [], workouts = [] }) {
 const TIMELINE_MAX = 400;
 
 /** Salidas del año en orden, para el póster animado: día del año (0 = 1 de
- *  enero), deporte, km, segundos, desnivel y forma normalizada (o null). */
-function timeline(list, year, tz) {
-  const start = Date.UTC(year, 0, 1);
+ *  enero), deporte, km, segundos, desnivel y forma normalizada (o null).
+ *  Con [start] (ms UTC de la medianoche local del primer día) el día se
+ *  cuenta desde ahí: lo usa el resumen del mes (services/periodSummary.js). */
+function timeline(list, year, tz, start = Date.UTC(year, 0, 1)) {
   return list
     .filter((a) => a.kind !== 'gym' && a.km > 0)
     .sort((a, b) => new Date(a.at) - new Date(b.at))
