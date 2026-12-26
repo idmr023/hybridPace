@@ -223,6 +223,22 @@ pegado trae tres partes opcionales que se separan solas
 | `gym` | Rutinas de gimnasio | Rutinas, por el mismo emparejado con el catálogo e imágenes que el CSV (`services/routineImport.js`) |
 | `runs` | Rutinas de correr (series, tempo…) | `RunWorkout` (si el nombre existe, se omite) |
 
+- **Clasificación.** El prompt pide poner cada ejercicio en UNA parte:
+  correr con km → `plan`; fuerza, core, movilidad → `gym`; técnica de carrera
+  (skipping, talones, rodillas arriba, pasos al muslo, progresivos…) → `runs`
+  con pasos `drill` (`name`, `sets`, `m` o `seconds`). Si la IA igual mete
+  técnica en `gym`, `splitGym` la saca (por nombre, `kind` o por venir en
+  metros) a una rutina de correr «Técnica · <rutina>».
+- **Por tiempo.** Lo que se aguanta (plancha, isométricos) va con
+  `"seconds": 30`; también se aceptan reps "30s", "30 seg", "0:30", "1 min"
+  o "30''". Todo se guarda como reps "30s", que en la app activa la cuenta
+  atrás de la serie (`RoutineExercise.isTimed`).
+- Cada día del plan lleva `gym` (nombre exacto de la rutina) y `run` (rutina
+  de técnica o series, se anota en la descripción de la sesión).
+- El coach (avatar, recordatorios y "¿qué me toca hoy?") suma el gimnasio
+  del día: el del plan o, si no lo dice, la rutina cuyo nombre trae el día
+  de la semana ("Día 3 - Viernes"), con sus ejercicios en el chat
+  (`routineForWeekday` en `services/coachCompanion.js`).
 - La respuesta de la IA puede venir con texto alrededor, bloque ` ```json `,
   comillas tipográficas o comas finales: `extractJson` lo limpia.
 - Si lo pegado no es JSON, se sigue aceptando lo de antes: filas de la hoja

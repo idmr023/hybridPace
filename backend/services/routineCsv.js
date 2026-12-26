@@ -78,8 +78,14 @@ function parseReps(raw) {
   const s = norm(raw).replace(/\s+/g, ' ');
   if (!s) return null;
   if (/^(al fallo|fallo|amrap|max|maximo)$/.test(s)) return { reps: 'Al fallo', repsMin: null, repsMax: null };
-  let m = /^(\d{1,3}) ?(?:s|seg|segundos|sec|secs|seconds)$/.exec(s);
+  // Por tiempo (plancha, isométricos): "45s", "45 seg", "45''", "0:45", "1 min" → "45s" (cuenta atrás en la app).
+  const t = String(raw).trim().toLowerCase().replace(/\s+/g, ' ').replace(/[\s,;.\-–]+$/, '');
+  let m = /^(\d{1,3}) ?(?:s|seg|segs|segundos|sec|secs|seconds|''|"|”|″|’’)$/.exec(t) || /^(\d{1,3}) ?(?:s|seg|segs|segundos|sec|secs|seconds)$/.exec(s);
   if (m) return { reps: `${+m[1]}s`, repsMin: null, repsMax: null };
+  m = /^(\d{1,2}):([0-5]\d)$/.exec(t);
+  if (m && +m[1] * 60 + +m[2] > 0) return { reps: `${+m[1] * 60 + +m[2]}s`, repsMin: null, repsMax: null };
+  m = /^(\d{1,2}(?:[.,]5)?) ?(?:min|mins|minuto|minutos|'|’|′)$/.exec(t);
+  if (m) return { reps: `${Math.round(parseFloat(m[1].replace(',', '.')) * 60)}s`, repsMin: null, repsMax: null };
   m = /^(\d{1,2}) ?x ?(\d{1,3})(?: ?(?:a|-) ?(\d{1,3}))?$/.exec(s);
   if (m) {
     const lo = +m[2];

@@ -448,6 +448,17 @@ function runLine(r) {
  * TrackingSession, Workout, Challenge }. Devuelve texto markdown o null.
  * `noStrava`: sin datos de Strava (cuando el texto va a la IA).
  */
+/** "Sentadilla 3×10, Plancha 3×30 s, …" (los por tiempo con su cuenta atrás en segundos). */
+function gymExercisesText(exercises, max = 8) {
+  const list = [...exercises].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+  const txt = list.slice(0, max).map((e) => {
+    const reps = String(e.reps || '');
+    const amount = /^\d+\s*s$/i.test(reps) ? `${parseInt(reps, 10)} s` : reps;
+    return `${e.exerciseName || e.exercise} ${e.sets || 3}×${amount}`;
+  });
+  return `${txt.join(', ')}${list.length > max ? ` y ${list.length - max} más` : ''}.`;
+}
+
 async function resolveIntent(intent, user, models, { noStrava = false } = {}) {
   if (!intent) return null;
   const profile = { weight: user?.weight > 0 ? user.weight : null, height: user?.height > 0 ? user.height : null };
@@ -536,10 +547,22 @@ async function resolveIntent(intent, user, models, { noStrava = false } = {}) {
       const s = sessionForDate(plan, today);
       const prog = planProgress(plan, today);
       const days = Math.round((Date.parse(plan.raceDate) - Date.parse(today)) / 86400000);
+      // Gimnasio del día: el del plan (día combinado o solo gym) o la rutina
+      // que por su nombre es de este día de la semana ("Día 3 - Viernes").
+      const routines = models.Routine ? await models.Routine.find({ user: user._id }).select('name exercises').limit(50).lean() : [];
+      const { plannedFor } = require('./coachCompanion');
+      const planned = plannedFor(today, { plan, routines: routines.map((r) => r.name) });
+      const gymName = planned?.gym || null;
+      const routine = gymName ? routines.find((r) => r.name.toLowerCase() === gymName.toLowerCase()) : null;
+      const gymLine = gymName
+        ? `\n🏋️ **${s ? 'Además, gimnasio' : 'Hoy toca gimnasio'}: ${gymName}**${routine?.exercises?.length ? ` — ${gymExercisesText(routine.exercises)}` : ''}`
+        : '';
       const head = s
         ? `📅 **Hoy toca: ${s.title}** — ${s.distanceKm} km. ${s.description}${s.done ? ' ✅ ¡Ya la hiciste!' : ''}`
-        : `📅 Hoy es **descanso** en tu plan.${prog.next ? ` Próxima sesión: **${prog.next.title}** (${prog.next.distanceKm} km) el ${prog.next.date}.` : ''}`;
-      return `${head}\nFaltan **${days} días** para tu ${plan.goalLabel}${plan.raceName ? ` (${plan.raceName})` : ''}. Cumplimiento: ${prog.adherence ?? 0} %.`;
+        : gymName
+          ? '📅 Hoy no corres según tu plan.'
+          : `📅 Hoy es **descanso** en tu plan.${prog.next ? ` Próxima sesión: **${prog.next.title}** (${prog.next.distanceKm} km) el ${prog.next.date}.` : ''}`;
+      return `${head}${gymLine}\nFaltan **${days} días** para tu ${plan.goalLabel}${plan.raceName ? ` (${plan.raceName})` : ''}. Cumplimiento: ${prog.adherence ?? 0} %.`;
     }
 
     case 'injuryRisk': {
