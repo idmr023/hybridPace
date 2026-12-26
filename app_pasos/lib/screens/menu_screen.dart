@@ -20,11 +20,12 @@ import '../models/app_features.dart';
 import 'nutrition/nutrition_screen.dart';
 import 'games/game_hub_screen.dart';
 import 'wallet/wallet_screen.dart';
-import 'main_shell.dart';
 import 'routes/routes_screen.dart';
 import 'profile_screen.dart';
 import 'run_features/clubs_screen.dart';
 import 'run_features/feed_screen.dart';
+import 'social/friends_screen.dart';
+import 'arena/arena_screen.dart';
 import 'run_features/progress_dashboard_screen.dart';
 
 /// Pestaña "Perfil": identidad y nivel, liga, y lo que no es entrenar:
@@ -99,10 +100,12 @@ class MenuScreen extends StatelessWidget {
           ]),
           const SectionLabel('Comunidad'),
           RowGroup(children: [
-            NavRow(icon: Icons.people_outline, title: 'Amigos', subtitle: 'Sus carreras y reacciones', onTap: () => pushScreen(context, const FeedScreen())),
+            if (user?.uses(AppFeature.steps) ?? true)
+              NavRow(icon: Icons.person_add_alt_1_outlined, title: 'Mis amigos', subtitle: 'Agregar, solicitudes y retos', onTap: () => pushScreen(context, const FriendsScreen())),
+            NavRow(icon: Icons.people_outline, title: 'Actividad de amigos', subtitle: 'Sus carreras y reacciones', onTap: () => pushScreen(context, const FeedScreen())),
             NavRow(icon: Icons.groups_outlined, title: 'Clubes', subtitle: 'Ranking, salidas y retos solidarios', onTap: () => pushScreen(context, const ClubsScreen())),
             if (user?.uses(AppFeature.steps) ?? true)
-              NavRow(icon: Icons.flag_outlined, title: 'Retos de pasos', subtitle: 'Activos y finalizados', onTap: () => MainShellScope.of(context)?.goToTab(MainShell.tabHome)),
+              NavRow(icon: Icons.flag_outlined, title: 'Retos', subtitle: 'Con amigos y personales', onTap: () => pushScreen(context, const ArenaScreen())),
           ]),
           const SectionLabel('Recompensas'),
           RowGroup(children: [

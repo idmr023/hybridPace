@@ -91,6 +91,12 @@ class RunFeaturesApi {
   Future<Map<String, dynamic>> stats() => get('/runs/stats', {'tz': '$tzOffsetMin', 'weeks': '12'});
   Future<Map<String, dynamic>> records() => get('/runs/records');
   Future<Map<String, dynamic>> feed() => get('/runs/feed');
+  // Red de amigos (docs/FRIENDS.md)
+  Future<Map<String, dynamic>> friends() => get('/friends');
+  Future<Map<String, dynamic>> searchFriends(String q) => get('/friends/search', {'q': q});
+  Future<Map<String, dynamic>> requestFriend(String userId) => post('/friends/request', {'userId': userId});
+  Future<Map<String, dynamic>> acceptFriend(String id) => post('/friends/$id/accept');
+  Future<Map<String, dynamic>> removeFriend(String id) => delete('/friends/$id');
   Future<Map<String, dynamic>> react(String code, String type) => post('/runs/$code/react', {'type': type});
   Future<Map<String, dynamic>> plan() => get('/plan', {'tz': '$tzOffsetMin'});
   Future<Map<String, dynamic>> shoes() => get('/shoes');

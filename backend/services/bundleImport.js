@@ -35,23 +35,33 @@ const norm = (s) => routineCsv.norm(s);
 
 // ───── Prompt ─────
 
+// Cada cosa va a UNA sola parte: correr con km → plan; fuerza/core → gym;
+// técnica de carrera (skipping, talones, rodillas arriba…) → runs con pasos
+// drill. Lo que se aguanta por tiempo lleva "seconds" (cuenta atrás en la app).
+const PROMPT_CLASSIFY = `- Clasifica cada ejercicio en UNA sola parte, sin repetirlo:
+  · Correr, trotar o competir con distancia → "plan" (y si es una sesión de series que repito, también en "runs").
+  · Fuerza, core, movilidad o pliometría en gimnasio o en casa (sentadilla, plancha, abdominales, puente, saltos al cajón) → "gym".
+  · Técnica de carrera (skipping, talones al glúteo, rodillas arriba, pasos al muslo, zancada con rodilla al frente, carioca, multisaltos, progresivos o aceleraciones, braceo) → "runs" con pasos kind "drill", NUNCA en "gym".
+- Lo que se aguanta por tiempo (plancha, isométricos, sentadilla en pared, skipping 20 s) lleva "seconds" (número de segundos) en vez de repeticiones: la app le pone cuenta atrás.`;
+
 const PROMPT_PARTS = {
-  plan: `- "plan": mi plan de carrera día a día. Solo los días en que corro; si ese día además hay gimnasio, pon el nombre de la rutina en "gym". Omite los días de descanso.
-  type: easy (rodaje suave), long (fondo), tempo, intervals (series), quality (cuestas, fartlek, calidad), technique, recovery (regenerativo), race (la carrera objetivo). km es un número.`,
-  gym: `- "gym": cada rutina de gimnasio con sus ejercicios en orden. reps puede ser "8-10", "12", "al fallo" o "30s". weightKg es el peso que uso ahora (número) o null si es con peso corporal o no lo sé. restSec es el descanso en segundos.`,
-  runs: `- "runs": rutinas de resistencia que repito (series, tempo, cuestas). sport = run | trail | ride (bici) | swim (natación), por defecto run. Cada paso: kind = warmup | run | interval | cooldown | drill (técnica); usa km o min (al nadar puedes usar m, metros); en interval pon repeat y la recuperación en restKm o restMin; target es el ritmo o zona ("4:30" por km; al nadar "1:45" por 100 m; en bici "28 km/h" o "Z2"). Trail y bici: gain = desnivel positivo en m. Natación: poolM (25 o 50), stroke = free | back | breast | fly | im | kick | choice, equipment = [pull, board, fins, paddles, snorkel] y sendOff = "sales cada" en segundos.`,
+  plan: `- "plan": mi plan de carrera día a día. Solo los días en que corro, más los días solo de gimnasio (con "gym" y sin km). En cada día pon en "gym" el nombre EXACTO de la rutina de gimnasio que toca ese día (el mismo "name" que en "gym"), y en "run" el nombre exacto de la rutina de correr si ese día hay técnica o series. Omite los días de descanso.
+  type: easy (rodaje suave), long (fondo), tempo, intervals (series), quality (cuestas, fartlek, calidad), technique (técnica + trote), recovery (regenerativo), race (la carrera objetivo). km es un número.`,
+  gym: `- "gym": cada rutina de gimnasio con sus ejercicios en orden. Por repeticiones: reps = "8-10", "12" o "al fallo". Por tiempo: "seconds": 30 y sin reps. weightKg es el peso que uso ahora (número) o null si es con peso corporal o no lo sé. restSec es el descanso en segundos. Si la rutina es de un día fijo, ponlo en el nombre ("Día 3 - Viernes").`,
+  runs: `- "runs": rutinas de resistencia que repito (series, tempo, cuestas) y de técnica de carrera. sport = run | trail | ride (bici) | swim (natación), por defecto run; type = intervals, tempo, hills, technique (técnica de carrera)… Cada paso: kind = warmup | run | interval | cooldown | drill (técnica); usa km o min (al nadar o en técnica puedes usar m, metros, o seconds); en interval pon repeat y la recuperación en restKm o restMin; en drill pon el nombre del ejercicio en "name", las series en "sets" y la distancia (m) o el tiempo (seconds) de cada una; target es el ritmo o zona ("4:30" por km; al nadar "1:45" por 100 m; en bici "28 km/h" o "Z2"). Trail y bici: gain = desnivel positivo en m. Natación: poolM (25 o 50), stroke = free | back | breast | fly | im | kick | choice, equipment = [pull, board, fins, paddles, snorkel] y sendOff = "sales cada" en segundos.`,
   nutrition: `- "nutrition": mi plan de comidas por tipo de día en "days": rest (descanso), easy (día suave), hard (series, tempo, calidad), long (fondo), carbLoad (carga de carbohidratos antes de la carrera), race (día de carrera). Cada comida: meal (desayuno, media mañana, almuerzo, merienda, cena, pre, post), time "HH:MM", food (qué como y cuánto), y kcal, carbsG, proteinG, fatG en números si los sé o null. Pon solo los tipos de día que tenga. "gel": el gel o carbohidrato que tomo corriendo y sus gramos de carbohidratos.`,
 };
 const PROMPT_EXAMPLE = {
   plan: `"plan": { "raceName": "Maratón de Lima", "raceDate": "2027-05-16", "goalKm": 42.2,
     "sessions": [
       { "date": "2027-01-05", "type": "easy", "km": 8, "title": "Rodaje suave", "notes": "Z2", "gym": "Pierna" },
-      { "date": "2027-01-07", "type": "intervals", "km": 10, "title": "6x800", "notes": "a 4:30, rec 2'" }
+      { "date": "2027-01-07", "type": "intervals", "km": 10, "title": "6x800", "notes": "a 4:30, rec 2'", "run": "6x800" },
+      { "date": "2027-01-08", "type": "technique", "km": 5, "title": "Técnica + trote", "run": "Técnica A", "gym": "Día 3 - Viernes" }
     ] }`,
   gym: `"gym": [
     { "name": "Pierna", "exercises": [
       { "name": "Sentadilla", "sets": 4, "reps": "8-10", "weightKg": 60, "restSec": 120 },
-      { "name": "Plancha", "sets": 3, "reps": "45s", "weightKg": null, "restSec": 60 }
+      { "name": "Plancha", "sets": 3, "seconds": 45, "weightKg": null, "restSec": 60 }
     ] }
   ]`,
   runs: `"runs": [
@@ -59,6 +69,12 @@ const PROMPT_EXAMPLE = {
       { "kind": "warmup", "min": 15, "target": "suave" },
       { "kind": "interval", "repeat": 6, "km": 0.8, "target": "4:30", "restMin": 2 },
       { "kind": "cooldown", "min": 10 }
+    ] },
+    { "name": "Técnica A", "type": "technique", "steps": [
+      { "kind": "warmup", "min": 10, "target": "suave" },
+      { "kind": "drill", "name": "Skipping A", "sets": 3, "m": 30, "restSec": 30 },
+      { "kind": "drill", "name": "Talones al glúteo", "sets": 3, "seconds": 20 },
+      { "kind": "drill", "name": "Progresivos", "sets": 4, "m": 80 }
     ] },
     { "name": "Nado 8x100", "sport": "swim", "poolM": 25, "type": "intervals", "steps": [
       { "kind": "warmup", "m": 300, "stroke": "free" },
@@ -92,7 +108,7 @@ function buildPrompt({ only = null, today = new Date().toISOString().slice(0, 10
 
 Reglas:
 - Hoy es ${today}. Fechas en formato AAAA-MM-DD; si mi ${what[parts[0]]} dice "semana 1, lunes" y no trae fechas, empieza el próximo lunes.
-${parts.map((p) => PROMPT_PARTS[p]).join('\n')}
+${parts.includes('gym') || parts.includes('runs') ? `${PROMPT_CLASSIFY}\n` : ''}${parts.map((p) => PROMPT_PARTS[p]).join('\n')}
 - Si algo de mi entrenamiento no tiene parte, pon esa parte vacía (null o []). Mantén mis nombres y números; no inventes datos.
 
 Formato:
@@ -177,6 +193,7 @@ function normalizePlanSessions(list, { defaultYear }) {
     const title = str(pick(s, ['title', 'titulo', 'name', 'sesion']), 60);
     const notes = str(pick(s, ['notes', 'notas', 'description', 'descripcion', 'detalle']), 200);
     const gym = str(pick(s, ['gym', 'gimnasio', 'gymRoutine']), 60);
+    const runName = str(pick(s, ['run', 'runWorkout', 'rutinaCorrer']), 60);
     const label = `${title} ${notes}`.trim() || `sesión ${i + 1}`;
     if (!date) { skipped.push({ line: i + 1, text: label.slice(0, 80), reason: 'sin fecha' }); return; }
     const type = planType(pick(s, ['type', 'tipo']), `${title} ${notes}`);
@@ -192,7 +209,8 @@ function normalizePlanSessions(list, { defaultYear }) {
       type,
       distanceKm: Math.round(km * 10) / 10,
       title: title || TITLE[type],
-      description: notes,
+      // La rutina de técnica o series del día queda a la vista en la sesión.
+      description: runName && !notes.toLowerCase().includes(runName.toLowerCase()) ? [notes, `Rutina: ${runName}`].filter(Boolean).join(' · ').slice(0, 200) : notes,
       ...(gym ? { gymRoutine: gym } : {}),
     });
   });
@@ -205,28 +223,79 @@ function csvCell(v) {
   return /[;"\n,]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
-/** Rutinas de gimnasio del JSON → CSV que entiende la importación de rutinas. */
-function gymToCsv(list) {
+// Técnica de carrera: no va al gimnasio (el catálogo la emparejaría con
+// cualquier cosa); pasa a una rutina de correr con pasos de técnica.
+const DRILL_RE = /\b(skipping|skip|talones|taloneo|rodillas arriba|elevacion de rodillas|high knees|butt kicks?|carioca|multisaltos?|progresivos?|strides|aceleraciones|tecnica de carrera|drills?|braceo|pasos al muslo|rodilla al frente|rodilla adelante|a skip|b skip)\b/;
+const DRILL_KINDS = new Set(['drill', 'drills', 'tecnica', 'tecnica de carrera', 'running', 'correr', 'carrera']);
+
+function isDrill(ex) {
+  const kind = norm(pick(ex, ['kind', 'type', 'tipo', 'category', 'categoria']));
+  if (DRILL_KINDS.has(kind)) return true;
+  if (pick(ex, ['m', 'metros', 'meters', 'distanceM']) != null) return true; // por metros: es de pista
+  return DRILL_RE.test(norm(pick(ex, ['name', 'nombre', 'ejercicio'])));
+}
+
+/** Segundos de un ejercicio por tiempo ("seconds": 30 o reps "30s", "0:30"…) o null. */
+function secondsOf(ex) {
+  const sec = num(pick(ex, ['seconds', 'segundos', 'sec', 'durationSec', 'tiempo']), 1, 3600);
+  if (sec) return Math.round(sec);
+  const r = routineCsv.parseReps(pick(ex, ['reps', 'repeticiones']) ?? '');
+  const m = r && /^(\d+)s$/.exec(r.reps);
+  return m ? +m[1] : null;
+}
+
+/** Un ejercicio de técnica → paso drill ("Skipping A · 3 × 30 m (rec 30 s)"). */
+function drillStep(ex) {
+  const name = str(pick(ex, ['name', 'nombre', 'ejercicio', 'note', 'nota']), 60) || 'Técnica';
+  const sets = Math.round(num(pick(ex, ['sets', 'series', 'repeat']), 1, 20) || 1);
+  const m = num(pick(ex, ['m', 'metros', 'meters', 'distanceM']), 5, 2000) ?? (num(pick(ex, ['km']), 0.005, 5) ?? 0) * 1000;
+  const sec = secondsOf(ex);
+  const reps = str(pick(ex, ['reps', 'repeticiones']), 20);
+  const rest = num(pick(ex, ['restSec', 'descanso', 'rest']), 1, 600);
+  const each = m ? `${Math.round(m)} m` : sec ? `${sec} s` : reps ? `${reps} reps` : '';
+  return {
+    kind: 'drill',
+    distanceKm: m ? Math.round(sets * m) / 1000 : null,
+    // Sin metros ni segundos (p. ej. "10 por pierna"), ~20 s por serie para estimar el tiempo.
+    durationMin: m ? null : Math.round(((sec || 20) * sets / 60) * 100) / 100,
+    note: `${name}${each ? ` · ${sets > 1 ? `${sets} × ` : ''}${each}` : ''}${rest ? ` (rec ${Math.round(rest)} s)` : ''}`,
+  };
+}
+
+/**
+ * Rutinas de gimnasio del JSON → { csv, drills }: CSV que entiende la
+ * importación de rutinas (lo que va por tiempo sale como "30s", con cuenta
+ * atrás) y la técnica de carrera que venía mezclada, aparte, por rutina.
+ */
+function splitGym(list) {
   const lines = [CSV_HEADER];
+  const drills = [];
   for (const r of (Array.isArray(list) ? list : []).slice(0, 20)) {
     const name = str(pick(r, ['name', 'nombre', 'rutina']), 60) || 'Rutina importada';
+    const steps = [];
     for (const e of (Array.isArray(pick(r, ['exercises', 'ejercicios'])) ? pick(r, ['exercises', 'ejercicios']) : []).slice(0, 50)) {
       const ex = typeof e === 'string' ? { name: e } : e;
       const exName = str(pick(ex, ['name', 'nombre', 'ejercicio']), 120);
       if (!exName) continue;
+      if (isDrill(ex)) { steps.push(drillStep(ex)); continue; }
       const w = pick(ex, ['weightKg', 'peso', 'weight', 'kg']);
+      const sec = secondsOf(ex);
       lines.push([
         name, exName,
         pick(ex, ['sets', 'series']) ?? '',
-        pick(ex, ['reps', 'repeticiones']) ?? '',
+        sec ? `${sec}s` : pick(ex, ['reps', 'repeticiones']) ?? '',
         w == null ? '' : String(w).replace('.', ','),
         pick(ex, ['restSec', 'descanso', 'rest']) ?? '',
         str(pick(ex, ['notes', 'notas']), 200),
       ].map(csvCell).join(';'));
     }
+    if (steps.length) drills.push({ routine: name, steps: steps.slice(0, 30) });
   }
-  return lines.length > 1 ? `${lines.join('\n')}\n` : '';
+  return { csv: lines.length > 1 ? `${lines.join('\n')}\n` : '', drills };
 }
+
+/** Solo el CSV de gimnasio (ver splitGym). */
+const gymToCsv = (list) => splitGym(list).csv;
 
 const SPORT_ALIASES = {
   run: 'run', correr: 'run', running: 'run', carrera: 'run',
@@ -246,8 +315,16 @@ const meters = (v) => (v == null || v === '' || !Number.isFinite(Number(v)) ? nu
 function normalizeRuns(list) {
   return (Array.isArray(list) ? list : []).slice(0, MAX_RUNS).map((r) => {
     const sport = SPORT_ALIASES[norm(pick(r, ['sport', 'deporte'])).replace(/ /g, '')] || 'run';
-    const steps = (Array.isArray(pick(r, ['steps', 'pasos'])) ? pick(r, ['steps', 'pasos']) : []).map((s) => ({
-      kind: ((k) => KIND_ALIASES[k] || k)(norm(s?.kind || s?.tipo).replace(/ /g, '')),
+    const steps = (Array.isArray(pick(r, ['steps', 'pasos'])) ? pick(r, ['steps', 'pasos']) : []).map((s) => {
+      const kind = ((k) => KIND_ALIASES[k] || k)(norm(s?.kind || s?.tipo).replace(/ /g, ''));
+      // Técnica con nombre, series y metros/segundos → un paso con todo en la nota.
+      if (kind === 'drill' && (pick(s, ['name', 'nombre', 'sets', 'series', 'seconds', 'segundos']) != null)) return drillStep(s);
+      return stepFrom(s, kind);
+    });
+    function stepFrom(s, kind) {
+      const sec = num(pick(s, ['seconds', 'segundos', 'sec']), 1, 36000);
+      return {
+      kind,
       repeat: pick(s, ['repeat', 'repeticiones', 'reps']),
       distanceKm: pick(s, ['km', 'distanceKm']) ?? meters(pick(s, ['m', 'metros', 'meters'])),
       elevationGainM: pick(s, ['gain', 'desnivel', 'elevationGainM']),
@@ -260,7 +337,9 @@ function normalizeRuns(list) {
       restDurationMin: pick(s, ['restMin', 'restDurationMin']),
       restTarget: pick(s, ['restTarget']),
       note: pick(s, ['note', 'nota', 'notes']),
-    }));
+      ...(sec && pick(s, ['min', 'durationMin', 'minutos']) == null ? { durationMin: sec / 60 } : {}),
+    };
+    }
     const type = norm(pick(r, ['type', 'tipo'])) === 'series' ? 'intervals' : norm(pick(r, ['type', 'tipo']));
     const out = sanitizeWorkout({ name: pick(r, ['name', 'nombre']), type, sport, poolLengthM: pick(r, ['poolM', 'piscina', 'poolLengthM']), steps, notes: pick(r, ['notes', 'notas']) });
     return out.error ? { name: str(pick(r, ['name', 'nombre']), 60) || 'Sin nombre', error: out.error } : { name: out.value.name, value: out.value };
@@ -303,8 +382,15 @@ function parseBundle(text, { defaultYear = new Date().getUTCFullYear() } = {}) {
       };
       if (!plan.sessions.length && !plan.gymOnlyDays.length && !plan.skipped.length) plan = null;
     }
-    const gymCsv = gymToCsv(pick(json, ['gym', 'gimnasio', 'rutinasGym', 'routines']));
-    const runs = normalizeRuns(pick(json, ['runs', 'correr', 'runWorkouts', 'rutinasCorrer']));
+    const { csv: gymCsv, drills } = splitGym(pick(json, ['gym', 'gimnasio', 'rutinasGym', 'routines']));
+    const runs = [
+      ...normalizeRuns(pick(json, ['runs', 'correr', 'runWorkouts', 'rutinasCorrer'])),
+      // Técnica de carrera que vino dentro del gimnasio: su propia rutina de correr.
+      ...drills.map((d) => {
+        const out = sanitizeWorkout({ name: `Técnica · ${d.routine}`.slice(0, 60), type: 'technique', sport: 'run', steps: d.steps });
+        return out.error ? { name: `Técnica · ${d.routine}`, error: out.error } : { name: out.value.name, value: out.value, fromGym: d.routine };
+      }),
+    ];
     const nutrition = normalizeNutritionPlan(pick(json, ['nutrition', 'nutricion', 'comidas', 'dieta']));
     return { format: 'json', plan, gymCsv, runs, nutrition, empty: !plan && !gymCsv && !runs.length && !nutrition };
   }
@@ -352,4 +438,4 @@ function planFromBundle(plan, overrides = {}) {
   };
 }
 
-module.exports = { planFromBundle, buildPrompt, extractJson, parseBundle, normalizePlanSessions, gymToCsv, normalizeRuns, mergeByDate };
+module.exports = { planFromBundle, buildPrompt, extractJson, parseBundle, normalizePlanSessions, gymToCsv, splitGym, isDrill, normalizeRuns, mergeByDate };

@@ -5,6 +5,8 @@ import '../providers/challenge_provider.dart';
 import '../providers/wallet_provider.dart';
 import '../widgets/glass_card.dart';
 import '../widgets/neon_button.dart';
+import '../services/arena_api.dart';
+import 'arena/arena_detail_screen.dart';
 import '../widgets/wallet_widgets.dart';
 
 class ChallengeJoinScreen extends StatefulWidget {
@@ -33,9 +35,21 @@ class _ChallengeJoinScreenState extends State<ChallengeJoinScreen> {
 
   Future<void> _join() async {
     final code = _codeController.text.trim().toUpperCase();
+    // 7 letras = reto entre amigos (flexiones, km…); 6 = reto de pasos.
+    if (code.length == 7) {
+      final messenger = ScaffoldMessenger.of(context);
+      final nav = Navigator.of(context);
+      try {
+        final d = await const ArenaApi().join(code);
+        nav.pushReplacement(MaterialPageRoute(builder: (_) => ArenaDetailScreen(id: d['id'].toString())));
+      } catch (e) {
+        messenger.showSnackBar(SnackBar(content: Text(e.toString().replaceFirst('Exception: ', '')), backgroundColor: AppTheme.error));
+      }
+      return;
+    }
     if (code.length != 6) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('El código debe tener 6 caracteres'), backgroundColor: AppTheme.error),
+        const SnackBar(content: Text('El código debe tener 6 o 7 caracteres'), backgroundColor: AppTheme.error),
       );
       return;
     }
@@ -92,7 +106,7 @@ class _ChallengeJoinScreenState extends State<ChallengeJoinScreen> {
                       const SizedBox(height: 24),
                       Text('Ingresa el código', style: AppTheme.headlineLarge),
                       const SizedBox(height: 8),
-                      Text('Código de 6 caracteres que te compartió tu amigo', style: AppTheme.bodyMedium, textAlign: TextAlign.center),
+                      Text('Código que te compartió tu amigo (6 o 7 caracteres)', style: AppTheme.bodyMedium, textAlign: TextAlign.center),
                       const SizedBox(height: 32),
                       GlassCard(
                         width: double.infinity,
@@ -101,7 +115,7 @@ class _ChallengeJoinScreenState extends State<ChallengeJoinScreen> {
                           controller: _codeController,
                           textAlign: TextAlign.center,
                           textCapitalization: TextCapitalization.characters,
-                          maxLength: 6,
+                          maxLength: 7,
                           style: AppTheme.displayMedium.copyWith(
                             color: AppTheme.tertiary,
                             letterSpacing: 0.4,

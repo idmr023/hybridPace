@@ -37,6 +37,7 @@ const OWNED = {
   BodyEntry: 'user',
   BodyProfile: 'user',
   ChatConversation: 'user',
+  ArenaLog: 'user',
   DailyCheck: 'user',
   DailyStepCredit: 'user',
   ExerciseProgress: 'user',
@@ -51,6 +52,7 @@ const OWNED = {
   RunRecord: 'user',
   RunWorkout: 'user',
   RunnerProfile: 'user',
+  SkillAttempt: 'user',
   SegmentEffort: 'user',
   Shoe: 'user',
   StepEntry: 'user',
@@ -67,7 +69,7 @@ const OWNED = {
 
 // Colecciones compartidas: cada una tiene su propio tratamiento abajo.
 const SHARED = [
-  'Challenge', 'ChangeRequest', 'Club', 'ClubEvent', 'ClubOuting', 'EventRegistration', 'LeagueGroup', 'LiveMessage',
+  'ArenaChallenge', 'Challenge', 'ChangeRequest', 'Club', 'ClubEvent', 'ClubOuting', 'EventRegistration', 'Friendship', 'LeagueGroup', 'LiveMessage',
   'OutingSeries', 'Segment', 'SessionComment', 'TrackingLocation', 'TrackingSession', 'TrainingGroup',
 ];
 
@@ -202,6 +204,24 @@ async function revokeStrava(user) {
   }).catch(() => {});
 }
 
+/** Retos entre amigos: sale de todos; los que quedan vacíos se borran. */
+async function leaveArena(id) {
+  const ArenaChallenge = require('../models/ArenaChallenge');
+  const ArenaLog = require('../models/ArenaLog');
+  await ArenaChallenge.updateMany({ invited: id }, { $pull: { invited: id } });
+  const mine = await ArenaChallenge.find({ $or: [{ 'participants.user': id }, { creator: id }] }).select('participants creator');
+  for (const c of mine) {
+    const rest = c.participants.filter((p) => String(p.user) !== String(id));
+    if (!rest.length) {
+      await ArenaLog.deleteMany({ challenge: c._id });
+      await ArenaChallenge.deleteOne({ _id: c._id });
+    } else {
+      // Queda a nombre de otro participante.
+      await ArenaChallenge.updateOne({ _id: c._id }, { $set: { participants: rest, ...(String(c.creator) === String(id) ? { creator: rest[0].user } : {}) }, $pull: { winners: id } });
+    }
+  }
+}
+
 /** Borra la cuenta y sus datos. `user` es el documento de User. */
 async function deleteAccount(user) {
   const id = user._id;
@@ -213,6 +233,8 @@ async function deleteAccount(user) {
   await LeagueGroup.updateMany({ members: id }, { $pull: { members: id } });
   await SessionComment.deleteMany({ $or: [{ athlete: id }, { author: id }] });
   await ChangeRequest.deleteMany({ athlete: id });
+  await require('../models/Friendship').deleteMany({ $or: [{ a: id }, { b: id }] });
+  await leaveArena(id);
   await ChangeRequest.updateMany({ resolvedBy: id }, { $set: { resolvedBy: null } });
   // Planes de comidas que hizo como coach: quedan en el atleta, sin su nombre.
   await NutritionPlan.updateMany({ coach: id }, { $set: { coach: null } });

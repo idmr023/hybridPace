@@ -30,7 +30,7 @@ class AppFeature {
     AppFeature(ride, 'Bici', 'Salidas en vivo y rodadas', Icons.directions_bike),
     AppFeature(swim, 'Nadar', 'Series, técnica y estilos', Icons.pool),
     AppFeature(gym, 'Entrenar en gimnasio', 'Rutinas, pesos y descansos', Icons.fitness_center),
-    AppFeature(steps, 'Retos de pasos', 'Compite con amigos caminando', Icons.emoji_events_outlined),
+    AppFeature(steps, 'Retos entre amigos', 'Amigos, pasos y retos con ellos', Icons.emoji_events_outlined),
     AppFeature(nutrition, 'Nutrición', 'Comidas, agua y plan de carrera', Icons.restaurant_outlined),
     AppFeature(body, 'Peso y medidas', 'Tendencia y objetivo de peso', Icons.monitor_weight_outlined),
   ];

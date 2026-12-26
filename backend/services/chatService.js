@@ -18,7 +18,7 @@ const WeeklyCheckin = require('../models/WeeklyCheckin');
 const DailyCheck = require('../models/DailyCheck');
 const { dailyContextText } = require('./coachCompanion');
 const { profileContextText } = require('../utils/runnerProfile');
-const KB_MODELS = { StepEntry, TrackingSession, Workout, Challenge, TrainingPlan, RunRecord, WeeklyCheckin, DailyCheck };
+const KB_MODELS = { StepEntry, TrackingSession, Workout, Challenge, TrainingPlan, RunRecord, WeeklyCheckin, DailyCheck, Routine };
 
 function startOfDay(d = new Date()) {
   const s = new Date(d);

@@ -21,6 +21,7 @@ import 'main_shell.dart';
 import '../widgets/ui_kit.dart';
 import '../widgets/coach_companion_card.dart';
 import '../widgets/home_shortcuts.dart';
+import 'arena/arena_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -189,6 +190,15 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
             isScrollable: true,
             tabAlignment: TabAlignment.start,
             tabs: const [Tab(text: 'Activos'), Tab(text: 'Finalizados')],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          child: OutlinedButton.icon(
+            key: const ValueKey('homeArena'),
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ArenaScreen())),
+            icon: const Icon(Icons.emoji_events_outlined),
+            label: const Text('Más retos: flexiones, km, sentadillas…'),
           ),
         ),
       ],
