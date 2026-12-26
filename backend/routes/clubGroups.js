@@ -461,6 +461,28 @@ router.get('/groups/:gid/report.csv', auth, async (req, res) => {
   }
 });
 
+// GET /api/clubs/:id/groups/:gid/athletes/:uid/dashboard?tz → «Mi panel» del
+// atleta para su coach. Plan y carreras siempre (sin Strava: sus términos);
+// gimnasio, comidas y recuperación solo si el atleta lo compartió
+// (shareDashboardWithCoach). Ver docs/DASHBOARD.md.
+router.get('/groups/:gid/athletes/:uid/dashboard', auth, async (req, res) => {
+  try {
+    const ctx = await coachContext(req, res);
+    if (!ctx) return;
+    const uid = athleteOf(req, res, ctx.group);
+    if (!uid) return;
+    const athlete = await User.findById(uid).select('shareDashboardWithCoach');
+    if (!athlete) return fail(res, 404, 'Atleta no encontrado');
+    const shared = athlete.shareDashboardWithCoach === true;
+    const data = await require('../services/dashboardData').buildDashboard(uid, {
+      tz: tzOf(req.query.tz), strava: false, parts: { muscles: shared, nutrition: shared, recovery: shared },
+    });
+    res.json({ shared, ...data });
+  } catch (error) {
+    fail(res, 500, error.message);
+  }
+});
+
 // GET /api/clubs/:id/groups/:gid/athletes/:uid?tz → detalle para el coach:
 // sesiones de las últimas 3 semanas y las próximas 2 con su origen
 // (app, GPX, a mano), comentarios y ritmos. Pone al día la bitácora con las

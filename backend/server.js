@@ -195,6 +195,7 @@ app.use('/api/import', require('./routes/importBundle'));
 app.use('/api/social-runs', require('./routes/socialRuns'));
 app.use('/api/friends', require('./routes/friends'));
 app.use('/api/arena', require('./routes/arena'));
+app.use('/api/dashboard', require('./routes/dashboard'));
 // Inscripción pública a eventos de clubes (sin cuenta). Ver docs/PANEL.md.
 app.use('/api/public', require('./routes/publicEvents'));
 

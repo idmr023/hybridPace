@@ -9,6 +9,7 @@ import '../widgets/league_summary_card.dart';
 import '../widgets/player_avatar.dart';
 import '../widgets/ui_kit.dart';
 import 'analytics_screen.dart';
+import 'dashboard/dashboard_screen.dart';
 import 'body/body_screen.dart';
 import 'delete_account_screen.dart';
 import 'features_screen.dart';
@@ -91,6 +92,7 @@ class MenuScreen extends StatelessWidget {
           RowGroup(children: [
             NavRow(icon: Icons.bar_chart, title: 'Estadísticas', subtitle: 'Pasos por semana y mes', onTap: () => pushScreen(context, const AnalyticsScreen())),
             NavRow(icon: Icons.movie_outlined, title: 'Resumen en video', subtitle: 'Tu mes o tu año animado, para compartir', onTap: () => pushScreen(context, ActivitySummaryScreen.mine())),
+            NavRow(icon: Icons.space_dashboard_outlined, title: 'Mi panel', subtitle: 'Plan, músculos, carrera, comidas y recuperación', onTap: () => pushScreen(context, DashboardScreen.mine())),
             NavRow(icon: Icons.insights_outlined, title: 'Mi progreso', subtitle: 'Récords y riesgo de lesión', onTap: () => pushScreen(context, const ProgressDashboardScreen())),
             if (user?.uses(AppFeature.body) ?? true)
               NavRow(icon: Icons.monitor_weight_outlined, title: 'Peso y medidas', subtitle: 'Tendencia, objetivo y medidas', onTap: () => pushScreen(context, const BodyScreen())),

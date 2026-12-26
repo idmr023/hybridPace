@@ -40,6 +40,13 @@ const userSchema = new mongoose.Schema({
     type: Boolean,
     default: false
   },
+  // El atleta deja que sus coaches vean en «Mi panel» su gimnasio, comidas y
+  // recuperación (el plan y sus carreras de la app ya los ven). Sin Strava.
+  // Apagado por defecto. Ver docs/DASHBOARD.md.
+  shareDashboardWithCoach: {
+    type: Boolean,
+    default: false
+  },
   avatar: {
     type: String,
     default: 'runner'
