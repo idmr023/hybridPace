@@ -115,6 +115,19 @@ class _WorkoutScreenState extends State<WorkoutScreen> with WidgetsBindingObserv
   int get _elapsedSec => max(0, DateTime.now().difference(_startedAt).inSeconds);
   Timer? _ticker;
   final AudioPlayer _player = AudioPlayer();
+  // Tic de la cuenta atrás (5, 4, 3, 2, 1): reproductor aparte para no cortar
+  // el pitido final si se solapan.
+  final AudioPlayer _tickPlayer = AudioPlayer();
+
+  /// Últimos segundos del descanso que avisan (tic + vibración + parpadeo).
+  static const restCountdownFrom = 5;
+
+  /// Último segundo de la cuenta atrás que ya sonó (para no repetirlo).
+  int? _countdownSec;
+
+  /// En segundo plano los avisos los dan las notificaciones programadas
+  /// ([WorkoutAlerts]); la pantalla no suena para no duplicarlos.
+  bool _inForeground = true;
   bool _saving = false;
 
   // Descanso
@@ -169,6 +182,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> with WidgetsBindingObserv
     WidgetsBinding.instance.addObserver(this);
     WorkoutAlerts.cancel();
     useDucking(_player);
+    useDucking(_tickPlayer);
     WakelockPlus.enable();
     _ticker = Timer.periodic(const Duration(milliseconds: 500), (_) => _tick());
     WidgetsBinding.instance.addPostFrameCallback((_) async {
@@ -184,6 +198,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> with WidgetsBindingObserv
   /// y Android puede cerrar la app sin avisar.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    _inForeground = state == AppLifecycleState.resumed;
     if (state != AppLifecycleState.resumed) _persistDraft();
     if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
       _notifyBackground();
@@ -330,6 +345,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> with WidgetsBindingObserv
     WakelockPlus.disable();
     _ticker?.cancel();
     _player.dispose();
+    _tickPlayer.dispose();
     _pages.dispose();
     TtsService().stop().catchError((_) {});
     for (final it in _items) {
@@ -435,9 +451,17 @@ class _WorkoutScreenState extends State<WorkoutScreen> with WidgetsBindingObserv
     final end = _restEnd;
     if (end != null && !DateTime.now().isBefore(end)) {
       _restEnd = null;
-      HapticFeedback.heavyImpact();
-      _beep();
+      _countdownSec = null;
+      if (_inForeground) _restEndAlert();
       _afterRest();
+    } else if (end != null) {
+      // Cuenta atrás de los últimos segundos: tic + vibración en cada uno.
+      final secs = (end.difference(DateTime.now()).inMilliseconds / 1000).ceil();
+      if (secs >= 1 && secs <= restCountdownFrom && secs != _countdownSec && _inForeground) {
+        _countdownSec = secs;
+        HapticFeedback.mediumImpact();
+        _tickPlayer.play(AssetSource('sounds/countdown_tick.wav')).catchError((_) {});
+      }
     }
     final hold = _holdStart;
     if (hold != null) {
@@ -453,8 +477,19 @@ class _WorkoutScreenState extends State<WorkoutScreen> with WidgetsBindingObserv
     setState(() {});
   }
 
+  /// Pitido final (pi-pi-pi-pi). Va dentro de la app: antes se descargaba de
+  /// internet cada vez y sin señal en el gimnasio no sonaba.
   void _beep() {
-    _player.play(UrlSource('https://actions.google.com/sounds/v1/alarms/beep_short.ogg')).catchError((_) {});
+    _player.play(AssetSource('sounds/rest_end.wav')).catchError((_) {});
+  }
+
+  /// Fin del descanso: pi-pi-pi-pi con una vibración fuerte en cada pitido,
+  /// para notarlo aunque estés mirando otra cosa en el celular.
+  void _restEndAlert() {
+    _beep();
+    for (var k = 0; k < 4; k++) {
+      Future.delayed(Duration(milliseconds: 230 * k), HapticFeedback.heavyImpact);
+    }
   }
 
   // ── Cuenta atrás de ejercicios por tiempo ──
@@ -555,6 +590,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> with WidgetsBindingObserv
       _restTotal = seconds;
       _restLabel = label;
       _restEnd = DateTime.now().add(Duration(seconds: seconds));
+      _countdownSec = null;
     });
   }
 
@@ -569,6 +605,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> with WidgetsBindingObserv
         _restEnd = next;
         _restTotal = max(1, _restTotal + delta);
       }
+      _countdownSec = null; // con +15 s la cuenta atrás vuelve a sonar
     });
   }
 
@@ -1746,6 +1783,9 @@ class _WorkoutScreenState extends State<WorkoutScreen> with WidgetsBindingObserv
     final left = max(0, _restEnd!.difference(DateTime.now()).inMilliseconds);
     final secs = (left / 1000).ceil();
     final txt = '${(secs ~/ 60).toString().padLeft(2, '0')}:${(secs % 60).toString().padLeft(2, '0')}';
+    // Últimos 5 s: el número grande parpadea (cada medio segundo).
+    final counting = secs >= 1 && secs <= restCountdownFrom;
+    final flash = counting && (left ~/ 500).isOdd;
     final next = _nextUp();
     final nextImg = next == null ? '' : (context.read<GymProvider>().exerciseDetail(next.$1.ex.exerciseId)?.imageUrl ?? '');
     String nextLine() {
@@ -1757,12 +1797,13 @@ class _WorkoutScreenState extends State<WorkoutScreen> with WidgetsBindingObserv
       return 'Serie ${row + 1} de ${it.rows.length} · ${w > 0 ? '${_fmt(w)} ${it.unit} × ' : ''}$reps reps';
     }
 
-    return Container(
-      color: AppTheme.background,
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 150),
+      color: flash ? Color.alphaBlend(AppTheme.primary.withValues(alpha: 0.22), AppTheme.background) : AppTheme.background,
       padding: const EdgeInsets.all(24),
       child: Column(children: [
         const Spacer(),
-        Text('DESCANSO', style: AppTheme.labelLarge),
+        Text(counting ? '¡PREPÁRATE!' : 'DESCANSO', style: AppTheme.labelLarge.copyWith(color: counting ? AppTheme.primary : null)),
         const SizedBox(height: 20),
         SizedBox(
           width: 220,
@@ -1776,7 +1817,14 @@ class _WorkoutScreenState extends State<WorkoutScreen> with WidgetsBindingObserv
                 valueColor: AlwaysStoppedAnimation(AppTheme.primary),
               ),
             ),
-            Text(txt, style: AppTheme.counterLarge.copyWith(fontSize: 56)),
+            counting
+                ? AnimatedScale(
+                    key: const ValueKey('restCountdown'),
+                    scale: flash ? 1.15 : 1,
+                    duration: const Duration(milliseconds: 150),
+                    child: Text('$secs', style: AppTheme.counterLarge.copyWith(fontSize: 110, color: flash ? AppTheme.white : AppTheme.primary)),
+                  )
+                : Text(txt, style: AppTheme.counterLarge.copyWith(fontSize: 56)),
           ]),
         ),
         const SizedBox(height: 24),
@@ -1820,12 +1868,14 @@ class _WorkoutScreenState extends State<WorkoutScreen> with WidgetsBindingObserv
     final left = max(0, _restEnd!.difference(DateTime.now()).inMilliseconds);
     final secs = (left / 1000).ceil();
     final txt = '${(secs ~/ 60).toString().padLeft(2, '0')}:${(secs % 60).toString().padLeft(2, '0')}';
+    final flash = secs >= 1 && secs <= restCountdownFrom && (left ~/ 500).isOdd;
     return SafeArea(
       top: false,
-      child: Container(
-        decoration: const BoxDecoration(
-          color: AppTheme.surface,
-          border: Border(top: BorderSide(color: AppTheme.border)),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        decoration: BoxDecoration(
+          color: flash ? AppTheme.primary.withValues(alpha: 0.3) : AppTheme.surface,
+          border: const Border(top: BorderSide(color: AppTheme.border)),
         ),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           LinearProgressIndicator(

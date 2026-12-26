@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:app_pasos/models/routine.dart';
@@ -73,6 +74,35 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('DESCANSO'), findsNothing);
     expect(find.text('SERIE 2 DE 2'), findsOneWidget);
+  });
+
+  testWidgets('últimos 5 s del descanso: cuenta atrás grande que parpadea', (tester) async {
+    // En esta prueba corre tiempo real: los plugins sin teléfono (sonido,
+    // pantalla encendida) responden vacío para que sus errores no la tumben.
+    final messenger = tester.binding.defaultBinaryMessenger;
+    for (final ch in ['xyz.luan/audioplayers', 'xyz.luan/audioplayers.global', 'xyz.luan/audioplayers.global/events']) {
+      messenger.setMockMethodCallHandler(MethodChannel(ch), (_) async => null);
+    }
+    messenger.setMockMessageHandler(
+      'dev.flutter.pigeon.wakelock_plus_platform_interface.WakelockPlusApi.toggle',
+      (_) async => const StandardMessageCodec().encodeMessage(<Object?>[null]),
+    );
+    await _open(tester);
+    await _done(tester);
+    expect(find.text('DESCANSO'), findsOneWidget);
+    // 90 s − 5 × 15 s = 15 s; se espera tiempo real hasta quedar en ≤ 5 s.
+    for (var i = 0; i < 5; i++) {
+      await tester.tap(find.text('−15 s'));
+      await tester.pump();
+    }
+    expect(find.byKey(const ValueKey('restCountdown')), findsNothing);
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10600)));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('¡PREPÁRATE!'), findsOneWidget);
+    expect(find.byKey(const ValueKey('restCountdown')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('Saltar'));
+    await tester.pumpAndSettle();
   });
 
   testWidgets('al terminar las series pasa solo al siguiente ejercicio', (tester) async {
