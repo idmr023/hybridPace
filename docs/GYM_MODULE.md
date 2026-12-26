@@ -210,7 +210,10 @@ Android puede cerrar la app si el usuario cambia de ventana unos minutos; antes 
 
 `lib/services/workout_alerts.dart` (usa `flutter_local_notifications`, ya instalado; ids 9000–9009). Al pasar a segundo plano (`paused`/`hidden`), `WorkoutScreen._notifyBackground`:
 - muestra una notificación fija con la **cuenta atrás del descanso** (o de la serie por tiempo; sin ninguna, el reloj del entrenamiento), con el cronómetro del sistema; tocarla vuelve al entrenamiento (`payload: 'workout'` → `MainShell._resumeWorkout`);
-- programa un **aviso con sonido** al terminar ("¡Descanso terminado! Sigue: …" / "¡Tiempo!") que suena aunque Android haya cerrado la app. Alarma exacta si hay permiso (`SCHEDULE_EXACT_ALARM`, se pide una vez con explicación al primer entrenamiento; clave `workout_alerts_asked_v1`), si no aproximada. El sonido es de notificación: baja la música un momento, no la pausa.
+- programa un **aviso con sonido** al terminar ("¡Descanso terminado! Sigue: …" / "¡Tiempo!") que suena aunque Android haya cerrado la app: **pi-pi-pi-pi** propio (`res/raw/rest_end.wav`, canal `workout_alarm_v2`) con cuatro vibraciones fuertes, programado como alarma (`AndroidScheduleMode.alarmClock`: no se atrasa en reposo). Alarma exacta si hay permiso (`SCHEDULE_EXACT_ALARM`, se pide una vez con explicación al primer entrenamiento; clave `workout_alerts_asked_v1`), si no aproximada. El sonido es de notificación: baja la música un momento, no la pausa.
+- y, con alarmas exactas, cinco **tics** en los últimos 5 s (ids 9002–9006, canal `workout_countdown_v1`, `res/raw/countdown_tick.wav`, una vibración corta; se quitan solos a los 1,5 s).
+
+**Con la app en pantalla**, los últimos 5 s del descanso suenan con el mismo tic y vibran, el número se ve en grande y parpadea ("¡PREPÁRATE!"), y al llegar a cero suena el pi-pi-pi-pi con cuatro vibraciones. Los sonidos van dentro de la app (`assets/sounds/`; antes el pitido se descargaba de internet y sin señal no sonaba). En segundo plano la pantalla no suena: solo las notificaciones, para no duplicar. `res/raw/keep.xml` evita que el shrinker borre los sonidos (solo se usan por nombre). Los canales de Android fijan su sonido al crearse: para cambiar un sonido hay que usar un id de canal nuevo.
 
 Se cancelan al volver a la app, al cerrar la pantalla y al reabrir un borrador.
 

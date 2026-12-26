@@ -69,7 +69,8 @@ void main() {
     // ── FASE A: CORREDOR ──────────────────────────────────────────────
 
     // 1) Navegar a la pestaña Tracking
-    await driver.tap(find.byValueKey('bottomNavTracking') // pestaña En vivo);
+    // Pestaña En vivo.
+    await driver.tap(find.byValueKey('bottomNavTracking'));
     await driver.waitFor(find.text('Live Track & Support'), timeout: _waitShort);
 
     // 2) Iniciar seguimiento

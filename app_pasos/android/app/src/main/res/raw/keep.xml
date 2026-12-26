@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sonidos de las notificaciones del descanso (WorkoutAlerts): se usan solo
+     por nombre desde Dart, así que el shrinker de recursos los borraría. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@raw/rest_end,@raw/countdown_tick" />

@@ -9,16 +9,22 @@ import 'coach_reminders.dart';
 /// (Android/iOS; en web no hace nada):
 /// - una notificación fija con la cuenta atrás del descanso (o el reloj del
 ///   entrenamiento) que se ve en la barra y abre la app al tocarla;
-/// - una notificación **programada** con sonido para cuando termina el
-///   descanso o la cuenta atrás, que suena aunque Android haya cerrado la app.
+/// - cinco avisos cortos **programados** en los últimos 5 s (tic + vibración,
+///   se quitan solos) y uno final con pi-pi-pi-pi y cuatro vibraciones fuertes
+///   (programado como alarma: Android no lo atrasa). Suenan aunque Android
+///   haya cerrado la app y aunque no mires la barra.
 ///
-/// El sonido de la notificación es del sistema: baja un momento el volumen de
-/// la música (no la corta). Ids 9000–9009 (el coach usa 1000–4999 y las
-/// salidas 5000–5999).
+/// Los sonidos van dentro del APK (`res/raw/rest_end.wav` y
+/// `countdown_tick.wav`, los mismos de `assets/sounds/`). Como sonido de
+/// notificación, bajan un momento el volumen de la música (no la cortan).
+/// Ids 9000–9009 (el coach usa 1000–4999 y las salidas 5000–5999).
 class WorkoutAlerts {
   WorkoutAlerts._();
 
   static const _liveId = 9000, _alarmId = 9001;
+
+  /// Ids de los tics de la cuenta atrás: 9002 (5 s antes) … 9006 (1 s antes).
+  static const _tickBaseId = 9002, countdownFrom = 5;
   static const payload = 'workout';
   static const _askedKey = 'workout_alerts_asked_v1';
 
@@ -114,38 +120,95 @@ class WorkoutAlerts {
         notificationDetails: NotificationDetails(android: android, iOS: const DarwinNotificationDetails(presentSound: false)),
         payload: payload,
       );
-      await p.cancel(id: _alarmId);
-      if (counting) await _scheduleAlarm(p, endsAt, doneTitle ?? '¡Descanso terminado!', doneBody ?? routineName);
+      await _cancelAlarms(p);
+      if (counting) {
+        await _scheduleCountdown(p, endsAt, routineName);
+        await _scheduleAlarm(p, endsAt, doneTitle ?? '¡Descanso terminado!', doneBody ?? routineName);
+      }
     } catch (e) {
       debugPrint('[WorkoutAlerts] onBackground: $e');
     }
   }
 
-  static Future<void> _scheduleAlarm(FlutterLocalNotificationsPlugin p, DateTime when, String title, String body) async {
+  static Future<bool> _canExact(FlutterLocalNotificationsPlugin p) async {
     final android = p.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
-    final exact = android == null || await android.canScheduleExactNotifications() == true;
+    return android == null || await android.canScheduleExactNotifications() == true;
+  }
+
+  /// Tics de los últimos 5 s: uno por segundo, con sonido corto y vibración,
+  /// que se quitan solos. El canal es nuevo porque Android fija el sonido de
+  /// un canal al crearlo.
+  static Future<void> _scheduleCountdown(FlutterLocalNotificationsPlugin p, DateTime endsAt, String routineName) async {
+    if (!await _canExact(p)) return; // sin alarmas exactas llegarían desordenados
+    final now = DateTime.now();
+    for (var s = countdownFrom; s >= 1; s--) {
+      final at = endsAt.subtract(Duration(seconds: s));
+      if (!at.isAfter(now.add(const Duration(milliseconds: 300)))) continue;
+      await p.zonedSchedule(
+        id: _tickBaseId + (countdownFrom - s),
+        scheduledDate: tz.TZDateTime.from(at, tz.UTC),
+        notificationDetails: NotificationDetails(
+          android: AndroidNotificationDetails(
+            'workout_countdown_v1',
+            'Cuenta atrás del descanso',
+            channelDescription: 'Tic en los últimos 5 segundos del descanso',
+            importance: Importance.high,
+            priority: Priority.high,
+            category: AndroidNotificationCategory.alarm,
+            sound: const RawResourceAndroidNotificationSound('countdown_tick'),
+            audioAttributesUsage: AudioAttributesUsage.notification,
+            enableVibration: true,
+            vibrationPattern: Int64List.fromList([0, 120]),
+            timeoutAfter: 1500,
+            autoCancel: true,
+          ),
+          iOS: const DarwinNotificationDetails(presentSound: true, interruptionLevel: InterruptionLevel.timeSensitive),
+        ),
+        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        title: '$s…',
+        body: 'Prepárate · $routineName',
+        payload: payload,
+      );
+    }
+  }
+
+  static Future<void> _scheduleAlarm(FlutterLocalNotificationsPlugin p, DateTime when, String title, String body) async {
+    final exact = await _canExact(p);
     await p.zonedSchedule(
       id: _alarmId,
       scheduledDate: tz.TZDateTime.from(when, tz.UTC),
-      notificationDetails: const NotificationDetails(
+      notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
-          'workout_alarm',
+          // Canal nuevo (v2): pi-pi-pi-pi propio en vez del sonido del sistema.
+          'workout_alarm_v2',
           'Fin del descanso',
-          channelDescription: 'Suena cuando termina el descanso o la cuenta atrás',
+          channelDescription: 'Pi-pi-pi-pi cuando termina el descanso o la cuenta atrás',
           importance: Importance.max,
           priority: Priority.max,
           category: AndroidNotificationCategory.alarm,
+          sound: const RawResourceAndroidNotificationSound('rest_end'),
           // Sonido de notificación: el sistema baja la música un momento, no la pausa.
           audioAttributesUsage: AudioAttributesUsage.notification,
           enableVibration: true,
+          // Cuatro vibraciones fuertes, a la par de los pitidos.
+          vibrationPattern: Int64List.fromList([0, 160, 70, 160, 70, 160, 70, 160]),
+          fullScreenIntent: false,
         ),
-        iOS: DarwinNotificationDetails(presentSound: true, interruptionLevel: InterruptionLevel.timeSensitive),
+        iOS: const DarwinNotificationDetails(presentSound: true, interruptionLevel: InterruptionLevel.timeSensitive),
       ),
-      androidScheduleMode: exact ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle,
+      // Como alarma: Android no la atrasa aunque el teléfono esté en reposo.
+      androidScheduleMode: exact ? AndroidScheduleMode.alarmClock : AndroidScheduleMode.inexactAllowWhileIdle,
       title: title,
       body: body,
       payload: payload,
     );
+  }
+
+  static Future<void> _cancelAlarms(FlutterLocalNotificationsPlugin p) async {
+    await p.cancel(id: _alarmId);
+    for (var i = 0; i < countdownFrom; i++) {
+      await p.cancel(id: _tickBaseId + i);
+    }
   }
 
   /// Vuelve a primer plano, termina o se descarta: fuera avisos.
@@ -155,7 +218,7 @@ class WorkoutAlerts {
     if (p == null) return;
     try {
       await p.cancel(id: _liveId);
-      await p.cancel(id: _alarmId);
+      await _cancelAlarms(p);
     } catch (_) {}
   }
 }
