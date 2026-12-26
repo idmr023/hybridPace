@@ -41,6 +41,8 @@ class LeagueBreakdown {
   final int gamesPoints;
   final double runKm;
   final int runsPoints;
+  final int tests;
+  final int testsPoints;
   final int total;
 
   const LeagueBreakdown({
@@ -52,6 +54,8 @@ class LeagueBreakdown {
     this.gamesPoints = 0,
     this.runKm = 0,
     this.runsPoints = 0,
+    this.tests = 0,
+    this.testsPoints = 0,
     this.total = 0,
   });
 
@@ -67,6 +71,8 @@ class LeagueBreakdown {
       gamesPoints: _int(part('games')['points']),
       runKm: _double(part('runs')['km']),
       runsPoints: _int(part('runs')['points']),
+      tests: _int(part('tests')['count']),
+      testsPoints: _int(part('tests')['points']),
       total: _int(j['total']),
     );
   }

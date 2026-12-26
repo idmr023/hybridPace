@@ -13,6 +13,7 @@ const StepEntry = require('../models/StepEntry');
 const Workout = require('../models/Workout');
 const GameScore = require('../models/GameScore');
 const TrackingSession = require('../models/TrackingSession');
+const SkillAttempt = require('../models/SkillAttempt');
 const User = require('../models/User');
 
 const TIMEZONE = 'America/Lima';
@@ -44,6 +45,8 @@ const POINTS = {
   maxGamesPerDay: 5,
   perKm: 20,                 // 20 pts por km de carrera en vivo finalizada
   maxKmPerRun: 50,
+  perTest: 15,               // 15 pts por prueba personal (flexiones en 1 min…)
+  maxTestsPerDay: 3,
 };
 
 const CACHE_MS = Number.isFinite(Number(process.env.LEAGUE_CACHE_MS))
@@ -100,6 +103,7 @@ function emptyBreakdown() {
     workouts: { count: 0, points: 0 },
     games: { count: 0, points: 0 },
     runs: { km: 0, points: 0 },
+    tests: { count: 0, points: 0 },
     total: 0,
   };
 }
@@ -107,7 +111,7 @@ function emptyBreakdown() {
 // Puntos de varios usuarios en una semana: 4 agregaciones en total.
 async function computePoints(userIds, week) {
   const ids = userIds.map((id) => new mongoose.Types.ObjectId(String(id)));
-  const [steps, workouts, games, runs] = await Promise.all([
+  const [steps, workouts, games, runs, tests] = await Promise.all([
     // Pasos: un mismo día puede estar registrado en varios retos (son los mismos pasos del
     // podómetro) → se toma el MÁXIMO por (usuario, día), con tope diario.
     StepEntry.aggregate([
@@ -135,6 +139,14 @@ async function computePoints(userIds, week) {
       { $match: { runner: { $in: ids }, status: 'completed', endedAt: { $gte: week.start, $lt: week.end } } },
       { $group: { _id: '$runner', km: { $sum: { $min: [{ $ifNull: ['$totalDistance', 0] }, POINTS.maxKmPerRun] } } } },
     ]),
+    SkillAttempt.aggregate([
+      { $match: { user: { $in: ids }, createdAt: { $gte: week.start, $lt: week.end } } },
+      { $group: {
+        _id: { u: '$user', d: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: TZ_MONGO } } },
+        n: { $sum: 1 },
+      } },
+      { $group: { _id: '$_id.u', count: { $sum: { $min: ['$n', POINTS.maxTestsPerDay] } } } },
+    ]),
   ]);
 
   const map = new Map();
@@ -159,8 +171,13 @@ async function computePoints(userIds, week) {
     b.runs.km = Math.round(r.km * 100) / 100;
     b.runs.points = Math.floor(r.km * POINTS.perKm);
   }
+  for (const r of tests) {
+    const b = map.get(String(r._id));
+    b.tests.count = r.count;
+    b.tests.points = r.count * POINTS.perTest;
+  }
   for (const b of map.values()) {
-    b.total = b.steps.points + b.workouts.points + b.games.points + b.runs.points;
+    b.total = b.steps.points + b.workouts.points + b.games.points + b.runs.points + b.tests.points;
   }
   return map;
 }

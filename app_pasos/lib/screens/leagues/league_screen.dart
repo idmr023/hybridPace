@@ -408,6 +408,7 @@ class _BreakdownSheet extends StatelessWidget {
             line(Icons.fitness_center_rounded, AppTheme.secondary, 'Gimnasio', '${b.workouts} entrenos · ${r('perWorkout', '50')} pts c/u (máx. ${r('maxWorkoutsPerDay', '2')}/día)', b.workoutsPoints),
             line(Icons.sports_esports_rounded, AppTheme.gold, 'Sprint', '${b.games} partidas · ${r('perGame', '10')} pts c/u (máx. ${r('maxGamesPerDay', '5')}/día)', b.gamesPoints),
             line(Icons.route_rounded, AppTheme.tertiary, 'Carreras en vivo', '${b.runKm.toStringAsFixed(2)} km · ${r('perKm', '20')} pts por km', b.runsPoints),
+            line(Icons.military_tech_rounded, AppTheme.gold, 'Pruebas personales', '${b.tests} pruebas · ${r('perTest', '15')} pts c/u (máx. ${r('maxTestsPerDay', '3')}/día)', b.testsPoints),
             const Divider(color: AppTheme.border),
             Row(
               children: [

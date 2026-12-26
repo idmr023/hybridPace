@@ -33,10 +33,11 @@ Ambos widgets públicos no reciben argumentos y toman el token de `AuthProvider`
 | Gimnasio (`Workout`) | 50 pts por entrenamiento | 2 por día |
 | Sprint (`GameScore`) | 10 pts por partida | 5 por día (además del límite de intentos del juego) |
 | Carreras en vivo (`TrackingSession`, `status: 'completed'`, por `endedAt`) | 20 pts por km (`floor(km × 20)`) | 50 km por carrera |
+| Pruebas personales (`SkillAttempt`, ver docs/FRIENDS.md) | 15 pts por intento | 3 por día |
 
 **Dedupe de pasos**: el mismo día puede estar registrado en varios retos (son los mismos pasos del podómetro, `StepEntry` es único por `user+challenge+date`). Se toma el **máximo** por `(usuario, día)`, no la suma. Luego se aplica el tope diario y se suma la semana. Puntos de pasos = `floor(pasosSemana / 100)`.
 
-Cálculo: 4 agregaciones por grupo (todas con `user: { $in: miembros }`), usando los índices existentes `{user, challenge, date}`, `{user, date}`, `{user, createdAt}`, `{runner, status}`. Caché en memoria por grupo de 15 s (`LEAGUE_CACHE_MS`, `0` la desactiva).
+Cálculo: 5 agregaciones por grupo (todas con `user: { $in: miembros }`), usando los índices existentes `{user, challenge, date}`, `{user, date}`, `{user, createdAt}`, `{runner, status}`. Caché en memoria por grupo de 15 s (`LEAGUE_CACHE_MS`, `0` la desactiva).
 
 ## Zonas y resultado
 
