@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../config/theme.dart';
 import '../../services/run_features_api.dart';
 import '../../widgets/player_avatar.dart';
+import '../arena/arena_create_screen.dart';
 import '../run_features/rf_common.dart';
 
 /// Red de amigos: buscar por usuario, solicitudes recibidas (aceptar o
@@ -237,11 +238,21 @@ class _FriendsScreenState extends State<FriendsScreen> {
                 ),
               for (final f in friends)
                 _person(f['user'] as Map,
-                    trailing: PopupMenuButton<String>(
-                      tooltip: 'Opciones',
-                      onSelected: (_) => _confirmRemove(f),
-                      itemBuilder: (_) => const [PopupMenuItem(value: 'remove', child: Text('Quitar amigo'))],
-                    )),
+                    trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                      IconButton(
+                        key: ValueKey('challenge_${(f['user'] as Map)['_id']}'),
+                        tooltip: 'Retar',
+                        icon: const Icon(Icons.sports_mma_outlined),
+                        onPressed: () => Navigator.push(context, MaterialPageRoute(
+                          builder: (_) => ArenaCreateScreen(friendId: (f['user'] as Map)['_id'].toString()),
+                        )),
+                      ),
+                      PopupMenuButton<String>(
+                        tooltip: 'Opciones',
+                        onSelected: (_) => _confirmRemove(f),
+                        itemBuilder: (_) => const [PopupMenuItem(value: 'remove', child: Text('Quitar amigo'))],
+                      ),
+                    ])),
             ],
             if (outgoing.isNotEmpty) ...[
               _title('Enviadas'),
