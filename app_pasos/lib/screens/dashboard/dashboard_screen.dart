@@ -1,8 +1,11 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import '../../config/theme.dart';
 
 import '../../services/dashboard_api.dart';
 import '../../widgets/dashboard/body_map.dart';
+import '../../widgets/ui_kit.dart';
+import '../training/training_hub_screen.dart';
 
 /// «Mi panel»: recuperación, plan, mapa muscular, última carrera y
 /// nutrición en una pantalla, cada vista con su frase. Oscuro azul con
@@ -33,17 +36,18 @@ class DashboardScreen extends StatefulWidget {
   State<DashboardScreen> createState() => _DashboardScreenState();
 }
 
-/// Colores del panel (validados contra el fondo con el validador de paletas).
+/// Colores del panel: los de la app (fondo negro, tarjetas grises, naranja de
+/// la marca). Las series se validaron contra la tarjeta (#141415).
 class Dash {
-  static const bgTop = Color(0xFF0E1830);
-  static const bgBottom = Color(0xFF070C1A);
-  static const glass = Color(0x14FFFFFF);
-  static const glassBorder = Color(0x22FFFFFF);
-  static const text = Color(0xFFEAF0FF);
-  static const muted = Color(0xFF8FA3C7);
-  static const faint = Color(0xFF55688F);
+  static const bgTop = AppTheme.background;
+  static const bgBottom = AppTheme.background;
+  static const glass = AppTheme.surface;
+  static const glassBorder = AppTheme.border;
+  static const text = AppTheme.white;
+  static const muted = AppTheme.grey;
+  static const faint = AppTheme.darkGrey;
   static const run = Color(0xFF338CED); // serie 1
-  static const gym = Color(0xFFE76624); // serie 2
+  static const gym = AppTheme.brand; // serie 2
   static const good = Color(0xFF0AAC23);
   static const warning = Color(0xFFFBB315);
   static const critical = Color(0xFFDC3C3D);
@@ -91,6 +95,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     _share ??= d['shareWithCoach'] == true;
     final cards = <Widget>[
       if (d['recovery'] is Map) RecoveryCard(data: d['recovery'] as Map),
+      if (d['form'] is Map) FormCard(data: d['form'] as Map, onOpenTraining: widget.coachView ? null : () => pushScreen(context, const TrainingHubScreen())),
       if (d['plan'] is Map) PlanCard(data: d['plan'] as Map, today: d['today']?.toString() ?? ''),
       if (d['muscles'] is Map) MuscleCard(data: d['muscles'] as Map),
       if (d['run'] is Map) RunCard(data: d['run'] as Map),
@@ -160,10 +165,10 @@ class _Glass extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: Dash.glass, border: Border.all(color: Dash.glassBorder), borderRadius: BorderRadius.circular(16)),
+      decoration: BoxDecoration(color: Dash.glass, border: Border.all(color: Dash.glassBorder), borderRadius: AppTheme.corners),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Icon(icon, size: 16, color: Dash.muted),
+          Icon(icon, size: 16, color: AppTheme.primary),
           const SizedBox(width: 6),
           Expanded(
             child: Text(label.toUpperCase(), overflow: TextOverflow.ellipsis, style: const TextStyle(color: Dash.muted, fontSize: 11, letterSpacing: 1.2, fontWeight: FontWeight.w600)),
@@ -208,7 +213,7 @@ FlTitlesData _bottomOnly(String Function(int i) label, {double reserved = 18}) =
 
 BarTouchData _tooltip(String Function(int i) text) => BarTouchData(
       touchTooltipData: BarTouchTooltipData(
-        getTooltipColor: (_) => const Color(0xFF1B2747),
+        getTooltipColor: (_) => AppTheme.surfaceAlt,
         getTooltipItem: (g, _, __, ___) => BarTooltipItem(text(g.x), const TextStyle(color: Dash.text, fontSize: 12)),
       ),
     );
@@ -295,7 +300,7 @@ class RecoveryCard extends StatelessWidget {
                       borderRadius: _rodRadius,
                       rodStackItems: [
                         BarChartRodStackItem(0, _n(load[i]['runMin']).toDouble(), Dash.run),
-                        BarChartRodStackItem(_n(load[i]['runMin']).toDouble(), (_n(load[i]['runMin']) + _n(load[i]['gymMin'])).toDouble(), Dash.gym, BorderSide(color: Dash.bgTop, width: 1)),
+                        BarChartRodStackItem(_n(load[i]['runMin']).toDouble(), (_n(load[i]['runMin']) + _n(load[i]['gymMin'])).toDouble(), Dash.gym, BorderSide(color: Dash.glass, width: 1)),
                       ],
                     ),
                   ]),
@@ -324,6 +329,100 @@ class _Legend extends StatelessWidget {
             Text(label, style: const TextStyle(color: Dash.muted, fontSize: 11)),
           ]),
       ]);
+}
+
+// ───── Estado de forma ─────
+
+/// Lo de Entrenamiento en el panel: frescura, forma física y fatiga de las
+/// últimas 4 semanas, carga aguda/crónica y tiempos estimados por VDOT.
+class FormCard extends StatelessWidget {
+  final Map data;
+  final VoidCallback? onOpenTraining;
+  const FormCard({super.key, required this.data, this.onOpenTraining});
+
+  @override
+  Widget build(BuildContext context) {
+    final history = (data['history'] as List? ?? []).cast<Map>();
+    final preds = (data['predictions'] as List? ?? []).cast<Map>();
+    final vdot = data['vdot'];
+    String time(num sec) {
+      final s = sec.round();
+      final h = s ~/ 3600, m = (s % 3600) ~/ 60, r = s % 60;
+      return h > 0 ? '$h:${'$m'.padLeft(2, '0')}:${'$r'.padLeft(2, '0')}' : '$m:${'$r'.padLeft(2, '0')}';
+    }
+
+    final values = [for (final h in history) ...[_n(h['ctl']).toDouble(), _n(h['atl']).toDouble()]];
+    final maxY = values.isEmpty ? 1.0 : values.reduce((a, b) => a > b ? a : b) * 1.15 + 1;
+    return _Glass(
+      label: 'Estado de forma',
+      icon: Icons.monitor_heart_outlined,
+      headline: _s(data['headline']),
+      detail: _s(data['detail']),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(child: _stat('${_n(data['ctl']).round()}', 'Forma física')),
+          Expanded(child: _stat('${_n(data['atl']).round()}', 'Fatiga')),
+          Expanded(child: _stat(vdot == null ? '—' : '$vdot', 'VDOT')),
+          Expanded(child: _stat('${data['last30DaysKm'] ?? 0}', 'Km en 30 días')),
+        ]),
+        if (history.length > 1) ...[
+          const SizedBox(height: 14),
+          const Text('Forma física y fatiga, 4 semanas', style: TextStyle(color: Dash.muted, fontSize: 12)),
+          const SizedBox(height: 6),
+          SizedBox(
+            height: 100,
+            child: LineChart(LineChartData(
+              minY: 0,
+              maxY: maxY,
+              gridData: const FlGridData(show: false),
+              borderData: FlBorderData(show: false),
+              titlesData: _bottomOnly((i) => i >= 0 && i < history.length && i % 7 == 0 ? _s(history[i]['date']).substring(5) : '', reserved: 18),
+              lineTouchData: LineTouchData(
+                touchTooltipData: LineTouchTooltipData(
+                  getTooltipColor: (_) => AppTheme.surfaceAlt,
+                  getTooltipItems: (spots) => [
+                    for (final s in spots)
+                      LineTooltipItem(
+                        '${s.barIndex == 0 ? 'Forma' : 'Fatiga'} ${s.y.round()}${s.barIndex == 0 ? '\n' : ''}',
+                        const TextStyle(color: Dash.text, fontSize: 12),
+                        children: s.barIndex == 0 ? [TextSpan(text: _s(history[s.x.toInt()]['date']).substring(5), style: const TextStyle(color: Dash.muted, fontSize: 11))] : null,
+                      ),
+                  ],
+                ),
+              ),
+              lineBarsData: [
+                for (final (key, color) in const [('ctl', Dash.run), ('atl', Dash.gym)])
+                  LineChartBarData(
+                    spots: [for (var i = 0; i < history.length; i++) FlSpot(i.toDouble(), _n(history[i][key]).toDouble())],
+                    isCurved: true,
+                    barWidth: 2,
+                    color: color,
+                    dotData: const FlDotData(show: false),
+                  ),
+              ],
+            )),
+          ),
+          const SizedBox(height: 6),
+          const _Legend(items: [('Forma física (42 días)', Dash.run), ('Fatiga (7 días)', Dash.gym)]),
+        ],
+        if (preds.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          const Text('Tiempos estimados hoy', style: TextStyle(color: Dash.muted, fontSize: 12)),
+          const SizedBox(height: 6),
+          Row(children: [for (final p in preds) Expanded(child: _stat(time(_n(p['timeSec'])), _s(p['label'])))]),
+        ],
+        if (onOpenTraining != null) ...[
+          const SizedBox(height: 8),
+          TextButton.icon(
+            key: const ValueKey('form-open-training'),
+            onPressed: onOpenTraining,
+            icon: const Icon(Icons.arrow_forward, size: 16),
+            label: const Text('Ver todo en Entrenamiento'),
+          ),
+        ],
+      ]),
+    );
+  }
 }
 
 // ───── Plan ─────
@@ -546,7 +645,7 @@ class RunCard extends StatelessWidget {
                     titlesData: _bottomOnly((i) => i < splits.length && (splits.length <= 15 || i.isEven) ? '${i + 1}' : ''),
                     lineTouchData: LineTouchData(
                       touchTooltipData: LineTouchTooltipData(
-                        getTooltipColor: (_) => const Color(0xFF1B2747),
+                        getTooltipColor: (_) => AppTheme.surfaceAlt,
                         getTooltipItems: (spots) => [for (final s in spots) LineTooltipItem('Km ${s.x.toInt() + 1}: ${s.y.round()} ppm', const TextStyle(color: Dash.text, fontSize: 12))],
                       ),
                     ),

@@ -80,3 +80,21 @@ test('coach de una cuenta solo de gimnasio: no pregunta por la carrera', () => {
   const runner = companionState({ today: '2026-12-26', name: 'rafa' });
   assert.match(runner.bubble, /a qué carrera vas/);
 });
+
+test('el calentamiento de una rutina de gimnasio queda marcado y sin peso', () => {
+  const { parseRoutineCsv, isWarmupText } = require('../services/routineCsv');
+  const { csv } = splitGym([{ name: 'Día 1 - Lunes', exercises: [
+    { name: 'Bici estática', seconds: 300, warmup: true, weightKg: 10 },
+    { name: 'Movilidad de cadera', reps: '10' },
+    { name: 'Press de banca', sets: 4, reps: '8', weightKg: 60 },
+  ] }]);
+  const rows = parseRoutineCsv(csv).routines[0].rows;
+  assert.deepEqual(rows.map((r) => r.warmup), [true, true, false]);
+  assert.equal(rows[0].weightKg, null);
+  assert.equal(rows[2].weightKg, 60);
+  assert.equal(isWarmupText('Entrada en calor'), true);
+  assert.equal(isWarmupText('Sentadilla'), false);
+  // Un bloque "# Calentamiento" marca sus filas.
+  const block = parseRoutineCsv('# Calentamiento\nejercicio;reps\nJumping jacks;30\n').routines[0];
+  assert.equal(block.rows[0].warmup, true);
+});

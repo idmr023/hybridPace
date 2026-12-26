@@ -332,7 +332,7 @@ function recoveryView({ risk, checks = [], sleepHours = null, yesterdayHard = fa
       ? 'Aún no hay datos para estimar tu recuperación.'
       : level === 'good' ? `La recuperación va bien. Preparación ${score}.` : level === 'ok' ? `Recuperación a medias. Preparación ${score}.` : `Toca recuperar. Preparación ${score}.`,
     detail: !known
-      ? 'Responde «¿cómo te fue?» en Inicio y corre unos días: con eso se calcula.'
+      ? 'Responde «¿cómo te fue?» al coach (el botón de la derecha) y corre unos días: con eso se calcula.'
       : level === 'good' ? 'Puedes hacer la sesión que toca.' : level === 'ok' ? 'Haz la sesión, pero sin forzar el ritmo.' : 'Hoy, suave o descanso.',
     factors,
     acwr,
@@ -342,6 +342,26 @@ function recoveryView({ risk, checks = [], sleepHours = null, yesterdayHard = fa
   };
 }
 
+/** Frase del estado de forma (frescura TSB y carga aguda/crónica). */
+function formText({ tsb, form, acwr, status }) {
+  const headline = {
+    fresh: 'Estás fresco: buen momento para apretar.',
+    neutral: 'Forma estable: carga y descanso en equilibrio.',
+    productive: 'Estás asimilando carga: cansancio normal.',
+    overreached: 'Mucha fatiga acumulada: baja un poco.',
+  }[form] || 'Forma estable.';
+  const load = status === 'building'
+    ? 'Aún junta historial para medir el riesgo de lesión (21 días).'
+    : status === 'danger'
+      ? `Subiste la carga muy rápido (${acwr}× tu media): riesgo de lesión alto.`
+      : status === 'caution'
+        ? `Carga en aumento (${acwr}× tu media): vigila molestias.`
+        : status === 'detraining'
+          ? `Entrenas menos que tu media (${acwr}×): estás perdiendo forma.`
+          : `Carga en zona segura (${acwr}× tu media).`;
+  return { headline, detail: `Frescura ${tsb > 0 ? '+' : ''}${tsb}. ${load}` };
+}
+
 module.exports = {
-  MUSCLES, planView, muscleView, musclesFor, hardSets, runView, hrDrift, nutritionView, recoveryView, addDays, localDay, fmtPace, fmtTime,
+  MUSCLES, planView, muscleView, musclesFor, hardSets, runView, hrDrift, nutritionView, recoveryView, formText, addDays, localDay, fmtPace, fmtTime,
 };

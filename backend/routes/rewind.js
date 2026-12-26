@@ -12,6 +12,7 @@ const { fillTrackingShapes, stravaShapes, runsQuery, loadOutings } = require('..
 const { periodOf, buildPeriodSummary } = require('../services/periodSummary');
 
 // «Tu Rewind»: el resumen del año. Ver services/rewind.js y docs/REWIND.md.
+const { backfillStrava } = require('../services/stravaBackfill');
 const router = express.Router();
 
 function tzOf(req) {
@@ -22,6 +23,8 @@ function tzOf(req) {
 /** Todo lo del año de [user] y su Rewind (null si no tuvo actividad). */
 async function rewindFor(user, year, tz) {
   const { from, to } = yearRange(year, tz);
+  // Todo el año de Strava, no solo lo sincronizado desde que se conectó.
+  await backfillStrava(user, from, to);
   const [runs, trainings, workouts, stepDays, records, clubs] = await Promise.all([
     runsQuery(user._id, from, to),
     TrainingSession.find({ user: user._id, startDate: { $gte: from, $lt: to } })
@@ -64,6 +67,7 @@ const placeOf = (user) => [user.province || user.department, user.country].filte
 /** Resumen en video de [user] para [period] (de periodOf). strava: false para
  *  el coach. null si no hubo salidas con distancia. */
 async function summaryFor(user, period, tz, { strava = true } = {}) {
+  if (strava) await backfillStrava(user, period.from, period.to);
   const data = await loadOutings(user._id, period.from, period.to, { strava });
   return buildPeriodSummary({ period, tz, name: user.displayName || user.username, place: placeOf(user), ...data });
 }

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import '../../config/theme.dart';
 
 /// Silueta de frente y espalda con cada zona coloreada según las series
 /// duras (`sets` por clave de `utils/dashboard.js` MUSCLES). Dibujo propio y
@@ -29,7 +30,7 @@ class BodyMap extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 4),
-        Text(label, style: const TextStyle(fontSize: 11, color: Color(0xFF8FA3C7))),
+        Text(label, style: const TextStyle(fontSize: 11, color: AppTheme.grey)),
       ]);
 }
 
@@ -38,8 +39,8 @@ class BodyMapPainter extends CustomPainter {
   final bool front;
   BodyMapPainter({required this.sets, required this.front});
 
-  static const base = Color(0xFF22304D);
-  static const hot = Color(0xFFE76624); // un solo tono: más intenso = más series
+  static const base = AppTheme.borderStrong;
+  static const hot = AppTheme.brand; // un solo tono: más intenso = más series
 
   Color colorFor(String key) {
     final maxSets = sets.values.fold<num>(0, (a, b) => math.max(a, b));

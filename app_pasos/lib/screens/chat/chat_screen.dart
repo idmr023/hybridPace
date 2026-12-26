@@ -11,7 +11,9 @@ import '../../widgets/ui_kit.dart';
 import '../coach/marathon_coach_screen.dart';
 
 class ChatScreen extends StatefulWidget {
-  const ChatScreen({super.key});
+  /// Arriba del chat (en la pestañita del coach: la pregunta del día).
+  final Widget? top;
+  const ChatScreen({super.key, this.top});
 
   @override
   State<ChatScreen> createState() => _ChatScreenState();
@@ -65,7 +67,7 @@ class _ChatScreenState extends State<ChatScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const SizedBox(height: 16),
+            SizedBox(height: widget.top != null ? 4 : 16),
             Row(
               children: [
                 Tooltip(
@@ -154,6 +156,13 @@ class _ChatScreenState extends State<ChatScreen> {
               ],
             ),
             const SizedBox(height: 14),
+            if (widget.top != null) ...[
+              ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.4),
+                child: SingleChildScrollView(child: widget.top),
+              ),
+              const SizedBox(height: 12),
+            ],
             // El coach de maratón (perfil, check-in del domingo y bitácora)
             // vive aquí, junto al chat que usa esos mismos datos.
             Container(

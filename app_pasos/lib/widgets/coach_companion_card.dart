@@ -14,7 +14,7 @@ import '../services/coach_reminders.dart';
 import '../services/run_features_api.dart';
 import 'coach_avatar.dart';
 
-/// Coach compañero en Inicio: un avatar que sabe qué te toca hoy y si ya
+/// Coach compañero (en la pestañita del botón del coach): un avatar que sabe qué te toca hoy y si ya
 /// corriste, y te pregunta "¿ya entrenaste?" / "¿cómo te fue?". Tu respuesta
 /// queda en el diario y en el chat. GET/POST/DELETE /api/coach/today.
 /// Ver docs/COACH_COMPANION.md.

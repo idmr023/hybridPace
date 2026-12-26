@@ -1,3 +1,4 @@
+import 'package:app_pasos/screens/posters/posters_screen.dart';
 import 'package:app_pasos/widgets/cover_run_picker.dart';
 import 'package:app_pasos/widgets/home_shortcuts.dart';
 import 'package:flutter/material.dart';
@@ -17,9 +18,32 @@ void main() {
       data: const MediaQueryData(size: Size(320, 640), textScaler: TextScaler.linear(2)),
       child: const MaterialApp(home: Scaffold(body: SingleChildScrollView(child: HomeShortcuts()))),
     ));
-    expect(find.text('Social runs cerca'), findsOneWidget);
-    expect(find.text('Crear portada'), findsOneWidget);
+    expect(find.text('Plan de carrera'), findsOneWidget);
+    expect(find.text('Entrenamiento'), findsOneWidget);
+    expect(find.text('Crear afiches'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Inicio sin correr: Mi semana en vez del plan; sin deportes, sin Entrenamiento', (tester) async {
+    await tester.pumpWidget(_app(const HomeShortcuts(showPlan: false, showTraining: false)));
+    expect(find.text('Mi semana'), findsOneWidget);
+    expect(find.text('Plan de carrera'), findsNothing);
+    expect(find.text('Entrenamiento'), findsNothing);
+    expect(find.text('Crear afiches'), findsOneWidget);
+  });
+
+  testWidgets('Crear afiches filtra fotos y videos', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: PostersScreen(showRewind: false)));
+    expect(find.text('Portada de una carrera'), findsOneWidget);
+    expect(find.text('Resumen del mes o del año'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('posters-video')));
+    await tester.pump();
+    expect(find.text('Portada de una carrera'), findsNothing);
+    expect(find.text('Resumen del mes o del año'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('posters-photo')));
+    await tester.pump();
+    expect(find.text('Dibujo de una ruta'), findsOneWidget);
+    expect(find.text('Resumen del mes o del año'), findsNothing);
   });
 
   testWidgets('portadas: lista carreras terminadas con distancia y despliega el resto', (tester) async {

@@ -47,7 +47,7 @@ const PROMPT_CLASSIFY = `- Clasifica cada ejercicio en UNA sola parte, sin repet
 const PROMPT_PARTS = {
   plan: `- "plan": mi plan de carrera día a día. Solo los días en que corro, más los días solo de gimnasio (con "gym" y sin km). En cada día pon en "gym" el nombre EXACTO de la rutina de gimnasio que toca ese día (el mismo "name" que en "gym"), y en "run" el nombre exacto de la rutina de correr si ese día hay técnica o series. Omite los días de descanso.
   type: easy (rodaje suave), long (fondo), tempo, intervals (series), quality (cuestas, fartlek, calidad), technique (técnica + trote), recovery (regenerativo), race (la carrera objetivo). km es un número.`,
-  gym: `- "gym": cada rutina de gimnasio con sus ejercicios en orden. Por repeticiones: reps = "8-10", "12" o "al fallo". Por tiempo: "seconds": 30 y sin reps. weightKg es el peso que uso ahora (número) o null si es con peso corporal o no lo sé. restSec es el descanso en segundos. Si la rutina es de un día fijo, ponlo en el nombre ("Día 3 - Viernes").`,
+  gym: `- "gym": cada rutina de gimnasio con sus ejercicios en orden. Por repeticiones: reps = "8-10", "12" o "al fallo". Por tiempo: "seconds": 30 y sin reps. weightKg es el peso que uso ahora (número) o null si es con peso corporal o no lo sé. restSec es el descanso en segundos. Si la rutina es de un día fijo, ponlo en el nombre ("Día 3 - Viernes"). Si la rutina trae calentamiento (bici, movilidad, activación), ponlo al inicio con "warmup": true: no cuenta como entrenamiento.`,
   runs: `- "runs": rutinas de resistencia que repito (series, tempo, cuestas) y de técnica de carrera. sport = run | trail | ride (bici) | swim (natación), por defecto run; type = intervals, tempo, hills, technique (técnica de carrera)… Cada paso: kind = warmup | run | interval | cooldown | drill (técnica); usa km o min (al nadar o en técnica puedes usar m, metros, o seconds); en interval pon repeat y la recuperación en restKm o restMin; en drill pon el nombre del ejercicio en "name", las series en "sets" y la distancia (m) o el tiempo (seconds) de cada una; target es el ritmo o zona ("4:30" por km; al nadar "1:45" por 100 m; en bici "28 km/h" o "Z2"). Trail y bici: gain = desnivel positivo en m. Natación: poolM (25 o 50), stroke = free | back | breast | fly | im | kick | choice, equipment = [pull, board, fins, paddles, snorkel] y sendOff = "sales cada" en segundos.`,
   nutrition: `- "nutrition": mi plan de comidas por tipo de día en "days": rest (descanso), easy (día suave), hard (series, tempo, calidad), long (fondo), carbLoad (carga de carbohidratos antes de la carrera), race (día de carrera). Cada comida: meal (desayuno, media mañana, almuerzo, merienda, cena, pre, post), time "HH:MM", food (qué como y cuánto), y kcal, carbsG, proteinG, fatG en números si los sé o null. Pon solo los tipos de día que tenga. "gel": el gel o carbohidrato que tomo corriendo y sus gramos de carbohidratos.`,
 };
@@ -278,7 +278,9 @@ function splitGym(list) {
       const exName = str(pick(ex, ['name', 'nombre', 'ejercicio']), 120);
       if (!exName) continue;
       if (isDrill(ex)) { steps.push(drillStep(ex)); continue; }
-      const w = pick(ex, ['weightKg', 'peso', 'weight', 'kg']);
+      const kind = String(pick(ex, ['kind', 'type', 'tipo']) ?? '').toLowerCase();
+      const warm = ex.warmup === true || ex.calentamiento === true || /warm|calenta/.test(kind);
+      const w = warm ? null : pick(ex, ['weightKg', 'peso', 'weight', 'kg']);
       const sec = secondsOf(ex);
       lines.push([
         name, exName,
@@ -286,7 +288,7 @@ function splitGym(list) {
         sec ? `${sec}s` : pick(ex, ['reps', 'repeticiones']) ?? '',
         w == null ? '' : String(w).replace('.', ','),
         pick(ex, ['restSec', 'descanso', 'rest']) ?? '',
-        str(pick(ex, ['notes', 'notas']), 200),
+        warm ? `Calentamiento${pick(ex, ['notes', 'notas']) ? ` · ${str(pick(ex, ['notes', 'notas']), 180)}` : ''}` : str(pick(ex, ['notes', 'notas']), 200),
       ].map(csvCell).join(';'));
     }
     if (steps.length) drills.push({ routine: name, steps: steps.slice(0, 30) });

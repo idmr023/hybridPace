@@ -5,6 +5,7 @@ import '../config/theme.dart';
 import '../models/app_features.dart';
 import '../models/user.dart';
 import '../widgets/desktop_side_nav.dart';
+import '../widgets/coach_fab.dart';
 import '../providers/auth_provider.dart';
 import '../providers/challenge_provider.dart';
 import '../providers/step_provider.dart';
@@ -68,7 +69,7 @@ class MainShell extends StatefulWidget {
         if (user?.usesSports ?? true) MainShell.tabRun,
         if (user?.uses(AppFeature.gym) ?? true) MainShell.tabGym,
         if (SportChoice.live(user).isNotEmpty) MainShell.tabLive,
-        MainShell.tabCoach,
+        // El coach no es pestaña: es el botón flotante (CoachFab).
         MainShell.tabProfile,
         if (wide) ...[MainShell.tabClubs, MainShell.tabAnalysis, MainShell.tabCoachPanel],
       ];
@@ -113,12 +114,47 @@ class _MainShellState extends State<MainShell>
   late final Set<int> _visited = {0, widget.initialTab};
 
   void _goToTab(int index) {
+    // «Ir al coach» abre su pestañita, sin salir de donde estás.
+    if (index == MainShell.tabCoach) {
+      _openCoach();
+      return;
+    }
     if (index == _currentIndex) return;
     setState(() {
       _currentIndex = index;
       _visited.add(index);
     });
     _fade.forward(from: 0.35);
+  }
+
+  bool _coachOpen = false;
+
+  Future<void> _openCoach() async {
+    if (_coachOpen) return;
+    _coachOpen = true;
+    await showCoachSheet(
+      context,
+      wrap: (ctx, child) => MainShellScope(
+        goToTab: (t) {
+          if (t == MainShell.tabCoach) return; // ya está en el coach
+          Navigator.pop(ctx);
+          _goToTab(t);
+        },
+        child: child,
+      ),
+    );
+    _coachOpen = false;
+  }
+
+  /// El contenido de las pestañas con el botón del coach a la derecha, por
+  /// encima del botón flotante de cada pantalla (que queda a 16 px del borde).
+  Widget _withCoach(Widget child) {
+    final keyboard = MediaQuery.of(context).viewInsets.bottom > 0;
+    return Stack(children: [
+      Positioned.fill(child: child),
+      if (!keyboard && context.watch<AuthProvider>().user != null)
+        Positioned(right: 12, bottom: 88, child: CoachFab(onTap: _openCoach)),
+    ]);
   }
 
   @override
@@ -169,8 +205,8 @@ class _MainShellState extends State<MainShell>
     CoachReminders.instance.tapped.addListener(_onReminderTap);
   }
 
-  /// Tocar un recordatorio del coach: Inicio (donde pregunta "¿cómo te fue?")
-  /// o el check-in del domingo. Uno de salida abre su detalle.
+  /// Tocar un recordatorio del coach: su pestañita (donde pregunta "¿cómo te
+  /// fue?") o el check-in del domingo. Uno de salida abre su detalle.
   void _onReminderTap() {
     final payload = CoachReminders.instance.tapped.value;
     if (payload == null || !mounted) return;
@@ -191,6 +227,8 @@ class _MainShellState extends State<MainShell>
     _goToTab(MainShell.tabHome);
     if (payload == 'weekly') {
       Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WeeklyCheckinScreen()));
+    } else {
+      _openCoach();
     }
   }
 
@@ -324,7 +362,7 @@ class _MainShellState extends State<MainShell>
               selectedIndex: tabs.indexOf(_currentIndex),
               onSelected: (i) => _goToTab(tabs[i]),
             ),
-            Expanded(child: _tabStack(wide: true)),
+            Expanded(child: _withCoach(_tabStack(wide: true))),
           ],
         ),
       ),
@@ -336,7 +374,7 @@ class _MainShellState extends State<MainShell>
     final selected = tabs.indexOf(_currentIndex);
     return Scaffold(
       backgroundColor: AppTheme.background,
-      body: SafeArea(child: _tabStack(wide: false)),
+      body: SafeArea(child: _withCoach(_tabStack(wide: false))),
       bottomNavigationBar: DecoratedBox(
         decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppTheme.border))),
         child: NavigationBar(

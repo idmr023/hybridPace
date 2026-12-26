@@ -3,13 +3,15 @@ import 'package:flutter/material.dart';
 import '../../config/theme.dart';
 import '../../services/arena_api.dart';
 import '../run_features/rf_common.dart';
+import '../../widgets/steps_challenge_tab.dart';
 import '../social/friends_screen.dart';
 import 'arena_create_screen.dart';
 import 'arena_detail_screen.dart';
 import 'skill_test_screen.dart';
 
-/// Retos: con amigos (10 tipos, 1 vs 1 o en grupo, por código o invitación)
-/// y personales (pruebas con nivel Bronce → Leyenda). Ver docs/FRIENDS.md.
+/// Retos: con amigos (10 tipos, 1 vs 1 o en grupo, por código o invitación),
+/// personales (pruebas con nivel Bronce → Leyenda) y pasos (pasos de hoy,
+/// contador automático y duelos con apuesta). Ver docs/FRIENDS.md.
 class ArenaScreen extends StatefulWidget {
   final ArenaApi api;
   final int initialTab;
@@ -98,7 +100,7 @@ class _ArenaScreenState extends State<ArenaScreen> {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 2,
+      length: 3,
       initialIndex: widget.initialTab,
       child: Scaffold(
         appBar: AppBar(
@@ -110,7 +112,7 @@ class _ArenaScreenState extends State<ArenaScreen> {
               onPressed: () => _open(const FriendsScreen()),
             ),
           ],
-          bottom: const TabBar(tabs: [Tab(text: 'Con amigos'), Tab(text: 'Personales')]),
+          bottom: const TabBar(tabs: [Tab(text: 'Con amigos'), Tab(text: 'Personales'), Tab(text: 'Pasos')]),
         ),
         floatingActionButton: Builder(
           builder: (ctx) => FloatingActionButton.extended(
@@ -124,7 +126,7 @@ class _ArenaScreenState extends State<ArenaScreen> {
             ? (_error == null
                 ? const Center(child: CircularProgressIndicator())
                 : ListView(children: [RfEmpty(icon: Icons.cloud_off, title: 'No se pudo cargar', subtitle: _error)]))
-            : TabBarView(children: [_friendsTab(), _personalTab()]),
+            : TabBarView(children: [_friendsTab(), _personalTab(), const StepsChallengeTab()]),
       ),
     );
   }
@@ -166,9 +168,6 @@ class _ArenaScreenState extends State<ArenaScreen> {
             const RfSectionTitle('Terminados'),
             for (final c in finished) _challengeCard(c),
           ],
-          const SizedBox(height: 8),
-          const Text('Los duelos de pasos con apuesta siguen en Inicio → Retos de pasos.',
-              style: TextStyle(color: AppTheme.darkGrey, fontSize: 12)),
         ],
       ),
     );
