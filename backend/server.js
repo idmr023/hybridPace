@@ -193,6 +193,7 @@ app.use('/api/nutrition', require('./routes/nutrition'));
 app.use('/api/run-workouts', require('./routes/runWorkouts'));
 app.use('/api/import', require('./routes/importBundle'));
 app.use('/api/social-runs', require('./routes/socialRuns'));
+app.use('/api/friends', require('./routes/friends'));
 // Inscripción pública a eventos de clubes (sin cuenta). Ver docs/PANEL.md.
 app.use('/api/public', require('./routes/publicEvents'));
 

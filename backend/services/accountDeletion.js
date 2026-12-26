@@ -67,7 +67,7 @@ const OWNED = {
 
 // Colecciones compartidas: cada una tiene su propio tratamiento abajo.
 const SHARED = [
-  'Challenge', 'ChangeRequest', 'Club', 'ClubEvent', 'ClubOuting', 'EventRegistration', 'LeagueGroup', 'LiveMessage',
+  'Challenge', 'ChangeRequest', 'Club', 'ClubEvent', 'ClubOuting', 'EventRegistration', 'Friendship', 'LeagueGroup', 'LiveMessage',
   'OutingSeries', 'Segment', 'SessionComment', 'TrackingLocation', 'TrackingSession', 'TrainingGroup',
 ];
 
@@ -213,6 +213,7 @@ async function deleteAccount(user) {
   await LeagueGroup.updateMany({ members: id }, { $pull: { members: id } });
   await SessionComment.deleteMany({ $or: [{ athlete: id }, { author: id }] });
   await ChangeRequest.deleteMany({ athlete: id });
+  await require('../models/Friendship').deleteMany({ $or: [{ a: id }, { b: id }] });
   await ChangeRequest.updateMany({ resolvedBy: id }, { $set: { resolvedBy: null } });
   // Planes de comidas que hizo como coach: quedan en el atleta, sin su nombre.
   await NutritionPlan.updateMany({ coach: id }, { $set: { coach: null } });

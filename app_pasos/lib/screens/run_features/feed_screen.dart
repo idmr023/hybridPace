@@ -5,7 +5,7 @@ import '../../config/theme.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/run_features_api.dart';
 import '../tracking/tracking_spectator_screen.dart';
-import 'clubs_screen.dart';
+import '../social/friends_screen.dart';
 import 'rf_common.dart';
 
 /// Feed de actividad: carreras de compañeros de club y rivales de retos, con
@@ -61,7 +61,17 @@ class _FeedScreenState extends State<FeedScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Amigos')),
+      appBar: AppBar(title: const Text('Amigos'), actions: [
+        IconButton(
+          key: const ValueKey('feedAddFriends'),
+          tooltip: 'Mis amigos',
+          icon: const Icon(Icons.person_add_alt_1),
+          onPressed: () async {
+            await Navigator.push(context, MaterialPageRoute(builder: (_) => const FriendsScreen()));
+            _load();
+          },
+        ),
+      ]),
       body: RefreshIndicator(
         onRefresh: _load,
         child: _items == null
@@ -74,13 +84,16 @@ class _FeedScreenState extends State<FeedScreen> {
                       icon: Icons.dynamic_feed,
                       title: _friends == 0 ? 'Aún no tienes amigos en la app' : 'Sin carreras recientes',
                       subtitle: _friends == 0
-                          ? 'Tus amigos son tus compañeros de club y tus rivales de retos. Únete a un club para ver sus carreras aquí.'
+                          ? 'Agrega amigos por su usuario, o únete a un club: sus carreras aparecerán aquí.'
                           : 'Cuando tus amigos corran, sus carreras aparecerán aquí para que les mandes energía.',
                       action: _friends == 0
                           ? FilledButton.icon(
-                              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ClubsScreen())),
-                              icon: const Icon(Icons.groups),
-                              label: const Text('Ir a clubes'),
+                              onPressed: () async {
+                                await Navigator.push(context, MaterialPageRoute(builder: (_) => const FriendsScreen()));
+                                _load();
+                              },
+                              icon: const Icon(Icons.person_add_alt_1),
+                              label: const Text('Agregar amigos'),
                             )
                           : null,
                     ),
