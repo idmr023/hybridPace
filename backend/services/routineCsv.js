@@ -53,6 +53,12 @@ function detectSep(lines) {
   return best;
 }
 
+/** El texto dice que es calentamiento (no cuenta como entrenamiento). */
+const WARMUP_RE = /\b(calentamiento|calentar|warm ?up|movilidad|activacion|entrada en calor)\b/;
+function isWarmupText(s) {
+  return WARMUP_RE.test(norm(s));
+}
+
 // ───── Columnas ─────
 
 const HEADER_ALIASES = {
@@ -199,6 +205,8 @@ function parseRoutineCsv(text, { defaultName = 'Rutina importada', defaultUnit =
       loadNote: weight?.note || '',
       restTime: parseIntIn(get('rest'), 0, 3600) ?? 90,
       notes: get('notes').slice(0, 200),
+      // Calentamiento: por el nombre, la nota o un bloque "# Calentamiento".
+      warmup: isWarmupText(input) || isWarmupText(get('notes')) || (!!section && isWarmupText(section)),
       warnings: [],
     };
     if (repsRaw && !reps) row.warnings.push(`repeticiones "${repsRaw}" no entendidas: puse 10`);
@@ -361,5 +369,5 @@ Empuje;Fondos;3;Al fallo;corporal;90;\r
 `;
 
 module.exports = {
-  parseRoutineCsv, matchExercise, indexCatalog, routinesToCsv, customId, parseReps, parseWeight, toEnglish, norm, splitCsvLine, TEMPLATE,
+  parseRoutineCsv, isWarmupText, matchExercise, indexCatalog, routinesToCsv, customId, parseReps, parseWeight, toEnglish, norm, splitCsvLine, TEMPLATE,
 };

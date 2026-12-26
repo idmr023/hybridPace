@@ -12,6 +12,7 @@ import 'routine_config_screen.dart';
 import 'routine_confirm_screen.dart';
 import 'routine_detail_screen.dart';
 import '../../models/routine.dart';
+import '../../utils/routine_warmup.dart';
 import '../../utils/routine_order.dart';
 import 'routine_import_screen.dart';
 
@@ -285,7 +286,8 @@ class _GymScreenState extends State<GymScreen> {
   /// La rutina de hoy (su nombre dice el día): a un toque de empezar. El
   /// calentamiento se ofrece dentro, antes de iniciar.
   Widget _buildToday(Routine routine) {
-    final sets = routine.exercises.fold<int>(0, (n, e) => n + e.sets);
+    final ex = routine.exercises.where((e) => !isWarmupExercise(e)).toList();
+    final sets = ex.fold<int>(0, (n, e) => n + e.sets);
     return Container(
       key: const ValueKey('gym-today'),
       margin: const EdgeInsets.only(bottom: 16),
@@ -297,7 +299,7 @@ class _GymScreenState extends State<GymScreen> {
         Text(routine.name, style: AppTheme.titleLarge),
         const SizedBox(height: 2),
         Text(
-          '${routine.exercises.length} ejercicios · $sets series · ${routine.exercises.map((e) => e.exerciseName).take(3).join(', ')}${routine.exercises.length > 3 ? '…' : ''}',
+          '${ex.length} ejercicios · $sets series · ${ex.map((e) => e.exerciseName).take(3).join(', ')}${ex.length > 3 ? '…' : ''}',
           style: AppTheme.bodySmall,
         ),
         const SizedBox(height: 12),
@@ -314,7 +316,7 @@ class _GymScreenState extends State<GymScreen> {
   }
 
   Widget _buildRoutineCard(routine) {
-    final exerciseCount = routine.exercises.length;
+    final exerciseCount = routine.isWarmup ? routine.exercises.length : routine.exercises.where((e) => !isWarmupExercise(e)).length;
     return GlassCard(
       width: double.infinity,
       margin: const EdgeInsets.only(bottom: 12),

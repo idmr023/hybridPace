@@ -106,3 +106,12 @@ test('recuperación: sin 4 semanas de historial no usa la carga', () => {
   assert.equal(w.has, true);
   assert.equal(w.score, 86);
 });
+
+test('estado de forma: frase por frescura y carga', () => {
+  assert.deepEqual(D.formText({ tsb: 18.2, form: 'fresh', acwr: 1.1, status: 'optimal' }), {
+    headline: 'Estás fresco: buen momento para apretar.',
+    detail: 'Frescura +18.2. Carga en zona segura (1.1× tu media).',
+  });
+  assert.match(D.formText({ tsb: -35, form: 'overreached', acwr: 1.6, status: 'danger' }).detail, /riesgo de lesión alto/);
+  assert.match(D.formText({ tsb: 0, form: 'neutral', acwr: null, status: 'building' }).detail, /21 días/);
+});

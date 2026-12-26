@@ -9,6 +9,7 @@ import '../../providers/gym_provider.dart';
 import '../../widgets/screen_top_bar.dart';
 import '../../widgets/ui_kit.dart';
 import '../../data/warmups.dart';
+import '../../utils/routine_warmup.dart';
 import 'routine_builder_screen.dart';
 import 'warmup_player_screen.dart';
 import 'workout_screen.dart';
@@ -74,14 +75,16 @@ class _RoutineDetailScreenState extends State<RoutineDetailScreen> {
   }
 
   void _start(Routine routine) {
-    if (routine.exercises.isEmpty) return;
+    // El calentamiento de la rutina ya se hizo antes: no es parte del entrenamiento.
+    final training = routine.exercises.where((e) => !isWarmupExercise(e)).toList();
+    if (training.isEmpty) return;
     Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => WorkoutScreen(
           routineName: routine.name,
           // Copias: el entrenamiento puede sumar series sin tocar la rutina.
-          exercises: routine.exercises.map((e) => e.copy()).toList(),
+          exercises: training.map((e) => e.copy()).toList(),
           routineId: routine.id,
         ),
       ),
@@ -101,10 +104,12 @@ class _RoutineDetailScreenState extends State<RoutineDetailScreen> {
   Widget build(BuildContext context) {
     final gym = context.watch<GymProvider>();
     final routine = _current(gym);
-    final warmup = suggestWarmupFor(routine.exercises.map((e) => e.exerciseName));
-    final totalSets = routine.exercises.fold<int>(0, (s, e) => s + e.sets);
+    // Lo que la rutina trae como calentamiento va en «Calentar primero».
+    final training = routine.exercises.where((e) => !isWarmupExercise(e)).toList();
+    final warmup = routineWarmup(routine) ?? suggestWarmupFor(training.map((e) => e.exerciseName));
+    final totalSets = training.fold<int>(0, (s, e) => s + e.sets);
     // Estimación: 45 s por serie + el descanso de cada una.
-    final estMin = (routine.exercises.fold<int>(0, (s, e) => s + e.sets * (45 + e.restTime)) / 60).round();
+    final estMin = (training.fold<int>(0, (s, e) => s + e.sets * (45 + e.restTime)) / 60).round();
 
     return Scaffold(
       body: SafeArea(
@@ -130,20 +135,24 @@ class _RoutineDetailScreenState extends State<RoutineDetailScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
                 children: [
                   Row(children: [
-                    Expanded(child: StatBlock(value: '${routine.exercises.length}', label: 'Ejercicios')),
+                    Expanded(child: StatBlock(value: '${training.length}', label: 'Ejercicios')),
                     Expanded(child: StatBlock(value: '$totalSets', label: 'Series')),
                     Expanded(child: StatBlock(value: '~$estMin', unit: 'min', label: 'Duración')),
                   ]),
                   const SizedBox(height: 20),
-                  if (routine.exercises.isEmpty)
+                  if (training.length < routine.exercises.length) ...[
+                    WarmupStepRow(warmup: warmup, onOpen: () => pushScreen(context, WarmupPlayerScreen(warmup: warmup))),
+                    const SizedBox(height: 12),
+                  ],
+                  if (training.isEmpty)
                     Text('Esta rutina no tiene ejercicios. Toca el lápiz para agregarlos.', style: AppTheme.bodyMedium)
                   else
-                    for (var i = 0; i < routine.exercises.length; i++)
+                    for (var i = 0; i < training.length; i++)
                       _ExerciseTile(
                         index: i,
-                        exercise: routine.exercises[i],
-                        progress: gym.progressFor(routine.exercises[i].exerciseId),
-                        imageUrl: _imageFor(gym, routine.exercises[i].exerciseId),
+                        exercise: training[i],
+                        progress: gym.progressFor(training[i].exerciseId),
+                        imageUrl: _imageFor(gym, training[i].exerciseId),
                       ),
                 ],
               ),
@@ -152,7 +161,7 @@ class _RoutineDetailScreenState extends State<RoutineDetailScreen> {
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
               decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppTheme.border))),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                if (routine.exercises.isNotEmpty)
+                if (training.isNotEmpty)
                   SizedBox(
                     width: double.infinity,
                     child: TextButton.icon(
@@ -167,7 +176,7 @@ class _RoutineDetailScreenState extends State<RoutineDetailScreen> {
                   child: ElevatedButton.icon(
                     icon: const Icon(Icons.play_arrow),
                     label: const Text('Iniciar entrenamiento'),
-                    onPressed: routine.exercises.isEmpty ? null : () => _start(routine),
+                    onPressed: training.isEmpty ? null : () => _start(routine),
                   ),
                 ),
               ]),

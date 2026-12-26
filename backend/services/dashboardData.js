@@ -12,6 +12,8 @@ const NutritionDay = require('../models/NutritionDay');
 const DailyCheck = require('../models/DailyCheck');
 const WeeklyCheckin = require('../models/WeeklyCheckin');
 const RunnerProfile = require('../models/RunnerProfile');
+const TrainingProfile = require('../models/TrainingProfile');
+const analysis = require('./trainingAnalysisService');
 const D = require('../utils/dashboard');
 const { assessInjuryRisk } = require('../utils/runStats');
 const { dailyTargets, dayKindFor, sumMeals, KIND_LABEL } = require('../utils/nutritionStats');
@@ -52,7 +54,7 @@ async function runsSince(userId, since, { strava }) {
  * run, nutrition, recovery} } (una parte en false sale como null).
  */
 async function buildDashboard(userId, { tz = -300, now = new Date(), strava = true, parts = {} } = {}) {
-  const want = { plan: true, muscles: true, run: true, nutrition: true, recovery: true, ...parts };
+  const want = { plan: true, muscles: true, run: true, nutrition: true, recovery: true, form: true, ...parts };
   const today = D.localDay(now, tz);
   const yesterday = D.addDays(today, -1);
   const since35 = new Date(now.getTime() - 35 * DAY_MS);
@@ -123,7 +125,38 @@ async function buildDashboard(userId, { tz = -300, now = new Date(), strava = tr
       load14,
     });
   }
+  if (want.form) out.form = await formView(userId, now, { strava });
   return out;
 }
 
-module.exports = { buildDashboard, runsSince };
+/**
+ * Estado de forma (lo de Entrenamiento): forma física (CTL), fatiga (ATL),
+ * frescura (TSB), relación de carga aguda/crónica y ritmos por VDOT, con las
+ * sesiones de los últimos 120 días. Sin Strava para el coach. null sin datos.
+ */
+async function formView(userId, now, { strava }) {
+  const since = new Date(now.getTime() - 120 * DAY_MS);
+  const [sessions, profile] = await Promise.all([
+    TrainingSession.find({ user: userId, startDate: { $gte: since }, ...(strava ? {} : { source: { $ne: 'strava' } }) })
+      .select('-laps -streams').lean(),
+    TrainingProfile.findOne({ user: userId }).lean(),
+  ]);
+  if (!sessions.length) return null;
+  const s = analysis.buildTrainingSummary(sessions, profile, now);
+  const l = s.load;
+  return {
+    ...D.formText(l),
+    ctl: l.ctl,
+    atl: l.atl,
+    tsb: l.tsb,
+    form: l.form,
+    acwr: l.acwr,
+    status: l.status,
+    history: (l.history || []).slice(-28),
+    vdot: s.fitness?.vdot ?? null,
+    predictions: (s.fitness?.predictions || []).map((p) => ({ label: p.label, timeSec: p.timeSec })),
+    last30DaysKm: s.totals?.last30DaysKm ?? 0,
+  };
+}
+
+module.exports = { buildDashboard, runsSince, formView };

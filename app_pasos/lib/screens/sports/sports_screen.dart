@@ -1,14 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../config/theme.dart';
-import '../../data/warmups.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/sport_choice.dart';
 import '../../utils/run_workout_format.dart';
 import '../../widgets/today_plan_card.dart';
 import '../../widgets/ui_kit.dart';
 import '../../widgets/weather_card.dart';
-import '../gym/warmup_player_screen.dart';
 import '../run_features/clubs_screen.dart';
 import '../run_features/plan_screen.dart';
 import '../run_features/safety_screen.dart';
@@ -120,7 +118,6 @@ class _SportsScreenState extends State<SportsScreen> {
       builder: (context, sport, _) {
         final running = sport == 'run' || sport == 'trail';
         final swim = sport == 'swim';
-        final warmup = warmupForSport(sport);
         return Scaffold(
           backgroundColor: AppTheme.background,
           floatingActionButton: FloatingActionButton(
@@ -150,12 +147,6 @@ class _SportsScreenState extends State<SportsScreen> {
                   title: 'Entrenamiento',
                   subtitle: 'Carga, ritmos y todas tus sesiones (Strava incluido)',
                   onTap: () => pushScreen(context, const TrainingHubScreen()),
-                ),
-                NavRow(
-                  icon: Icons.self_improvement,
-                  title: 'Calentamiento',
-                  subtitle: '${warmup.title} · ~${warmup.minutes} min',
-                  onTap: () => pushScreen(context, WarmupPlayerScreen(warmup: warmup)),
                 ),
                 if (!swim)
                   NavRow(

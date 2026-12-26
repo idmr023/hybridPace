@@ -147,10 +147,15 @@ async function saveRoutineImport(userId, routines, { replace = false } = {}) {
     } else {
       byName.delete(r.name.toLowerCase()); // dos rutinas iguales en el archivo: la 2.ª ya no pisa a la 1.ª
     }
+    // Una rutina solo de calentamiento queda marcada como tal; si va dentro de
+    // una rutina, el ejercicio se guarda como «Calentamiento: …» (la app lo
+    // muestra en «Calentar primero» y no lo cuenta como entrenamiento).
+    const allWarmup = rows.every((x) => x.warmup);
+    const warmName = (x) => (routineCsv.isWarmupText(x.input.split(/\s+/)[0]) ? x.input : `Calentamiento: ${x.input}`).slice(0, 200);
     const mapped = mapRoutineExercises(rows.slice(0, 50).map((x) => ({
-      exerciseId: x.exercise?.id || routineCsv.customId(x.input),
+      exerciseId: x.warmup && !allWarmup ? routineCsv.customId(warmName(x)) : x.exercise?.id || routineCsv.customId(x.input),
       // El nombre que escribió el usuario manda si no hubo coincidencia.
-      exerciseName: x.exercise ? x.exercise.name : x.input,
+      exerciseName: x.warmup && !allWarmup ? warmName(x) : x.exercise ? x.exercise.name : x.input,
       sets: x.sets,
       reps: x.reps,
       restTime: x.restTime,
@@ -162,11 +167,11 @@ async function saveRoutineImport(userId, routines, { replace = false } = {}) {
       await Routine.updateOne({ _id: replaceId, user: userId }, { $set: { exercises: mapped.value } });
       created.push({ _id: replaceId, name, count: mapped.value.length, replaced: true });
     } else {
-      const routine = await Routine.create({ user: userId, name, exercises: mapped.value });
+      const routine = await Routine.create({ user: userId, name, exercises: mapped.value, ...(allWarmup ? { isWarmup: true } : {}) });
       created.push({ _id: routine._id, name, count: mapped.value.length });
     }
     for (const x of rows) {
-      if (x.weightKg == null) continue;
+      if (x.weightKg == null || x.warmup) continue;
       const id = x.exercise?.id || routineCsv.customId(x.input);
       await ExerciseProgress.findOneAndUpdate(
         { user: userId, exercise: id },

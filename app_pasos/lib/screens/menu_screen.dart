@@ -13,15 +13,13 @@ import 'dashboard/dashboard_screen.dart';
 import 'body/body_screen.dart';
 import 'delete_account_screen.dart';
 import 'features_screen.dart';
-import 'rewind/activity_summary_screen.dart';
-import 'rewind/rewind_screen.dart';
+import 'posters/posters_screen.dart';
 import 'admin/club_verifications_screen.dart';
 import 'run_mode_screen.dart';
 import '../models/app_features.dart';
 import 'nutrition/nutrition_screen.dart';
 import 'games/game_hub_screen.dart';
 import 'wallet/wallet_screen.dart';
-import 'routes/routes_screen.dart';
 import 'profile_screen.dart';
 import 'run_features/clubs_screen.dart';
 import 'run_features/feed_screen.dart';
@@ -88,17 +86,15 @@ class MenuScreen extends StatelessWidget {
           ),
           const Padding(padding: EdgeInsets.fromLTRB(16, 8, 16, 0), child: LeagueSummaryCard()),
           const SectionLabel('Actividad'),
-          const RewindEntry(compact: true),
           RowGroup(children: [
             NavRow(icon: Icons.bar_chart, title: 'Estadísticas', subtitle: 'Pasos por semana y mes', onTap: () => pushScreen(context, const AnalyticsScreen())),
-            NavRow(icon: Icons.movie_outlined, title: 'Resumen en video', subtitle: 'Tu mes o tu año animado, para compartir', onTap: () => pushScreen(context, ActivitySummaryScreen.mine())),
             NavRow(icon: Icons.space_dashboard_outlined, title: 'Mi panel', subtitle: 'Plan, músculos, carrera, comidas y recuperación', onTap: () => pushScreen(context, DashboardScreen.mine())),
             NavRow(icon: Icons.insights_outlined, title: 'Mi progreso', subtitle: 'Récords y riesgo de lesión', onTap: () => pushScreen(context, const ProgressDashboardScreen())),
             if (user?.uses(AppFeature.body) ?? true)
               NavRow(icon: Icons.monitor_weight_outlined, title: 'Peso y medidas', subtitle: 'Tendencia, objetivo y medidas', onTap: () => pushScreen(context, const BodyScreen())),
             if (user?.uses(AppFeature.nutrition) ?? true)
               NavRow(icon: Icons.restaurant_outlined, title: 'Nutrición', subtitle: 'Comidas, agua y plan de carrera', onTap: () => pushScreen(context, const NutritionScreen())),
-            NavRow(icon: Icons.photo_outlined, title: 'Rutas y portadas', subtitle: 'Strava, diseños y fotos', onTap: () => pushScreen(context, const RoutesScreen())),
+            NavRow(icon: Icons.auto_awesome_outlined, title: 'Crear afiches', subtitle: 'Portadas, dibujos de ruta y videos', onTap: () => pushScreen(context, const PostersScreen())),
           ]),
           const SectionLabel('Comunidad'),
           RowGroup(children: [

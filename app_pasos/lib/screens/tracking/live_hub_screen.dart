@@ -203,33 +203,6 @@ class _LiveHubScreenState extends State<LiveHubScreen> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message), backgroundColor: AppTheme.error));
   }
 
-  /// Modo de prueba (solo builds de desarrollo): elige el ritmo y arranca
-  /// una carrera con GPS simulado, sin tener que salir a caminar.
-  Future<void> _startSimulated() async {
-    final pace = await showDialog<SimulatedPace>(
-      context: context,
-      builder:
-          (ctx) => SimpleDialog(
-            backgroundColor: AppTheme.surface,
-            title: const Text('Recorrido simulado'),
-            children: [
-              const Padding(
-                padding: EdgeInsets.fromLTRB(24, 0, 24, 8),
-                child: Text(
-                  'Genera puntos GPS falsos (con ruido realista) desde tu última '
-                  'ubicación conocida. Si cargas un GPX, sigue esa ruta. Todo lo '
-                  'demás es real: km, subida al servidor y mapa del espectador.',
-                  style: TextStyle(color: Colors.white70, fontSize: 13),
-                ),
-              ),
-              for (final p in SimulatedPace.values) SimpleDialogOption(onPressed: () => Navigator.pop(ctx, p), child: Text(p.label)),
-            ],
-          ),
-    );
-    if (pace == null || !mounted) return;
-    await _startAsRunner(simulation: pace);
-  }
-
   /// Carrera de un evento del club con seguimiento en vivo: pide el código de
   /// inscripción y el documento (como en la web del evento). La carrera sale en
   /// el mapa del evento (/e/:slug/vivo) y el tiempo oficial se calcula por GPS.
@@ -238,7 +211,6 @@ class _LiveHubScreenState extends State<LiveHubScreen> {
     if (!mounted) return;
     final code = TextEditingController(text: prefs.getString('event_reg_code') ?? '');
     final doc = TextEditingController(text: prefs.getString('event_reg_doc') ?? '');
-    var simulated = false;
     final ok = await showDialog<bool>(
       context: context,
       builder:
@@ -265,13 +237,6 @@ class _LiveHubScreenState extends State<LiveHubScreen> {
                         ),
                         const SizedBox(height: 8),
                         TextField(controller: doc, decoration: const InputDecoration(labelText: 'Número de documento')),
-                        if (GpsSimulator.isAvailable)
-                          CheckboxListTile(
-                            contentPadding: EdgeInsets.zero,
-                            value: simulated,
-                            onChanged: (v) => setLocal(() => simulated = v ?? false),
-                            title: const Text('GPS simulado (modo desarrollo)', style: TextStyle(fontSize: 13)),
-                          ),
                       ],
                     ),
                   ),
@@ -293,7 +258,7 @@ class _LiveHubScreenState extends State<LiveHubScreen> {
     await prefs.setString('event_reg_code', reg['code']!);
     await prefs.setString('event_reg_doc', reg['doc']!);
     if (!mounted) return;
-    await _startAsRunner(simulation: simulated ? SimulatedPace.correr : null, eventRegistration: reg);
+    await _startAsRunner(eventRegistration: reg);
   }
 
   Future<void> _startAsRunner({SimulatedPace? simulation, Map<String, String>? eventRegistration}) async {
@@ -568,16 +533,6 @@ class _LiveHubScreenState extends State<LiveHubScreen> {
                         ),
                       const SizedBox(height: 6),
                       Text('Comparte tu GPS con un enlace o entra con un código de 6 caracteres.', style: AppTheme.bodySmall),
-                      if (GpsSimulator.isAvailable && running)
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: TextButton.icon(
-                            key: const ValueKey('startSimulatedRun'),
-                            onPressed: _isLoading ? null : _startSimulated,
-                            icon: const Icon(Icons.science_outlined, size: 18),
-                            label: const Text('Probar con recorrido simulado (modo desarrollo)'),
-                          ),
-                        ),
                     ],
                   ),
                 ),

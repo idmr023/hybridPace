@@ -16,6 +16,12 @@ Map<String, dynamic> sample({bool coach = false, bool shared = true}) {
         {'date': '2027-01-21', 'type': 'intervals', 'title': '6x800', 'km': 9, 'done': false, 'missed': false, 'gym': 'Pierna'},
       ],
     },
+    'form': {
+      'headline': 'Estás asimilando carga: cansancio normal.', 'detail': 'Frescura -12.4. Carga en zona segura (1.1× tu media).',
+      'ctl': 38.2, 'atl': 50.6, 'tsb': -12.4, 'vdot': 47.5, 'last30DaysKm': 142.3,
+      'history': [for (var i = 0; i < 28; i++) {'date': '2027-01-${(i % 28 + 1).toString().padLeft(2, '0')}', 'ctl': 30 + i * 0.3, 'atl': 35 + (i % 7) * 3}],
+      'predictions': [{'label': '5K', 'timeSec': 1255}, {'label': '10K', 'timeSec': 2610}, {'label': 'Media maratón', 'timeSec': 5790}, {'label': 'Maratón', 'timeSec': 12100}],
+    },
     'run': {
       'has': true, 'headline': 'Rodaje: 6 km en 30:30.', 'detail': 'La deriva cardiaca fue 4,9 %: tu base aeróbica aguantó.', 'km': 6, 'time': '30:30', 'pace': '5:05',
       'avgHr': 152, 'drift': 4.9, 'splits': [for (var i = 0; i < 6; i++) split(i)],
@@ -58,8 +64,11 @@ void main() {
     );
     expect(find.text('La recuperación va bien. Preparación 81.'), findsOneWidget);
     expect(find.text('81'), findsOneWidget);
-    expect(find.text('4 de 5 sesiones hechas este mes.'), findsOneWidget);
-    for (final h in ['Las piernas llevan la carga.', 'Rodaje: 6 km en 30:30.', '70 g de proteína hoy. Faltan 40 g.']) {
+    // Estado de forma: maratón estimado por VDOT.
+    await t.scrollUntilVisible(find.text('Estás asimilando carga: cansancio normal.'), 200, scrollable: find.byType(Scrollable).first);
+    await t.scrollUntilVisible(find.text('3:21:40'), 200, scrollable: find.byType(Scrollable).first);
+    expect(find.text('Forma física (42 días)'), findsOneWidget);
+    for (final h in ['4 de 5 sesiones hechas este mes.', 'Las piernas llevan la carga.', 'Rodaje: 6 km en 30:30.', '70 g de proteína hoy. Faltan 40 g.']) {
       await t.scrollUntilVisible(find.text(h), 300, scrollable: find.byType(Scrollable).first);
       expect(find.text(h), findsOneWidget);
     }

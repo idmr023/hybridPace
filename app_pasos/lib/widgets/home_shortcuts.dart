@@ -1,24 +1,23 @@
 import 'package:flutter/material.dart';
 
 import '../config/theme.dart';
-import '../screens/main_shell.dart';
-import '../screens/routes/routes_screen.dart';
-import '../screens/run_features/social_runs_screen.dart';
+import '../screens/posters/posters_screen.dart';
+import '../screens/run_features/plan_screen.dart';
 import '../screens/run_features/week_calendar_screen.dart';
+import '../screens/training/training_hub_screen.dart';
 import 'ui_kit.dart';
 
-/// Accesos directos de Inicio a lo que no se ve en la barra inferior.
+/// Lo principal de Inicio: Plan de carrera, Entrenamiento y Crear afiches.
+/// Quien no corre ve «Mi semana» en lugar del plan; sin deportes, no ve
+/// Entrenamiento.
 class HomeShortcuts extends StatelessWidget {
-  /// Acceso a la pestaña Deportes (la cuenta usa algún deporte).
-  final bool showSports;
+  /// Corre o hace trail: plan de carrera.
+  final bool showPlan;
 
-  /// Social runs: solo para quien corre o hace trail.
-  final bool showSocialRuns;
+  /// Usa algún deporte (correr, trail, bici, natación): Entrenamiento.
+  final bool showTraining;
 
-  /// Portadas de rutas para compartir: solo para quien corre.
-  final bool showCovers;
-
-  const HomeShortcuts({super.key, this.showSports = true, this.showSocialRuns = true, this.showCovers = true});
+  const HomeShortcuts({super.key, this.showPlan = true, this.showTraining = true});
 
   @override
   Widget build(BuildContext context) {
@@ -27,76 +26,83 @@ class HomeShortcuts extends StatelessWidget {
       child: Column(
         spacing: 8,
         children: [
-          if (showSports || showSocialRuns || showCovers)
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 8,
-              children: [
-                if (showSports)
-                  _Shortcut(
-                  icon: Icons.directions_run,
-                  label: 'Salir a correr',
-                  accent: true,
-                  onTap: () => MainShellScope.of(context)?.goToTab(MainShell.tabLive),
-                ),
-                if (showSocialRuns)
-                  _Shortcut(
-                  icon: Icons.groups_outlined,
-                  label: 'Social runs cerca',
-                  onTap: () => pushScreen(context, const SocialRunsScreen()),
-                ),
-                if (showCovers)
-                  _Shortcut(
-                  icon: Icons.auto_awesome_outlined,
-                  label: 'Crear portada',
-                  onTap: () => pushScreen(context, const RoutesScreen()),
-                ),
-              ],
-            ),
-          ),
-          RowGroup(margin: EdgeInsets.zero, children: [
-            NavRow(
+          if (showPlan)
+            _MainCard(
+              key: const ValueKey('home-plan'),
+              icon: Icons.event_note_outlined,
+              title: 'Plan de carrera',
+              subtitle: 'Lo que te toca cada día hasta tu carrera',
+              onTap: () => pushScreen(context, const PlanScreen()),
+            )
+          else
+            _MainCard(
+              key: const ValueKey('home-week'),
               icon: Icons.calendar_today_outlined,
               title: 'Mi semana',
-              subtitle: showSocialRuns ? 'Gimnasio y carreras en un calendario' : 'Tus entrenamientos en un calendario',
+              subtitle: 'Tus entrenamientos en un calendario',
               onTap: () => pushScreen(context, const WeekCalendarScreen()),
             ),
-          ]),
+          if (showTraining)
+            _MainCard(
+              key: const ValueKey('home-training'),
+              icon: Icons.monitor_heart_outlined,
+              title: 'Entrenamiento',
+              subtitle: 'Lo que ya hiciste: carga, ritmos y sesiones',
+              onTap: () => pushScreen(context, const TrainingHubScreen()),
+            ),
+          _MainCard(
+            key: const ValueKey('home-posters'),
+            icon: Icons.auto_awesome_outlined,
+            title: 'Crear afiches',
+            subtitle: 'Portadas, dibujos de ruta y videos de tu mes o año',
+            onTap: () => pushScreen(context, const PostersScreen()),
+          ),
         ],
       ),
     );
   }
 }
 
-class _Shortcut extends StatelessWidget {
+class _MainCard extends StatelessWidget {
   final IconData icon;
-  final String label;
-  final bool accent;
+  final String title;
+  final String subtitle;
   final VoidCallback onTap;
-  const _Shortcut({required this.icon, required this.label, required this.onTap, this.accent = false});
+  const _MainCard({super.key, required this.icon, required this.title, required this.subtitle, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
-    return Expanded(
-      child: Semantics(
-        button: true,
-        child: Material(
-          color: AppTheme.surface,
-          shape: RoundedRectangleBorder(borderRadius: AppTheme.corners, side: const BorderSide(color: AppTheme.border)),
-          child: InkWell(
-            borderRadius: AppTheme.corners,
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(icon, size: 22, color: accent ? AppTheme.primary : AppTheme.white),
-                  const SizedBox(height: 10),
-                  Text(label, style: AppTheme.bodySmall.copyWith(color: AppTheme.white, fontWeight: FontWeight.w600)),
-                ],
-              ),
+    return Semantics(
+      button: true,
+      child: Material(
+        color: AppTheme.surface,
+        shape: RoundedRectangleBorder(borderRadius: AppTheme.corners, side: const BorderSide(color: AppTheme.border)),
+        child: InkWell(
+          borderRadius: AppTheme.corners,
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(color: AppTheme.primary.withValues(alpha: 0.15), borderRadius: AppTheme.corners),
+                  child: Icon(icon, color: AppTheme.primary),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: AppTheme.titleMedium),
+                      const SizedBox(height: 2),
+                      Text(subtitle, style: AppTheme.bodySmall),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right, color: AppTheme.darkGrey),
+              ],
             ),
           ),
         ),

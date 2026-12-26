@@ -677,3 +677,30 @@ publicar una política de privacidad completa del club/app.
   «Qué toca» y de las rutinas de correr). La lista se recarga al importar.
 - Mi semana: tocar lo que toca abre la ficha de la sesión del plan (o la rutina
   de gimnasio) en vez del plan entero.
+
+## Inicio más simple, coach flotante y afiches (dic 2026)
+
+- Inicio: Plan de carrera, Entrenamiento y Crear afiches (sin correr: Mi semana
+  en lugar del plan; sin deportes, sin Entrenamiento) y Retos si los usa. Ya no
+  muestra el Rewind, la tarjeta del coach ni los pasos.
+- Coach: dejó de ser pestaña. Es un botón pequeño a la derecha en todas las
+  pestañas, encima del botón flotante de cada pantalla
+  (`lib/widgets/coach_fab.dart`). Abre una pestañita con la pregunta del día
+  arriba y el chat debajo. Ir al coach desde cualquier lugar (y las
+  notificaciones del coach) abre esa pestañita.
+- Retos → pestaña **Pasos**: pasos de hoy, contador automático y duelos con
+  apuesta (`lib/widgets/steps_challenge_tab.dart`).
+- Crear afiches (`lib/screens/posters/posters_screen.dart`), con filtro Fotos /
+  Videos: portada de una carrera, dibujo de una ruta, resumen en video del mes
+  o del año y el Rewind.
+- Mi panel con los colores de la app y la tarjeta **Estado de forma** (forma
+  física, fatiga, frescura, carga aguda/crónica, VDOT y tiempos estimados). La
+  vista del coach la calcula sin sesiones de Strava.
+- Rewind y resumen del año: antes de armarse traen de Strava todas las
+  actividades del período, por páginas (`services/stravaBackfill.js`); antes
+  solo se veía lo sincronizado desde que se conectó Strava.
+- Gimnasio: el calentamiento que trae una rutina importada se guarda como
+  «Calentamiento: …» (sin peso ni progresión), se hace en «Calentar primero» y
+  no entra al entrenamiento.
+- Fuera: la fila suelta «Calentamiento» de Deportes y «Probar con recorrido
+  simulado» de En vivo.

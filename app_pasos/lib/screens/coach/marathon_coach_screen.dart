@@ -131,9 +131,9 @@ class _MarathonCoachScreenState extends State<MarathonCoachScreen> {
                         onTap: () => _open(_plan == null ? const SmartImportScreen() : const PlanScreen()),
                         trailing: _plan == null ? null : TextButton(onPressed: () => _open(const SmartImportScreen()), child: const Text('Importar')),
                       ),
-                      const SectionTitle('Diario', hint: 'Lo que le contaste al coach en Inicio, día a día. Toca un día para ver qué te dijo.'),
+                      const SectionTitle('Diario', hint: 'Lo que le contaste al coach cada día. Toca un día para ver qué te dijo.'),
                       if (_days.isEmpty)
-                        Text('Cuando el coach te pregunte en Inicio "¿cómo te fue?", tus respuestas aparecen aquí.', style: AppTheme.bodySmall.copyWith(color: AppTheme.grey))
+                        Text('Cuando el coach (el botón de la derecha) te pregunte "¿cómo te fue?", tus respuestas aparecen aquí.', style: AppTheme.bodySmall.copyWith(color: AppTheme.grey))
                       else
                         DiaryStrip(days: _days),
                       const SectionTitle('Bitácora del running', hint: 'Cada check-in queda guardado: veredicto, km, dolor y sueño.'),
