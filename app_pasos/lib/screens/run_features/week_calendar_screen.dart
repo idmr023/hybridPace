@@ -1,12 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../config/theme.dart';
+import '../../models/routine.dart';
+import '../../providers/gym_provider.dart';
 import '../../services/run_features_api.dart';
 import '../../widgets/ui_kit.dart';
+import '../gym/routine_detail_screen.dart';
 import '../main_shell.dart';
 import '../tracking/run_detail_screen.dart';
 import '../training/training_session_screen.dart';
 import 'plan_screen.dart';
+import 'plan_session_sheet.dart';
 import 'rf_common.dart';
 
 typedef WeekLoader = Future<Map<String, dynamic>> Function(String monday);
@@ -71,8 +76,42 @@ class _WeekCalendarScreenState extends State<WeekCalendarScreen> {
     if (picked != null && mounted) setState(() => _monday = mondayOf(picked));
   }
 
-  Future<void> _open(Map<String, dynamic> item, Future<void> Function() reload) async {
+  /// La rutina de gimnasio con ese nombre, si el usuario la tiene.
+  Routine? _routineNamed(String? name) {
+    if (name == null || name.isEmpty) return null;
+    final list = context.read<GymProvider?>()?.routines ?? const <Routine>[];
+    final key = name.trim().toLowerCase();
+    return list.where((r) => r.name.trim().toLowerCase() == key).firstOrNull;
+  }
+
+  Future<void> _open(Map<String, dynamic> item, Future<void> Function() reload, String today) async {
     final ref = (item['ref'] as Map?)?.cast<String, dynamic>() ?? const {};
+    // Lo que toca según el plan: su ficha (qué toca, distancia, gym del día).
+    final session = (item['session'] as Map?)?.cast<String, dynamic>();
+    if (session != null && item['status'] != 'done') {
+      await showPlanSessionSheet(
+        context,
+        session,
+        today: today,
+        icon: planTypeIcon[session['type']] ?? '🏃',
+        onToggle: session['_id'] == null
+            ? null
+            : (s) async {
+                await RunFeaturesApi.instance.patch('/plan/sessions/${s['_id']}', {'done': s['done'] != true});
+                await reload();
+              },
+      );
+      return;
+    }
+    // Gimnasio pendiente: directo a la rutina (ver ejercicios e iniciarla).
+    if (item['kind'] == 'gym' && item['status'] != 'done') {
+      final routine = _routineNamed(item['routine']?.toString());
+      if (routine != null) {
+        await Navigator.push(context, MaterialPageRoute(builder: (_) => RoutineDetailScreen(routine: routine)));
+        if (mounted) await reload();
+        return;
+      }
+    }
     final Widget? screen = switch (ref['type']) {
       'run' => RunDetailScreen(session: (item['session'] as Map).cast<String, dynamic>()),
       'training' => TrainingSessionScreen(sessionId: ref['id'].toString()),
@@ -127,7 +166,7 @@ class _WeekCalendarScreenState extends State<WeekCalendarScreen> {
             child: LoadBuilder<Map<String, dynamic>>(
               key: ValueKey(_monday),
               load: _load,
-              builder: (context, data, reload) => _WeekBody(data: data, onOpen: (item) => _open(item, reload)),
+              builder: (context, data, reload) => _WeekBody(data: data, onOpen: (item) => _open(item, reload, data['today']?.toString() ?? '')),
             ),
           ),
         ],

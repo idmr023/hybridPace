@@ -85,8 +85,8 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    /// Llena las seis primeras pantallas y deja la app en "¿Cómo corres?".
-    Future<void> fillUntilRunMode(WidgetTester tester) async {
+    /// Llena las seis primeras pantallas y deja la app en "¿Para qué vas a usar la app?".
+    Future<void> fillUntilFeatures(WidgetTester tester) async {
       await tester.enterText(find.widgetWithText(TextFormField, 'Tu nombre'), 'Ana Pérez');
       await tester.enterText(find.widgetWithText(TextFormField, 'Tu edad'), '29');
       await next(tester);
@@ -105,19 +105,21 @@ void main() {
       await tester.tap(find.text('Ganar músculo'));
       await tester.tap(find.byKey(const ValueKey('days-5')));
       await next(tester);
-      expect(find.text('¿Cómo corres?'), findsOneWidget);
+      expect(find.text('¿Para qué vas a usar la app?'), findsOneWidget);
     }
 
-    /// Además elige «Por mi cuenta» y llega a "¿Para qué vas a usar la app?".
-    Future<void> fillUntilFeatures(WidgetTester tester) async {
-      await fillUntilRunMode(tester);
-      // Sin elegir cómo corre no se avanza.
+    /// Elige correr y llega a "¿Cómo corres?" (solo aparece si corre).
+    Future<void> fillUntilRunMode(WidgetTester tester) async {
+      await fillUntilFeatures(tester);
+      await tester.tap(find.text('Correr'));
+      await tester.pump();
+      expect(find.text('Paso 7 de 8'), findsOneWidget);
       await next(tester);
       expect(find.text('¿Cómo corres?'), findsOneWidget);
-      await tester.tap(find.text('Por mi cuenta'));
-      await tester.pump();
-      await next(tester);
-      expect(find.text('¿Para qué vas a usar la app?'), findsOneWidget);
+      // Sin elegir cómo corre no se avanza.
+      await tester.tap(find.text('Crear cuenta'));
+      await tester.pumpAndSettle();
+      expect(find.text('¿Cómo corres?'), findsOneWidget);
     }
 
     testWidgets('no avanza con datos inválidos', (tester) async {
@@ -125,11 +127,11 @@ void main() {
       await tester.enterText(find.widgetWithText(TextFormField, 'Tu nombre'), 'A');
       await tester.enterText(find.widgetWithText(TextFormField, 'Tu edad'), '9');
       await next(tester);
-      expect(find.text('Paso 1 de 8'), findsOneWidget);
+      expect(find.text('Paso 1 de 7'), findsOneWidget);
       expect(find.text('Entre 13 y 100 años'), findsOneWidget);
     });
 
-    testWidgets('recorre las ocho pantallas y crea la cuenta con lo elegido', (tester) async {
+    testWidgets('sin correr: siete pantallas, no pregunta por el team y crea la cuenta', (tester) async {
       tester.view.physicalSize = const Size(420, 1400);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -158,8 +160,10 @@ void main() {
       await tester.tap(find.text('Nadar'));
       await tester.tap(find.text('Entrenar en gimnasio'));
       await tester.pump();
+      expect(find.text('Paso 7 de 7'), findsOneWidget);
       await tester.tap(find.text('Crear cuenta'));
       await tester.pumpAndSettle();
+      expect(find.text('¿Cómo corres?'), findsNothing);
 
       expect(body, {
         'email': 'ana@correo.pe',
@@ -191,8 +195,8 @@ void main() {
         submit: (_, _, _) async => 'Ese correo ya tiene una cuenta. Inicia sesión.',
         onDone: (_) => done = true,
       )));
-      await fillUntilFeatures(tester);
-      await tester.tap(find.text('Correr'));
+      await fillUntilRunMode(tester);
+      await tester.tap(find.text('Por mi cuenta'));
       await tester.pump();
       await tester.tap(find.text('Crear cuenta'));
       await tester.pumpAndSettle();
@@ -219,7 +223,8 @@ void main() {
       await tester.tap(find.text('Con un team running'));
       await tester.pumpAndSettle();
       // Con team pero sin club elegido no se avanza.
-      await next(tester);
+      await tester.tap(find.text('Crear cuenta'));
+      await tester.pumpAndSettle();
       expect(find.text('¿Cómo corres?'), findsOneWidget);
 
       await tester.tap(find.text('Team Lima'));
@@ -237,9 +242,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Cuy Runners'), findsOneWidget);
 
-      await next(tester);
-      await tester.tap(find.text('Correr'));
-      await tester.pump();
       await tester.tap(find.text('Crear cuenta'));
       await tester.pumpAndSettle();
       expect(club?.id, 'c2');

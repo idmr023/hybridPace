@@ -663,3 +663,17 @@ pasarela, los precios y qué incluye cada plan.
 Datos personales en inscripciones (DNI, contacto de emergencia): la página
 pide consentimiento explícito (Ley 29733) y lo guarda (`consentAt`). Falta
 publicar una política de privacidad completa del club/app.
+
+## Menos ruido según lo que eligió cada cuenta (dic 2026)
+
+- Registro: «¿Para qué vas a usar la app?» va antes de «¿Cómo corres?», y esa
+  pregunta del team solo sale si eligió correr o trail (7 pantallas sin correr).
+- Inicio: pasos y retos solo con «Retos entre amigos»; «Crear portada» y social
+  runs solo si corre. El coach de una cuenta solo de gimnasio no pregunta por la
+  carrera: invita a subir la rutina y lleva al gimnasio.
+- Gimnasio: «Hoy toca» con la rutina cuyo nombre dice el día; rutinas en el
+  orden de la semana; los calentamientos ya no son una fila suelta: van dentro
+  de la rutina («Calentar primero») y de cada sesión de correr (primer paso de
+  «Qué toca» y de las rutinas de correr). La lista se recarga al importar.
+- Mi semana: tocar lo que toca abre la ficha de la sesión del plan (o la rutina
+  de gimnasio) en vez del plan entero.

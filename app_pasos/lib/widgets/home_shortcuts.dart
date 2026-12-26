@@ -15,7 +15,10 @@ class HomeShortcuts extends StatelessWidget {
   /// Social runs: solo para quien corre o hace trail.
   final bool showSocialRuns;
 
-  const HomeShortcuts({super.key, this.showSports = true, this.showSocialRuns = true});
+  /// Portadas de rutas para compartir: solo para quien corre.
+  final bool showCovers;
+
+  const HomeShortcuts({super.key, this.showSports = true, this.showSocialRuns = true, this.showCovers = true});
 
   @override
   Widget build(BuildContext context) {
@@ -24,6 +27,7 @@ class HomeShortcuts extends StatelessWidget {
       child: Column(
         spacing: 8,
         children: [
+          if (showSports || showSocialRuns || showCovers)
           IntrinsicHeight(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -42,7 +46,8 @@ class HomeShortcuts extends StatelessWidget {
                   label: 'Social runs cerca',
                   onTap: () => pushScreen(context, const SocialRunsScreen()),
                 ),
-                _Shortcut(
+                if (showCovers)
+                  _Shortcut(
                   icon: Icons.auto_awesome_outlined,
                   label: 'Crear portada',
                   onTap: () => pushScreen(context, const RoutesScreen()),
@@ -54,7 +59,7 @@ class HomeShortcuts extends StatelessWidget {
             NavRow(
               icon: Icons.calendar_today_outlined,
               title: 'Mi semana',
-              subtitle: 'Gimnasio y carreras en un calendario',
+              subtitle: showSocialRuns ? 'Gimnasio y carreras en un calendario' : 'Tus entrenamientos en un calendario',
               onTap: () => pushScreen(context, const WeekCalendarScreen()),
             ),
           ]),

@@ -68,3 +68,15 @@ test('coach: ve el gimnasio del día por el nombre de la rutina ("Día 3 - Viern
   const g = plannedFor('2027-01-08', { plan: { sessions: [], gymDays: [] }, routines: ['Día 3 - Viernes'] });
   assert.equal(g.kind, 'gym');
 });
+
+test('coach de una cuenta solo de gimnasio: no pregunta por la carrera', () => {
+  const { companionState } = require('../services/coachCompanion');
+  const s = companionState({ today: '2026-12-26', name: 'gabi', gymOnly: true, routines: [] });
+  assert.match(s.bubble, /Sube tu rutina de gimnasio/);
+  assert.ok(!/carrera/.test(s.bubble));
+  assert.deepEqual(s.quickReplies.map((q) => q.id), ['gym', 'chat']);
+  const r = companionState({ today: '2026-12-26', name: 'gabi', gymOnly: true, routines: ['Día 1 - Lunes'] });
+  assert.match(r.bubble, /Hoy no toca/);
+  const runner = companionState({ today: '2026-12-26', name: 'rafa' });
+  assert.match(runner.bubble, /a qué carrera vas/);
+});

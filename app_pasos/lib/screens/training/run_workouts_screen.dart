@@ -308,14 +308,10 @@ class _RunWorkoutDetailScreenState extends State<RunWorkoutDetailScreen> {
                     style: TextStyle(color: AppTheme.white.withValues(alpha: 0.6)),
                   ),
                   const SizedBox(height: 8),
+                  // El calentamiento es el primer paso de la sesión (movilidad
+                  // guiada); luego los pasos de la rutina.
+                  WarmupStepRow(warmup: warmupForSport(sport), onOpen: () => _go(WarmupPlayerScreen(warmup: warmupForSport(sport)))),
                   for (final s in steps) _stepLine(s, sport),
-                  const SizedBox(height: 4),
-                  TextButton.icon(
-                    style: TextButton.styleFrom(padding: EdgeInsets.zero),
-                    icon: const Icon(Icons.self_improvement, size: 18),
-                    label: Text('Calentamiento: ${warmupForSport(sport).title.toLowerCase()} (~${warmupForSport(sport).minutes} min)'),
-                    onPressed: () => _go(WarmupPlayerScreen(warmup: warmupForSport(sport))),
-                  ),
                   if ((w['notes'] ?? '').toString().isNotEmpty) ...[
                     const SizedBox(height: 8),
                     Text(w['notes'].toString(), style: TextStyle(fontStyle: FontStyle.italic, color: AppTheme.white.withValues(alpha: 0.7))),

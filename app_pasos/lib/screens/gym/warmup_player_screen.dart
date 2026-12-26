@@ -330,3 +330,35 @@ class _WarmupPlayerScreenState extends State<WarmupPlayerScreen> {
 
   static String _fmt(int sec) => '${sec ~/ 60}:${(sec % 60).toString().padLeft(2, '0')}';
 }
+
+
+/// Primer paso de una sesión: el calentamiento guiado, tocable. Va dentro de
+/// la sesión (plan o rutina de correr), no suelto en otra pantalla.
+class WarmupStepRow extends StatelessWidget {
+  final Warmup warmup;
+  final VoidCallback onOpen;
+  const WarmupStepRow({super.key, required this.warmup, required this.onOpen});
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      key: const ValueKey('warmup-step'),
+      onTap: onOpen,
+      borderRadius: AppTheme.corners,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(children: [
+          const Icon(Icons.self_improvement, size: 18, color: AppTheme.gold),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text.rich(TextSpan(children: [
+              const TextSpan(text: 'Calentamiento: ', style: TextStyle(fontWeight: FontWeight.w600)),
+              TextSpan(text: '${warmup.title.toLowerCase()} · ~${warmup.minutes} min'),
+            ])),
+          ),
+          const Icon(Icons.play_circle_outline, size: 20, color: AppTheme.gold),
+        ]),
+      ),
+    );
+  }
+}

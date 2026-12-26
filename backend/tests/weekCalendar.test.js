@@ -98,3 +98,17 @@ test('sin datos devuelve la semana vacía', () => {
   assert.equal(w.days.length, 7);
   assert.equal(w.totals.done, 0);
 });
+
+test('lo planeado lleva la sesión del plan y la rutina de gym para abrir su ficha', () => {
+  const plan = {
+    sessions: [{ _id: 'p1', date: '2026-12-17', week: 2, type: 'intervals', distanceKm: 8, title: '6x800', description: '15 min suave, 6x800 a 4:30, 10 min suave', gymRoutine: 'Pierna' }],
+  };
+  const w = buildWeek({ ...base, weekStart: '2026-12-14', today: '2026-12-16', plan });
+  const items = w.days.find((d) => d.date === '2026-12-17').items;
+  const run = items.find((x) => x.kind === 'run');
+  assert.equal(run.session.description, '15 min suave, 6x800 a 4:30, 10 min suave');
+  assert.equal(run.session._id, 'p1');
+  assert.equal(items.find((x) => x.kind === 'gym').routine, 'Pierna');
+  const w2 = buildWeek({ ...base, weekStart: '2026-12-14', today: '2026-12-16', routines: ['Lunes - Pecho'] });
+  assert.equal(w2.days[0].items[0].routine, 'Lunes - Pecho');
+});

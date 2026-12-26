@@ -23,6 +23,7 @@ Map<String, dynamic> _week(String monday, {bool empty = false}) {
     });
     (days[5]['items'] as List).add({
       'kind': 'run', 'status': 'planned', 'title': 'Tirada larga', 'km': 18, 'durationSec': 0, 'at': null, 'ref': {'type': 'plan'},
+      'session': {'_id': 's1', 'date': start.add(const Duration(days: 5)).toIso8601String().substring(0, 10), 'type': 'long', 'title': 'Tirada larga', 'distanceKm': 18, 'description': '18 km suaves, últimos 3 a ritmo de carrera', 'gymRoutine': null, 'done': false},
     });
   }
   return {
@@ -83,5 +84,18 @@ void main() {
     ));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('tocar lo que toca abre su ficha con el detalle', (tester) async {
+    tester.view.physicalSize = const Size(400, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(home: WeekCalendarScreen(now: now, load: (w) async => _week(w))));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tirada larga'));
+    await tester.pumpAndSettle();
+    expect(find.text('QUÉ TOCA'), findsOneWidget);
+    expect(find.text('18 km suaves, últimos 3 a ritmo de carrera'), findsOneWidget);
+    expect(find.text('18 km'), findsOneWidget);
   });
 }

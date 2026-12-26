@@ -13,7 +13,10 @@ class ArenaCreateScreen extends StatefulWidget {
 
   /// Amigo ya elegido (botón "Retar" en Mis amigos).
   final String? friendId;
-  const ArenaCreateScreen({super.key, this.api = const ArenaApi(), this.friendId});
+
+  /// Tipo ya elegido (tocado en «Elige un reto» de Inicio).
+  final String? initialType;
+  const ArenaCreateScreen({super.key, this.api = const ArenaApi(), this.friendId, this.initialType});
 
   @override
   State<ArenaCreateScreen> createState() => _ArenaCreateScreenState();
@@ -35,6 +38,7 @@ class _ArenaCreateScreenState extends State<ArenaCreateScreen> {
   void initState() {
     super.initState();
     if (widget.friendId != null) _invite.add(widget.friendId!);
+    _type = widget.initialType;
     _load();
   }
 

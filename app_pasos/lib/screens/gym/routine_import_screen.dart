@@ -33,7 +33,14 @@ Future<void> shareCsv(String csv, String filename) async {
 }
 
 /// Menú de rutinas en CSV: importar, exportar todas y descargar la plantilla.
+/// Al volver de un importador recarga la lista de rutinas (si no, lo recién
+/// guardado no aparecía hasta reiniciar la app).
 Future<void> showRoutineCsvMenu(BuildContext context) {
+  Future<void> importWith(Widget screen) async {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
+    if (context.mounted) await context.read<GymProvider?>()?.loadRoutines();
+  }
+
   return showModalBottomSheet(
     context: context,
     backgroundColor: AppTheme.surface,
@@ -47,7 +54,7 @@ Future<void> showRoutineCsvMenu(BuildContext context) {
           subtitle: const Text('Gym, plan de carrera y series en un solo pegado. Copias un prompt y pegas la respuesta.'),
           onTap: () {
             Navigator.pop(sheet);
-            Navigator.push(context, MaterialPageRoute(builder: (_) => const SmartImportScreen()));
+            importWith(const SmartImportScreen());
           },
         ),
         ListTile(
@@ -56,7 +63,7 @@ Future<void> showRoutineCsvMenu(BuildContext context) {
           subtitle: const Text('De Excel o Google Sheets. Buscamos la imagen de cada ejercicio.'),
           onTap: () {
             Navigator.pop(sheet);
-            Navigator.push(context, MaterialPageRoute(builder: (_) => const RoutineImportScreen()));
+            importWith(const RoutineImportScreen());
           },
         ),
         ListTile(

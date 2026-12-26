@@ -86,11 +86,16 @@ Future<void> showPlanSessionSheet(
               if (s['pace'] != null) fact(Icons.speed, 'Ritmo objetivo', '${s['pace']}'),
               if (done && s['doneKm'] != null) fact(Icons.check, 'Hiciste', '${s['doneKm']} km'),
             ]),
-            if (description.isNotEmpty) ...[
+            if (s['type'] != 'rest') ...[
               const SizedBox(height: 16),
               Text('QUÉ TOCA', style: AppTheme.labelLarge),
-              const SizedBox(height: 6),
-              Text(description, style: AppTheme.bodyLarge),
+              const SizedBox(height: 4),
+              // Primero el calentamiento, como parte de la sesión.
+              WarmupStepRow(
+                warmup: warmupForSport('run'),
+                onOpen: () => run(() => Navigator.push(context, MaterialPageRoute(builder: (_) => WarmupPlayerScreen(warmup: warmupForSport('run'))))),
+              ),
+              if (description.isNotEmpty) Text(description, style: AppTheme.bodyLarge),
             ],
             if (gym.isNotEmpty) ...[
               const SizedBox(height: 12),
@@ -105,14 +110,6 @@ Future<void> showPlanSessionSheet(
               Text('✏️ Tu coach ajustó esta sesión para ti.', style: AppTheme.bodySmall),
             ],
             const SizedBox(height: 20),
-            if (s['type'] != 'rest')
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.self_improvement),
-                title: const Text('Calentamiento antes de salir'),
-                subtitle: Text('${warmupForSport('run').title} · ~${warmupForSport('run').minutes} min'),
-                onTap: () => run(() => Navigator.push(context, MaterialPageRoute(builder: (_) => WarmupPlayerScreen(warmup: warmupForSport('run'))))),
-              ),
             if (onComments != null)
               ListTile(
                 contentPadding: EdgeInsets.zero,

@@ -1,8 +1,10 @@
 import '../../widgets/import_existing_choice.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
 
 import '../../config/theme.dart';
+import '../../providers/gym_provider.dart';
 import '../../services/run_features_api.dart';
 import '../../widgets/ui_kit.dart';
 import '../gym/routine_import_screen.dart';
@@ -109,6 +111,8 @@ class _SmartImportScreenState extends State<SmartImportScreen> {
       }
       if (!mounted) return;
       rfSnack(context, _savedMessage(d));
+      // Que el gimnasio muestre ya las rutinas nuevas.
+      if ((d['routines'] as List? ?? const []).isNotEmpty) context.read<GymProvider?>()?.loadRoutines();
       Navigator.pop(context, true);
     } catch (e) {
       if (mounted) rfSnack(context, rfError(e));

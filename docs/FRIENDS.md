@@ -86,8 +86,12 @@ nivel general es el promedio de los niveles de las pruebas hechas.
 
 ## App (retos)
 
-- `lib/screens/arena/arena_screen.dart`: Menú → Comunidad → Retos, y el botón
-  «Más retos» de Inicio. Pestañas **Con amigos** (invitaciones, en curso,
+- Inicio, sección **Retos** (`lib/widgets/home_challenges.dart`, solo con
+  «Retos entre amigos»): invitaciones y retos activos de cualquier tipo (también
+  los de pasos con apuesta) y «Elige un reto»: cada tipo abre «Nuevo reto» con
+  ese tipo ya elegido; más «Pasos con apuesta» y «Pruebas personales».
+- `lib/screens/arena/arena_screen.dart`: Menú → Comunidad → Retos, y «Ver todos»
+  en Inicio. Pestañas **Con amigos** (invitaciones, en curso,
   terminados, unirme con código, «Nuevo reto») y **Personales** (cada prueba con
   nivel y barra hacia el siguiente).
 - `arena_create_screen.dart`: tipo, 1 vs 1 o grupo, duración, nombre e
