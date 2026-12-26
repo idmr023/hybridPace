@@ -102,7 +102,7 @@ const injuryLabel = (i) => `${i.zone || 'molestia'}${i.side && i.side !== 'na' ?
  *   ask: 'done' (¿entrenaste?) | 'how' (¿cómo te fue?) | 'rest' (día de descanso) | 'recover' | null
  */
 function companionState(input) {
-  const { today, hour = 12, name, plan, profile, routines = [], todayRuns = [], todayGym = false, todayCheck, yesterdayCheck, weekly, weeklyDone } = input;
+  const { today, hour = 12, name, gymOnly = false, plan, profile, routines = [], todayRuns = [], todayGym = false, todayCheck, yesterdayCheck, weekly, weeklyDone } = input;
   const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
   const nm = name ? cap(String(name)) : null;
   // "Ana, vi tu carrera…" / "Vi tu carrera…"
@@ -165,6 +165,15 @@ function companionState(input) {
   }
 
   if (!planned) {
+    if (!profile && !plan && gymOnly) {
+      return {
+        ...base, stage: 'intro', mood: 'happy', ask: null,
+        bubble: routines.length
+          ? `¡Hola${nm ? ` ${nm}` : ''}! Hoy no toca ninguna de tus rutinas. Si les pones el día en el nombre («Día 1 - Lunes»), te aviso cuál toca cada día.`
+          : `¡Hola${nm ? ` ${nm}` : ''}! Soy tu coach. Sube tu rutina de gimnasio y te digo cada día cuál toca.`,
+        quickReplies: [{ id: 'gym', label: '💪 Ir al gimnasio' }, { id: 'chat', label: '💬 Hablar' }],
+      };
+    }
     if (!profile && !plan) {
       return {
         ...base, stage: 'intro', mood: 'happy', ask: null,

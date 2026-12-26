@@ -235,7 +235,8 @@ class _ExerciseTile extends StatelessWidget {
                 Wrap(spacing: 6, runSpacing: 6, children: [
                   if (todayKg > 0) _Chip('Hoy ${w(todayKg)}', accent: true),
                   if (p != null && p.isCalibrating && !ex.isTimed) const _Chip('Calibrando'),
-                  if (!ex.isTimed && ex.incrementKg > 0) _Chip('Sube +${formatKg(ex.incrementKg)} kg'),
+                  // La progresión solo tiene sentido cuando ya hay una sesión anterior.
+                  if (!ex.isTimed && ex.incrementKg > 0 && lastTxt != null) _Chip('Progresa +${formatKg(ex.incrementKg)} kg'),
                 ]),
                 if (lastTxt != null) ...[
                   const SizedBox(height: 6),

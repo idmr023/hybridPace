@@ -43,8 +43,11 @@ class RegisterScreen extends StatefulWidget {
 
   static const stepCount = 8;
 
-  /// Pantalla «¿Cómo corres?».
-  static const stepRunMode = 6;
+  /// Pantalla «¿Para qué vas a usar la app?».
+  static const stepFeatures = 6;
+
+  /// Pantalla «¿Cómo corres?» (con o sin team): solo si eligió correr o trail.
+  static const stepRunMode = 7;
 
   /// Pantalla del correo y la contraseña (a ella se vuelve si el correo ya existe).
   static const stepAccess = 3;
@@ -108,7 +111,14 @@ class _RegisterScreenState extends State<RegisterScreen> with SingleTickerProvid
   bool? _withTeam;
   ClubChoice? _club;
 
-  ClubChoice? get _chosenClub => _withTeam == true ? _club : null;
+  /// Eligió correr o trail: entonces se pregunta si corre con un team.
+  bool get _runs => _features.contains(AppFeature.run) || _features.contains(AppFeature.trail);
+
+  /// Pantallas que tendrá su registro (sin «¿Cómo corres?» si no corre).
+  int get _total => _runs ? RegisterScreen.stepCount : RegisterScreen.stepCount - 1;
+  bool get _isLast => _step >= _total - 1;
+
+  ClubChoice? get _chosenClub => _runs && _withTeam == true ? _club : null;
 
   @override
   void dispose() {
@@ -142,7 +152,7 @@ class _RegisterScreenState extends State<RegisterScreen> with SingleTickerProvid
 
   void _next() {
     if (_saving || !_forms[_step].currentState!.validate()) return;
-    if (_step < RegisterScreen.stepCount - 1) return _goTo(_step + 1);
+    if (!_isLast) return _goTo(_step + 1);
     _create();
   }
 
@@ -246,8 +256,8 @@ class _RegisterScreenState extends State<RegisterScreen> with SingleTickerProvid
         3 => ('Crea tu acceso', 'Con este correo y contraseña entrarás a la app.'),
         4 => ('Tu peso y talla', 'Sirven para calcular calorías, hidratación e IMC. Puedes dejarlos en blanco.'),
         5 => ('¿Cómo quieres entrenar?', 'Con esto se arma tu semana.'),
-        6 => ('¿Cómo corres?', 'Con un team, la app toma su color y pone primero sus salidas y su plan.'),
-        _ => ('¿Para qué vas a usar la app?', 'Elige todo lo que quieras.'),
+        6 => ('¿Para qué vas a usar la app?', 'Elige solo lo que vas a usar: el resto no aparecerá.'),
+        _ => ('¿Cómo corres?', 'Con un team, la app toma su color y pone primero sus salidas y su plan.'),
       };
 
   List<Widget> _fields(int step) => switch (step) {
@@ -459,6 +469,19 @@ class _RegisterScreenState extends State<RegisterScreen> with SingleTickerProvid
             ),
           ],
         6 => [
+            for (final f in AppFeature.all)
+              FeatureTile(
+                feature: f,
+                selected: _features.contains(f.id),
+                onChanged: (on) => setState(() => on ? _features.add(f.id) : _features.remove(f.id)),
+              ),
+            const SizedBox(height: 4),
+            Text(
+              'Esto activa o desactiva funciones en la app. Puedes ajustarlo luego en Perfil → Funciones de la app.',
+              style: AppTheme.bodySmall.copyWith(color: AppTheme.grey),
+            ),
+          ],
+        _ => [
             _ModeTile(
               key: const ValueKey('mode-solo'),
               icon: Icons.person_outline,
@@ -483,19 +506,6 @@ class _RegisterScreenState extends State<RegisterScreen> with SingleTickerProvid
                 onChanged: (c) => setState(() => _club = c),
               ),
             ],
-          ],
-        _ => [
-            for (final f in AppFeature.all)
-              FeatureTile(
-                feature: f,
-                selected: _features.contains(f.id),
-                onChanged: (on) => setState(() => on ? _features.add(f.id) : _features.remove(f.id)),
-              ),
-            const SizedBox(height: 4),
-            Text(
-              'Esto activa o desactiva funciones en la app. Puedes ajustarlo luego en Perfil → Funciones de la app.',
-              style: AppTheme.bodySmall.copyWith(color: AppTheme.grey),
-            ),
           ],
       };
 
@@ -532,10 +542,11 @@ class _RegisterScreenState extends State<RegisterScreen> with SingleTickerProvid
 
   @override
   Widget build(BuildContext context) {
-    final last = _step == RegisterScreen.stepCount - 1;
+    final last = _isLast;
     final canContinue = switch (_step) {
       RegisterScreen.stepRunMode => _withTeam == false || _chosenClub != null,
-      _ => !last || _features.isNotEmpty,
+      RegisterScreen.stepFeatures => _features.isNotEmpty,
+      _ => true,
     };
     return PopScope(
       canPop: _step == 0 && !_saving,
@@ -564,10 +575,10 @@ class _RegisterScreenState extends State<RegisterScreen> with SingleTickerProvid
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Paso ${_step + 1} de ${RegisterScreen.stepCount}', style: AppTheme.bodySmall.copyWith(color: AppTheme.grey)),
+                        Text('Paso ${_step + 1} de $_total', style: AppTheme.bodySmall.copyWith(color: AppTheme.grey)),
                         const SizedBox(height: 8),
                         TweenAnimationBuilder<double>(
-                          tween: Tween(end: (_step + 1) / RegisterScreen.stepCount),
+                          tween: Tween(end: (_step + 1) / _total),
                           duration: const Duration(milliseconds: 240),
                           curve: Curves.easeOutCubic,
                           builder: (_, value, _) => LinearProgressIndicator(value: value, minHeight: 3),

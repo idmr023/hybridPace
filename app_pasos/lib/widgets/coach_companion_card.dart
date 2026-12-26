@@ -142,6 +142,8 @@ class CoachCompanionCardState extends State<CoachCompanionCard> with WidgetsBind
         await reload();
       case 'chat':
         MainShellScope.of(context)?.goToTab(MainShell.tabCoach);
+      case 'gym':
+        MainShellScope.of(context)?.goToTab(MainShell.tabGym);
       case 'remind':
         await _openReminders();
       case 'profile':

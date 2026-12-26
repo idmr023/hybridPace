@@ -1,27 +1,22 @@
 import 'package:flutter/material.dart';
-import '../widgets/auto_steps_card.dart';
 import 'package:provider/provider.dart';
 import '../config/theme.dart';
 import '../models/app_features.dart';
-import '../services/sport_choice.dart';
-import '../widgets/club_home_card.dart';
-import 'rewind/rewind_screen.dart';
 import '../providers/auth_provider.dart';
 import '../providers/challenge_provider.dart';
+import '../providers/route_provider.dart';
 import '../providers/step_provider.dart';
 import '../providers/xp_provider.dart';
-import '../providers/route_provider.dart';
-import '../widgets/glass_card.dart';
-import '../widgets/empty_state.dart';
-import '../widgets/loading_states.dart';
-import '../widgets/player_avatar.dart';
-import '../widgets/neon_button.dart';
+import '../services/sport_choice.dart';
 import '../widgets/animated_counter.dart';
-import 'main_shell.dart';
-import '../widgets/ui_kit.dart';
+import '../widgets/auto_steps_card.dart';
+import '../widgets/club_home_card.dart';
 import '../widgets/coach_companion_card.dart';
+import '../widgets/home_challenges.dart';
 import '../widgets/home_shortcuts.dart';
-import 'arena/arena_screen.dart';
+import '../widgets/player_avatar.dart';
+import 'main_shell.dart';
+import 'rewind/rewind_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -30,25 +25,15 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateMixin {
-  late TabController _tabController;
-
-  @override
-  void initState() {
-    super.initState();
-    _tabController = TabController(length: 2, vsync: this);
-  }
-
-  @override
-  void dispose() {
-    _tabController.dispose();
-    super.dispose();
-  }
-
+/// Inicio: solo lo que la cuenta usa (Perfil → Funciones de la app). Quien
+/// solo hace gimnasio no ve pasos, portadas de rutas ni social runs.
+class _HomeScreenState extends State<HomeScreen> {
   final _coachKey = GlobalKey<CoachCompanionCardState>();
+  final _challengesKey = GlobalKey<HomeChallengesState>();
 
   void _refreshData() {
     _coachKey.currentState?.reload();
+    _challengesKey.currentState?.reload();
     final auth = context.read<AuthProvider>();
     if (auth.token == null) return;
 
@@ -66,17 +51,15 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
-    final challengeProvider = context.watch<ChallengeProvider>();
     final stepProv = context.watch<StepProvider>();
     final user = auth.user;
-    final hasChallenges = challengeProvider.challenges.isNotEmpty;
-    final showChallenges = user?.uses(AppFeature.steps) ?? true;
+    // «Retos entre amigos» (id steps): retos, amigos y el conteo de pasos.
+    final friends = user?.uses(AppFeature.steps) ?? true;
+    final runs = (user?.uses(AppFeature.run) ?? true) || (user?.uses(AppFeature.trail) ?? true);
 
     return Scaffold(
       body: Container(
-        decoration: const BoxDecoration(
-          color: AppTheme.background,
-        ),
+        decoration: const BoxDecoration(color: AppTheme.background),
         child: SafeArea(
           child: RefreshIndicator(
             onRefresh: () async => _refreshData(),
@@ -93,28 +76,21 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                   child: HomeShortcuts(
                     // «Salir a correr» abre En vivo: solo si hay un deporte con GPS.
                     showSports: SportChoice.live(user).isNotEmpty,
-                    showSocialRuns: (user?.uses(AppFeature.run) ?? true) || (user?.uses(AppFeature.trail) ?? true),
+                    showSocialRuns: runs,
+                    showCovers: runs,
                   ),
                 ),
-                SliverToBoxAdapter(child: _buildTodaySteps(stepProv.todaySteps)),
-                const SliverToBoxAdapter(child: AutoStepsCard()),
-                // Retos de pasos: solo si la cuenta los usa (Funciones de la app).
-                if (showChallenges) ...[
-                  SliverToBoxAdapter(child: _buildTabs()),
-                  SliverToBoxAdapter(child: _buildChallengesSection(challengeProvider, hasChallenges)),
+                if (friends) ...[
+                  SliverToBoxAdapter(child: _buildTodaySteps(stepProv.todaySteps)),
+                  const SliverToBoxAdapter(child: AutoStepsCard()),
+                  SliverToBoxAdapter(child: HomeChallenges(key: _challengesKey)),
                 ],
+                const SliverToBoxAdapter(child: SizedBox(height: 24)),
               ],
             ),
           ),
         ),
       ),
-      floatingActionButton: hasChallenges && showChallenges
-          ? FloatingActionButton(
-              onPressed: () => Navigator.pushNamed(context, '/challenge-create'),
-              backgroundColor: AppTheme.primary,
-              child: const Icon(Icons.add, color: Colors.white),
-            )
-          : null,
     );
   }
 
@@ -165,212 +141,6 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
             ),
           ),
           Text('registrados', style: AppTheme.bodySmall),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTabs() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SectionLabel(
-          'Retos de pasos',
-          trailing: TextButton.icon(
-            onPressed: () => Navigator.pushNamed(context, '/challenge-join'),
-            icon: const Icon(Icons.login, size: 18),
-            label: const Text('Unirme'),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: TabBar(
-            controller: _tabController,
-            onTap: (_) => setState(() {}),
-            isScrollable: true,
-            tabAlignment: TabAlignment.start,
-            tabs: const [Tab(text: 'Activos'), Tab(text: 'Finalizados')],
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-          child: OutlinedButton.icon(
-            key: const ValueKey('homeArena'),
-            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ArenaScreen())),
-            icon: const Icon(Icons.emoji_events_outlined),
-            label: const Text('Más retos: flexiones, km, sentadillas…'),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildChallengesSection(ChallengeProvider challengeProv, bool hasChallenges) {
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        children: [
-          if (challengeProv.isLoading)
-            const Padding(
-              padding: EdgeInsets.all(32),
-              child: AppLoading(),
-            )
-          else if (!hasChallenges && _tabController.index == 0)
-            _buildEmptyState()
-          else
-            _buildChallengeList(),
-        ],
-      ),
-    );
-  }
-
-
-
-  Widget _buildChallengeList() {
-    final challengeProv = context.watch<ChallengeProvider>();
-    final challenges = _tabController.index == 0
-        ? challengeProv.challenges
-        : challengeProv.finishedChallenges;
-
-    if (challenges.isEmpty && _tabController.index == 1) {
-      return const EmptyStateCard(
-        icon: Icons.check_circle_outline,
-        title: 'No hay retos finalizados',
-      );
-    }
-
-    if (challenges.isEmpty) return const SizedBox.shrink();
-
-    return Column(
-      children: challenges.map((c) => _buildChallengeCard(c)).toList(),
-    );
-  }
-
-  Widget _buildEmptyState() {
-    return EmptyStateCard(
-      icon: Icons.emoji_events_outlined,
-      title: 'No tienes retos activos',
-      subtitle: 'Crea uno o únete a un amigo',
-      action: Column(
-        children: [
-          NeonButton(
-            label: 'Crear reto',
-            icon: Icons.add,
-            onPressed: () => Navigator.pushNamed(context, '/challenge-create'),
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: () => Navigator.pushNamed(context, '/challenge-join'),
-              icon: const Icon(Icons.login),
-              label: const Text('Unirme con código'),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildChallengeCard(challenge) {
-    final currentUser = context.read<AuthProvider>().user;
-    final isCreator = challenge.creator?.id == currentUser?.id;
-    final otherUser = isCreator ? challenge.opponent : challenge.creator;
-    final isFinished = challenge.status == 'finished';
-    final userWon = challenge.winner == currentUser?.id;
-
-    return GlassCard(
-      margin: const EdgeInsets.only(bottom: 12),
-      onTap: () => Navigator.pushNamed(context, '/challenge-room', arguments: challenge.id),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: isFinished
-                  ? AppTheme.gold.withValues(alpha: 0.1)
-                  : challenge.status == 'active'
-                      ? AppTheme.secondary.withValues(alpha: 0.1)
-                      : Colors.white.withValues(alpha: 0.04),
-              borderRadius: BorderRadius.circular(4),
-            ),
-            child: Icon(
-              isFinished ? Icons.emoji_events : Icons.emoji_events,
-              color: isFinished ? AppTheme.gold : challenge.status == 'active' ? AppTheme.secondary : AppTheme.darkGrey,
-              size: 28,
-            ),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Text(
-                      '${challenge.code}',
-                      style: AppTheme.titleMedium,
-                    ),
-                    if (challenge.duration > 0) ...[
-                      const SizedBox(width: 8),
-                      Text('${challenge.duration}d', style: TextStyle(color: AppTheme.darkGrey, fontSize: 11)),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  isFinished
-                      ? (otherUser != null ? 'vs ${otherUser.displayName}' : 'vs ?')
-                      : (otherUser != null ? 'vs ${otherUser.displayName}' : 'Esperando oponente...'),
-                  style: AppTheme.bodyMedium,
-                ),
-              ],
-            ),
-          ),
-          if (isFinished)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: BoxDecoration(
-                color: userWon ? AppTheme.gold.withValues(alpha: 0.15) : AppTheme.darkGrey.withValues(alpha: 0.2),
-                borderRadius: BorderRadius.circular(4),
-                border: Border.all(
-                  color: userWon ? AppTheme.gold.withValues(alpha: 0.3) : Colors.white.withValues(alpha: 0.06),
-                ),
-              ),
-              child: Text(
-                challenge.winner == null ? 'SIN GANADOR' : (userWon ? 'GANASTE' : 'PERDISTE'),
-                style: TextStyle(
-                  color: userWon ? AppTheme.gold : AppTheme.darkGrey,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.4,
-                ),
-              ),
-            )
-          else
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: BoxDecoration(
-                color: challenge.status == 'active'
-                    ? AppTheme.secondary.withValues(alpha: 0.15)
-                    : Colors.white.withValues(alpha: 0.04),
-                borderRadius: BorderRadius.circular(4),
-                border: Border.all(
-                  color: challenge.status == 'active'
-                      ? AppTheme.secondary.withValues(alpha: 0.3)
-                      : Colors.white.withValues(alpha: 0.06),
-                ),
-              ),
-              child: Text(
-                challenge.status == 'active' ? 'ACTIVO' : 'ESPERANDO',
-                style: TextStyle(
-                  color: challenge.status == 'active' ? AppTheme.secondary : AppTheme.darkGrey,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.4,
-                ),
-              ),
-            ),
         ],
       ),
     );

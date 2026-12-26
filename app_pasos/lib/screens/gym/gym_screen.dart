@@ -11,9 +11,8 @@ import 'exercise_library_screen.dart';
 import 'routine_config_screen.dart';
 import 'routine_confirm_screen.dart';
 import 'routine_detail_screen.dart';
-import '../../widgets/ui_kit.dart' show NavRow, RowGroup, pushScreen;
-import '../run_features/week_calendar_screen.dart';
-import 'warmup_player_screen.dart';
+import '../../models/routine.dart';
+import '../../utils/routine_order.dart';
 import 'routine_import_screen.dart';
 
 class GymScreen extends StatefulWidget {
@@ -80,7 +79,7 @@ class _GymScreenState extends State<GymScreen> {
         ),
       ),
     );
-    if (saved == true && mounted) _loadData();
+    if (saved == true && mounted) context.read<GymProvider>().loadRoutines();
   }
 
   @override
@@ -95,6 +94,8 @@ class _GymScreenState extends State<GymScreen> {
             SliverToBoxAdapter(child: _buildHeader(gym)),
             if (gym.currentQuote != null)
               SliverToBoxAdapter(child: _buildQuoteBanner(gym)),
+            if (routineForToday(gym.routines, DateTime.now()) case final today?)
+              SliverToBoxAdapter(child: _buildToday(today)),
             SliverToBoxAdapter(child: _buildStreakCard(gym)),
             SliverToBoxAdapter(child: _buildActions()),
             SliverToBoxAdapter(child: _buildSectionTitle('MIS RUTINAS')),
@@ -256,21 +257,6 @@ class _GymScreenState extends State<GymScreen> {
           ),
         ],
         ),
-        const SizedBox(height: 12),
-        RowGroup(margin: EdgeInsets.zero, children: [
-          NavRow(
-            icon: Icons.self_improvement,
-            title: 'Calentamientos',
-            subtitle: 'Brazos, piernas, cuerpo completo, correr, nadar y bici',
-            onTap: () => pushScreen(context, const WarmupsScreen()),
-          ),
-          NavRow(
-            icon: Icons.calendar_today_outlined,
-            title: 'Mi semana',
-            subtitle: 'Gimnasio y carreras en un calendario',
-            onTap: () => pushScreen(context, const WeekCalendarScreen()),
-          ),
-        ]),
       ]),
     );
   }
@@ -292,7 +278,38 @@ class _GymScreenState extends State<GymScreen> {
 
   Widget _buildRoutinesList(GymProvider gym) {
     return Column(
-      children: gym.routines.map((r) => _buildRoutineCard(r)).toList(),
+      children: orderRoutines(gym.routines).map((r) => _buildRoutineCard(r)).toList(),
+    );
+  }
+
+  /// La rutina de hoy (su nombre dice el día): a un toque de empezar. El
+  /// calentamiento se ofrece dentro, antes de iniciar.
+  Widget _buildToday(Routine routine) {
+    final sets = routine.exercises.fold<int>(0, (n, e) => n + e.sets);
+    return Container(
+      key: const ValueKey('gym-today'),
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(16),
+      decoration: AppTheme.panel().copyWith(border: Border.all(color: AppTheme.primary)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('HOY TOCA', style: AppTheme.labelLarge.copyWith(color: AppTheme.primary)),
+        const SizedBox(height: 6),
+        Text(routine.name, style: AppTheme.titleLarge),
+        const SizedBox(height: 2),
+        Text(
+          '${routine.exercises.length} ejercicios · $sets series · ${routine.exercises.map((e) => e.exerciseName).take(3).join(', ')}${routine.exercises.length > 3 ? '…' : ''}',
+          style: AppTheme.bodySmall,
+        ),
+        const SizedBox(height: 12),
+        SizedBox(
+          width: double.infinity,
+          child: ElevatedButton.icon(
+            icon: const Icon(Icons.play_arrow),
+            label: const Text('Empezar'),
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => RoutineDetailScreen(routine: routine))),
+          ),
+        ),
+      ]),
     );
   }
 

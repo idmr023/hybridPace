@@ -180,6 +180,8 @@ async function todayInput(user, tz, now = new Date()) {
     today,
     hour: local.getUTCHours(),
     name: firstName(user),
+    // Cuenta solo de gimnasio (eligió funciones y ninguna es correr o trail).
+    gymOnly: Array.isArray(user.features) && user.features.length > 0 && !user.features.some((f) => f === 'run' || f === 'trail'),
     plan,
     profile,
     routines,
@@ -297,15 +299,16 @@ router.get('/calendar', auth, async (req, res) => {
     const from = new Date(Date.parse(`${weekStart}T00:00:00Z`) - tz * 60000);
     const range = { $gte: from, $lt: new Date(from.getTime() + 7 * 86400000) };
     const user = req.user._id;
-    const [workouts, runs, trainings, plan, profile] = await Promise.all([
+    const [workouts, runs, trainings, plan, profile, routines] = await Promise.all([
       Workout.find({ user, date: range }).select('routineName date duration exercises.exerciseName exercises.setsCompleted exercises.repsCompleted exercises.weightKg').lean(),
       TrackingSession.find({ runner: user, status: 'completed', deletedAt: null, startedAt: range })
         .select('code title sport status startedAt endedAt totalDistance avgSpeed maxSpeed avgPace pointCount').lean(),
       TrainingSession.find({ user, startDate: range }).select('title sport startDate distance movingTime elapsedTime').lean(),
       TrainingPlan.findOne({ user, active: true }).select('sessions gymDays log').lean(),
       RunnerProfile.findOne({ user }).select('weekTemplate').lean(),
+      routineNames(user),
     ]);
-    res.json({ success: true, ...buildWeek({ weekStart, today, tz, workouts, runs, trainings, plan, profile }) });
+    res.json({ success: true, ...buildWeek({ weekStart, today, tz, workouts, runs, trainings, plan, profile, routines }) });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }

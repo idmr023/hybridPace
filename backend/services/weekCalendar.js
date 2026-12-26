@@ -70,10 +70,11 @@ function fromTraining(t) {
  *          (TrainingSession), plan, profile }
  * → { weekStart, weekEnd, today, days: [{date, rest, items}], totals }
  * Cada item: { kind, status: 'done' | 'planned' | 'missed', title, km,
- *   durationSec, at, ref, plannedTitle? }. Lo hecho reemplaza a lo planeado del
- *   mismo tipo ese día.
+ *   durationSec, at, ref, plannedTitle?, session?, routine? }. Lo hecho
+ *   reemplaza a lo planeado del mismo tipo ese día. `session` es la sesión del
+ *   plan (para abrir su ficha) y `routine`, el nombre de la rutina de gym.
  */
-function buildWeek({ weekStart, today, tz = -300, workouts = [], runs = [], trainings = [], plan = null, profile = null }) {
+function buildWeek({ weekStart, today, tz = -300, workouts = [], runs = [], trainings = [], plan = null, profile = null, routines = [] }) {
   const start = mondayOf(weekStart);
   const days = Array.from({ length: 7 }, (_, i) => ({ date: addDays(start, i), rest: false, items: [] }));
   const byDate = new Map(days.map((d) => [d.date, d]));
@@ -104,25 +105,32 @@ function buildWeek({ weekStart, today, tz = -300, workouts = [], runs = [], trai
   const currentWeek = mondayOf(today);
   for (const day of days) {
     day.items.sort((a, b) => (a.at ? new Date(a.at).getTime() : Infinity) - (b.at ? new Date(b.at).getTime() : Infinity));
-    const p = plannedFor(day.date, { plan, profile });
+    const p = plannedFor(day.date, { plan, profile, routines });
+    const session = (plan?.sessions || []).find((x) => x.date === day.date && x.type !== 'rest');
+    const sessionView = session && {
+      _id: session._id ? String(session._id) : undefined, date: session.date, week: session.week, type: session.type, title: session.title,
+      description: session.description || '', distanceKm: session.distanceKm || 0, gymRoutine: session.gymRoutine || null,
+      done: !!session.done, doneKm: session.doneKm, custom: !!session.custom,
+    };
     // La semana tipo describe el presente: no sirve para juzgar semanas pasadas.
     if (!p || (p.source === 'template' && day.date < currentWeek)) continue;
     const pending = day.date < today ? 'missed' : 'planned';
-    const add = (kind, title, km, matches, done) => {
+    const add = (kind, title, km, matches, done, extra = {}) => {
       const hit = day.items.find((x) => x.status === 'done' && matches(x));
       if (hit) {
         hit.plannedTitle = title;
+        Object.assign(hit, extra);
         return;
       }
       day.items.push({
         kind, status: done ? 'done' : pending, title, km: km || 0, durationSec: 0, at: null,
-        ref: { type: kind === 'gym' ? 'gym' : 'plan', id: null },
+        ref: { type: kind === 'gym' ? 'gym' : 'plan', id: null }, ...extra,
       });
     };
-    if (p.kind === 'run') add('run', p.title, p.km, (x) => FOOT.has(x.kind), p.done);
+    if (p.kind === 'run') add('run', p.title, p.km, (x) => FOOT.has(x.kind), p.done, sessionView ? { session: sessionView } : {});
     if (p.kind === 'cross') add('cross', p.title, 0, (x) => x.kind !== 'gym' && !FOOT.has(x.kind), false);
-    if (p.kind === 'gym') add('gym', p.title, 0, (x) => x.kind === 'gym', false);
-    else if (p.gym) add('gym', `Gym: ${p.gym}`, 0, (x) => x.kind === 'gym', false);
+    if (p.kind === 'gym') add('gym', p.title, 0, (x) => x.kind === 'gym', false, p.gym ? { routine: p.gym } : {});
+    else if (p.gym) add('gym', `Gym: ${p.gym}`, 0, (x) => x.kind === 'gym', false, { routine: p.gym });
     day.rest = p.kind === 'rest' && day.items.length === 0;
   }
 
