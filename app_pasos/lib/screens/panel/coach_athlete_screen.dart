@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../config/theme.dart';
 import '../../services/run_features_api.dart';
+import '../dashboard/dashboard_screen.dart';
 import '../../widgets/ui_kit.dart';
 import '../body/body_widgets.dart';
 import '../rewind/activity_summary_screen.dart';
@@ -116,6 +117,13 @@ class _CoachAthleteScreenState extends State<CoachAthleteScreen> {
       appBar: AppBar(
         title: Text(name),
         actions: [
+          IconButton(
+            tooltip: 'Panel del atleta',
+            icon: const Icon(Icons.space_dashboard_outlined),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+              builder: (_) => DashboardScreen.athlete(clubId: widget.clubId, groupId: widget.groupId, userId: _uid, name: name),
+            )),
+          ),
           IconButton(tooltip: 'Constancia de pago', icon: const Icon(Icons.receipt_long_outlined), onPressed: () => showPaymentReceiptDialog(context, payerName: name)),
         ],
       ),
