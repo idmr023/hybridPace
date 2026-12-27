@@ -33,6 +33,8 @@ const leagueMembershipSchema = new mongoose.Schema({
   // Resultado congelado al cerrar la semana (null mientras la semana está abierta)
   finalPoints: { type: Number, default: null },
   finalRank: { type: Number, default: null },
+  // Puntos de rango que dio (o quitó) el puesto final de la semana.
+  pointsDelta: { type: Number, default: null },
   result: {
     type: String,
     enum: ['promoted', 'stayed', 'demoted', null],

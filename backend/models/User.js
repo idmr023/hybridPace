@@ -67,6 +67,11 @@ const userSchema = new mongoose.Schema({
     type: Number,
     default: 0
   },
+  // Rango unificado (services/xpService.js): puntos ganados o perdidos fuera
+  // de la actividad (ranking semanal, duelos). Puede ser negativo.
+  rankAdjust: { type: Number, default: 0 },
+  // El nivel más alto alcanzado: las recompensas no se pierden al bajar.
+  bestLevel: { type: Number, default: 0 },
   title: {
     type: String,
     default: ''

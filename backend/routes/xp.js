@@ -2,20 +2,28 @@ const express = require('express');
 const auth = require('../middleware/auth');
 const UserReward = require('../models/UserReward');
 const PersonalRecord = require('../models/PersonalRecord');
-const { REWARDS, WEIGHT_REWARDS, xpFromSteps, levelFromXp, progressToNext, getUserXpData } = require('../services/xpService');
+const { REWARDS, WEIGHT_REWARDS, TIERS, progressToNext, getUserXpData, applyXpData } = require('../services/xpService');
 
 const router = express.Router();
 
 router.get('/', auth, async (req, res) => {
   try {
-    const { totalSteps, stepsXp, gymXp, gameXp, totalXp, level } = await getUserXpData(req.user);
+    const data = await getUserXpData(req.user);
+    const { totalSteps, stepsXp, gymXp, gameXp, runXp, adjust, totalXp, level, bestLevel, tier } = data;
+    // Guarda el nivel al día (puede haber bajado por el ranking semanal).
+    if (req.user.xp !== totalXp || req.user.level !== level || (req.user.bestLevel || 0) !== bestLevel) {
+      applyXpData(req.user, data);
+      await req.user.save();
+    }
     const progress = progressToNext(totalXp, level);
     const claimed = await UserReward.find({ user: req.user._id });
     const claimedRewards = claimed.map(c => c.reward);
+    const next = TIERS[tier.index + 1] || null;
 
     const availableRewards = Object.values(REWARDS).map(r => ({
       ...r,
-      unlocked: level >= r.level,
+      // Lo alcanzado no se pierde al bajar de nivel.
+      unlocked: bestLevel >= r.level,
       claimed: claimedRewards.includes(r.key),
     }));
 
@@ -24,8 +32,15 @@ router.get('/', auth, async (req, res) => {
       stepsXp,
       gymXp,
       gameXp,
+      runXp,
+      adjust,
       totalSteps,
       level,
+      bestLevel,
+      // Liga = tramo de niveles; next: la siguiente y desde qué nivel.
+      tier,
+      nextTier: next ? { ...next, levelsLeft: next.minLevel - level } : null,
+      tiers: TIERS,
       title: req.user.title || '',
       progress: {
         earned: progress.earned,
@@ -41,13 +56,13 @@ router.get('/', auth, async (req, res) => {
 
 router.get('/rewards', auth, async (req, res) => {
   try {
-    const { totalSteps, totalXp, level } = await getUserXpData(req.user);
+    const { totalSteps, totalXp, level, bestLevel } = await getUserXpData(req.user);
     const claimed = await UserReward.find({ user: req.user._id });
     const claimedRewards = claimed.map(c => c.reward);
 
     const rewards = Object.values(REWARDS).map(r => ({
       ...r,
-      unlocked: level >= r.level,
+      unlocked: bestLevel >= r.level,
       claimed: claimedRewards.includes(r.key),
     }));
 
@@ -65,10 +80,10 @@ router.post('/claim/:rewardKey', auth, async (req, res) => {
       return res.status(400).json({ error: 'Recompensa no válida' });
     }
 
-    const { totalXp, level } = await getUserXpData(req.user);
+    const { totalXp, level, bestLevel } = await getUserXpData(req.user);
     const reward = REWARDS[rewardKey];
 
-    if (level < reward.level) {
+    if (bestLevel < reward.level) {
       return res.status(403).json({ error: 'No has alcanzado el nivel requerido' });
     }
 

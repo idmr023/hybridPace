@@ -1,6 +1,25 @@
-# Ligas semanales
+# Rango unificado y ranking semanal
 
-Competencia semanal estilo Duolingo para retención diaria. Los usuarios se agrupan en ligas de hasta 20 personas de la misma división; al cerrar la semana los mejores suben y los últimos bajan.
+**Desde dic 2026 hay un solo rango** (`services/xpService.js`):
+
+- **Puntos** = actividad (pasos/10, gimnasio, Sprint y km: correr 100/km,
+  trail 120, caminar 60, montaña 80, bici 30, nadar 400) + `User.rankAdjust`
+  (lo ganado o perdido en el ranking semanal y, más adelante, en los duelos).
+  Nunca bajan de 0. Si el mismo día hay una carrera en vivo y una de Strava,
+  cuenta el mayor de los dos totales.
+- **Nivel** sale de los puntos (`xpForLevel`). **Liga = tramo de 10 niveles**:
+  0-9 Bronce, 10-19 Plata, 20-29 Oro, 30-39 Platino, 40-49 Diamante, 50+ Leyenda.
+- Las recompensas y el título dependen de `User.bestLevel`: no se pierden al
+  bajar de nivel.
+- **Ranking semanal**: grupos de hasta 20 de la misma liga (la de tu nivel al
+  entrar la semana). Al cerrar, la zona alta gana `+25 %` del tramo de su nivel
+  y la zona baja (o una semana con 0 puntos) pierde `15 %`
+  (`weeklyPointsDelta`, guardado en `LeagueMembership.pointsDelta`). Ya no se
+  sube ni baja de división por la semana: la liga cambia cuando cambia el nivel.
+  Los km semanales incluyen las sesiones de Strava/GPX además de las carreras en vivo.
+
+Lo de abajo describe la mecánica del ranking semanal (grupos, semanas, puntos
+de la semana); donde dice ascenso/descenso, hoy significa ganar o perder puntos.
 
 ## Archivos
 

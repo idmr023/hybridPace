@@ -64,14 +64,21 @@ class MenuScreen extends StatelessWidget {
                         children: [
                           Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.titleLarge),
                           const SizedBox(height: 2),
+                          // Rango unificado: nivel y liga son lo mismo (cada 10 niveles, una liga).
                           Text(
-                            'NIVEL ${xp.level}${xp.title.isNotEmpty ? ' · ${xp.title.toUpperCase()}' : ''}',
-                            style: AppTheme.labelLarge,
+                            'NIVEL ${xp.level} · LIGA ${xp.tierName.toUpperCase()}',
+                            key: const ValueKey('rank-line'),
+                            style: AppTheme.labelLarge.copyWith(color: xp.tierColor),
                           ),
                           const SizedBox(height: 10),
-                          LinearProgressIndicator(value: percent, minHeight: 3),
+                          LinearProgressIndicator(value: percent, minHeight: 3, color: xp.tierColor),
                           const SizedBox(height: 6),
-                          Text('${(percent * 100).round()}% hacia el nivel ${xp.level + 1}', style: AppTheme.bodySmall),
+                          Text(
+                            xp.nextTierName == null
+                                ? '${(percent * 100).round()}% hacia el nivel ${xp.level + 1}'
+                                : '${(percent * 100).round()}% hacia el nivel ${xp.level + 1} · ${xp.levelsToNextTier == 1 ? 'falta 1 nivel' : 'faltan ${xp.levelsToNextTier} niveles'} para ${xp.nextTierName}',
+                            style: AppTheme.bodySmall,
+                          ),
                         ],
                       ),
                     ),

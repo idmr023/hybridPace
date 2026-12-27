@@ -7,7 +7,7 @@ const PersonalRecord = require('../models/PersonalRecord');
 const Quote = require('../models/Quote');
 const User = require('../models/User');
 const Exercise = require('../models/Exercise');
-const { levelFromXp, bestTitleForLevel, getUserXpData } = require('../services/xpService');
+const { getUserXpData, applyXpData } = require('../services/xpService');
 const mongoose = require('mongoose');
 const ExerciseProgress = require('../models/ExerciseProgress');
 const { computeNext, parsePrescription } = require('../services/progressionService');
@@ -663,11 +663,7 @@ router.post('/workouts', auth, async (req, res) => {
 
     if (totalXp > 0) {
       req.user.gymXp = (req.user.gymXp || 0) + totalXp;
-      const { totalXp: computedXp, level } = await getUserXpData(req.user);
-      req.user.xp = computedXp;
-      req.user.level = level;
-      const title = bestTitleForLevel(level);
-      if (title) req.user.title = title;
+      applyXpData(req.user, await getUserXpData(req.user));
       await req.user.save();
     }
 

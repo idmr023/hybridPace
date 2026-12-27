@@ -7,6 +7,11 @@ class XpProvider extends ChangeNotifier {
   int _xp = 0;
   int _level = 0;
   String _title = '';
+  // Rango unificado: la liga es el tramo de niveles (Bronce 0-9, Plata 10-19…).
+  String _tierName = 'Bronce';
+  Color _tierColor = const Color(0xFFCD7F32);
+  String? _nextTierName;
+  int _levelsToNextTier = 0;
   Map<String, dynamic> _progress = {};
   List<Map<String, dynamic>> _rewards = [];
   bool _isLoading = false;
@@ -15,6 +20,10 @@ class XpProvider extends ChangeNotifier {
   int get xp => _xp;
   int get level => _level;
   String get title => _title;
+  String get tierName => _tierName;
+  Color get tierColor => _tierColor;
+  String? get nextTierName => _nextTierName;
+  int get levelsToNextTier => _levelsToNextTier;
   Map<String, dynamic> get progress => _progress;
   List<Map<String, dynamic>> get rewards => _rewards;
   bool get isLoading => _isLoading;
@@ -34,6 +43,16 @@ class XpProvider extends ChangeNotifier {
       _xp = data['xp'] as int;
       _level = data['level'] as int;
       _title = data['title'] as String? ?? '';
+      final tier = data['tier'];
+      if (tier is Map) {
+        _tierName = tier['name']?.toString() ?? 'Bronce';
+        final hex = tier['color']?.toString().replaceFirst('#', '');
+        final v = int.tryParse(hex ?? '', radix: 16);
+        if (v != null) _tierColor = Color(0xFF000000 | v);
+      }
+      final next = data['nextTier'];
+      _nextTierName = next is Map ? next['name']?.toString() : null;
+      _levelsToNextTier = next is Map ? ((next['levelsLeft'] as num?)?.toInt() ?? 0) : 0;
       _progress = data['progress'] as Map<String, dynamic>? ?? {};
       _rewards = (data['rewards'] as List?)
               ?.map((r) => r as Map<String, dynamic>)

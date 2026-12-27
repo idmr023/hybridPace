@@ -166,8 +166,9 @@ class _LeagueScreenState extends State<LeagueScreen> {
 
   String _zoneSummary(LeagueProvider league) {
     final parts = <String>[];
-    if (league.promoteCount > 0) parts.add('Top ${league.promoteCount} suben');
-    if (league.demoteCount > 0) parts.add('últimos ${league.demoteCount} bajan');
+    // La liga sale del nivel; el puesto de la semana da o quita puntos de rango.
+    if (league.promoteCount > 0) parts.add('Top ${league.promoteCount} ganan puntos');
+    if (league.demoteCount > 0) parts.add('últimos ${league.demoteCount} pierden');
     if (parts.isEmpty) parts.add('¡Defiende tu lugar en la cima!');
     return '${parts.join(' · ')} · ${league.standings.length}/${league.maxGroupSize} jugadores';
   }
@@ -219,9 +220,9 @@ class _LeagueScreenState extends State<LeagueScreen> {
     final n = league.standings.length;
     final demoteStart = n - league.demoteCount; // rank > demoteStart ⇒ descenso por posición
     for (final s in league.standings) {
-      if (s.rank == 1 && league.promoteCount > 0) rows.add(_zoneDivider('ZONA DE ASCENSO', AppTheme.tertiary, Icons.arrow_upward_rounded));
-      if (s.rank == league.promoteCount + 1 && league.promoteCount > 0) rows.add(_zoneDivider('ZONA SEGURA', AppTheme.grey, Icons.remove_rounded));
-      if (league.demoteCount > 0 && s.rank == demoteStart + 1) rows.add(_zoneDivider('ZONA DE DESCENSO', AppTheme.error, Icons.arrow_downward_rounded));
+      if (s.rank == 1 && league.promoteCount > 0) rows.add(_zoneDivider('ZONA ALTA · GANAN PUNTOS', AppTheme.tertiary, Icons.arrow_upward_rounded));
+      if (s.rank == league.promoteCount + 1 && league.promoteCount > 0) rows.add(_zoneDivider('ZONA MEDIA', AppTheme.grey, Icons.remove_rounded));
+      if (league.demoteCount > 0 && s.rank == demoteStart + 1) rows.add(_zoneDivider('ZONA BAJA · PIERDEN PUNTOS', AppTheme.error, Icons.arrow_downward_rounded));
       rows.add(_row(s));
     }
     if (league.standings.any((s) => s.points == 0) && league.division.index > 0) {
@@ -435,13 +436,14 @@ class _HistorySheet extends StatelessWidget {
     final league = context.watch<LeagueProvider>();
     String label(LeagueWeekResult h) {
       if (h.current || h.result == null) return 'En curso';
+      final d = h.pointsDelta;
       switch (h.result) {
         case 'promoted':
-          return 'Subiste a ${h.newDivision?.name ?? ''}';
+          return 'Zona alta · +$d puntos';
         case 'demoted':
-          return 'Bajaste a ${h.newDivision?.name ?? ''}';
+          return d < 0 ? 'Zona baja · $d puntos' : 'Zona baja';
         default:
-          return 'Te mantuviste';
+          return 'Zona media';
       }
     }
 
@@ -509,7 +511,7 @@ class _HistorySheet extends StatelessWidget {
   }
 }
 
-/// Diálogo de resultado de la semana anterior. Ascenso = confeti (CustomPainter, sin dependencias).
+/// Diálogo de resultado de la semana anterior. Zona alta = confeti (CustomPainter, sin dependencias).
 class _ResultDialog extends StatefulWidget {
   final LeagueWeekResult result;
 
@@ -544,18 +546,19 @@ class _ResultDialogState extends State<_ResultDialog> with SingleTickerProviderS
     final newDiv = r.newDivision ?? r.division;
     final String title;
     final String message;
+    final d = r.pointsDelta;
     switch (r.result) {
       case 'promoted':
-        title = '¡Subiste a ${newDiv.name}!';
-        message = 'Terminaste #${r.finalRank ?? '-'} con ${r.finalPoints ?? 0} pts en ${r.division.name}.';
+        title = '¡+$d puntos de rango!';
+        message = 'Terminaste #${r.finalRank ?? '-'} en ${r.division.name} con ${r.finalPoints ?? 0} pts. Sumas puntos para subir de nivel.';
         break;
       case 'demoted':
-        title = 'Bajaste a ${newDiv.name}';
-        message = 'Terminaste #${r.finalRank ?? '-'} con ${r.finalPoints ?? 0} pts. ¡Esta semana es tu revancha!';
+        title = d < 0 ? '$d puntos de rango' : 'Semana en la zona baja';
+        message = 'Terminaste #${r.finalRank ?? '-'} con ${r.finalPoints ?? 0} pts. Varias semanas así te bajan de nivel. ¡Esta es tu revancha!';
         break;
       default:
         title = 'Te mantienes en ${newDiv.name}';
-        message = 'Terminaste #${r.finalRank ?? '-'} con ${r.finalPoints ?? 0} pts. ¡A por el ascenso!';
+        message = 'Terminaste #${r.finalRank ?? '-'} con ${r.finalPoints ?? 0} pts. El top de la semana gana puntos de rango.';
     }
 
     return Dialog(

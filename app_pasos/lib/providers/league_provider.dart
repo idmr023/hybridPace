@@ -128,6 +128,8 @@ class LeagueWeekResult {
   final int? finalRank;
   final int? finalPoints;
   final String? result; // promoted | stayed | demoted | null (semana abierta)
+  /// Puntos de rango que dio (o quitó) la semana.
+  final int pointsDelta;
   final int groupSize;
   final bool current;
 
@@ -138,6 +140,7 @@ class LeagueWeekResult {
     this.finalRank,
     this.finalPoints,
     this.result,
+    this.pointsDelta = 0,
     this.groupSize = 0,
     this.current = false,
   });
@@ -151,6 +154,7 @@ class LeagueWeekResult {
       finalRank: json['finalRank'] == null ? null : _int(json['finalRank']),
       finalPoints: json['finalPoints'] == null ? null : _int(json['finalPoints']),
       result: json['result'] as String?,
+      pointsDelta: (json['pointsDelta'] as num?)?.toInt() ?? 0,
       groupSize: _int(json['groupSize']),
       current: json['current'] == true,
     );
