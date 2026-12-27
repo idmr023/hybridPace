@@ -69,7 +69,7 @@ const OWNED = {
 
 // Colecciones compartidas: cada una tiene su propio tratamiento abajo.
 const SHARED = [
-  'ArenaChallenge', 'Challenge', 'ChangeRequest', 'Club', 'ClubEvent', 'ClubOuting', 'EventRegistration', 'Friendship', 'LeagueGroup', 'LiveMessage',
+  'ArenaChallenge', 'Challenge', 'Duel', 'ChangeRequest', 'Club', 'ClubEvent', 'ClubOuting', 'EventRegistration', 'Friendship', 'LeagueGroup', 'LiveMessage',
   'OutingSeries', 'Segment', 'SessionComment', 'TrackingLocation', 'TrackingSession', 'TrainingGroup',
 ];
 
@@ -222,11 +222,18 @@ async function leaveArena(id) {
   }
 }
 
+/** Duelos: los suyos se borran (los puntos ya repartidos se quedan con el otro). */
+async function leaveDuels(id) {
+  const Duel = require('../models/Duel');
+  await Duel.deleteMany({ $or: [{ 'challenger.user': id }, { 'rival.user': id }] });
+}
+
 /** Borra la cuenta y sus datos. `user` es el documento de User. */
 async function deleteAccount(user) {
   const id = user._id;
   await revokeStrava(user);
   await leaveChallenges(id); // antes del monedero: devuelve o paga apuestas
+  await leaveDuels(id);
   await leaveClubs(id);
   await deleteRuns(id);
   await cleanSegments(id);

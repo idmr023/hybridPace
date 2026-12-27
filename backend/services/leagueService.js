@@ -12,9 +12,11 @@ const LeagueMembership = require('../models/LeagueMembership');
 const StepEntry = require('../models/StepEntry');
 const Workout = require('../models/Workout');
 const GameScore = require('../models/GameScore');
+const TrainingSession = require('../models/TrainingSession');
 const TrackingSession = require('../models/TrackingSession');
 const SkillAttempt = require('../models/SkillAttempt');
 const User = require('../models/User');
+const { tierForLevel, getUserXpData, weeklyPointsDelta } = require('./xpService');
 
 const TIMEZONE = 'America/Lima';
 const TZ_OFFSET_MS = -5 * 60 * 60 * 1000; // Lima = UTC-5 todo el año
@@ -135,10 +137,37 @@ async function computePoints(userIds, week) {
       } },
       { $group: { _id: '$_id.u', count: { $sum: { $min: ['$n', POINTS.maxGamesPerDay] } } } },
     ]),
-    TrackingSession.aggregate([
-      { $match: { runner: { $in: ids }, status: 'completed', endedAt: { $gte: week.start, $lt: week.end } } },
-      { $group: { _id: '$runner', km: { $sum: { $min: [{ $ifNull: ['$totalDistance', 0] }, POINTS.maxKmPerRun] } } } },
-    ]),
+    // Km: carreras en vivo y sesiones (Strava, GPX, a mano); si un día tiene de
+    // las dos (la misma carrera grabada dos veces), cuenta el mayor total.
+    Promise.all([
+      TrackingSession.aggregate([
+        { $match: { runner: { $in: ids }, status: 'completed', endedAt: { $gte: week.start, $lt: week.end } } },
+        { $group: {
+          _id: { u: '$runner', d: { $dateToString: { format: '%Y-%m-%d', date: '$endedAt', timezone: TZ_MONGO } } },
+          km: { $sum: { $min: [{ $ifNull: ['$totalDistance', 0] }, POINTS.maxKmPerRun] } },
+        } },
+      ]),
+      TrainingSession.aggregate([
+        { $match: { user: { $in: ids }, sport: { $in: ['run', 'trail'] }, startDate: { $gte: week.start, $lt: week.end } } },
+        { $group: {
+          _id: { u: '$user', d: { $dateToString: { format: '%Y-%m-%d', date: '$startDate', timezone: TZ_MONGO } } },
+          km: { $sum: { $min: [{ $divide: [{ $ifNull: ['$distance', 0] }, 1000] }, POINTS.maxKmPerRun] } },
+        } },
+      ]),
+    ]).then(([live, sessions]) => {
+      const byDay = new Map();
+      for (const [rows, slot] of [[live, 0], [sessions, 1]]) {
+        for (const r of rows) {
+          const k = `${r._id.u}|${r._id.d}`;
+          const cur = byDay.get(k) || { u: String(r._id.u), km: [0, 0] };
+          cur.km[slot] += r.km;
+          byDay.set(k, cur);
+        }
+      }
+      const byUser = new Map();
+      for (const v of byDay.values()) byUser.set(v.u, (byUser.get(v.u) || 0) + Math.max(...v.km));
+      return [...byUser].map(([u, km]) => ({ _id: u, km }));
+    }),
     SkillAttempt.aggregate([
       { $match: { user: { $in: ids }, createdAt: { $gte: week.start, $lt: week.end } } },
       { $group: {
@@ -184,19 +213,20 @@ async function computePoints(userIds, week) {
 
 // ───────────────────────── Zonas y ranking ─────────────────────────
 
-function zoneCounts(size, division) {
-  const promote = division < MAX_DIVISION && size >= 1
-    ? Math.min(MAX_ZONE, Math.max(1, Math.floor(size / 4)))
-    : 0;
-  const demote = division > 0 && size >= 4 ? Math.min(MAX_ZONE, Math.floor(size / 4)) : 0;
+// Rango unificado: la liga ya no sube ni baja por la semana (sale del nivel).
+// El puesto da puntos de rango: la zona alta suma y la baja resta (ver
+// xpService.weeklyPointsDelta). `division` queda por compatibilidad.
+function zoneCounts(size, _division) {
+  const promote = size >= 1 ? Math.min(MAX_ZONE, Math.max(1, Math.floor(size / 4))) : 0;
+  const demote = size >= 4 ? Math.min(MAX_ZONE, Math.floor(size / 4)) : 0;
   return { promote, demote };
 }
 
-// Zona de un puesto. Para subir hay que tener puntos > 0; con 0 puntos (fuera de Bronce) se baja.
+// Zona de un puesto. Para sumar hay que tener puntos > 0; una semana en 0 resta.
 function zoneFor(rank, size, division, points) {
   const { promote, demote } = zoneCounts(size, division);
   if (rank <= promote && points > 0) return 'promote';
-  if (division > 0 && (rank > size - demote || points <= 0)) return 'demote';
+  if (rank > size - demote || points <= 0) return 'demote';
   return 'stay';
 }
 
@@ -237,19 +267,22 @@ async function finalizeGroup(groupId, now) {
 
   standingsCache.delete(String(group._id));
   const rows = await rankGroup(group, memberships, week);
-  const ops = rows.map((r) => {
+  const users = new Map((await User.find({ _id: { $in: rows.map((r) => r.membership.user) } }).select('level xp').lean())
+    .map((u) => [String(u._id), u]));
+  for (const r of rows) {
     const result = r.zone === 'promote' ? 'promoted' : r.zone === 'demote' ? 'demoted' : 'stayed';
-    const delta = result === 'promoted' ? 1 : result === 'demoted' ? -1 : 0;
-    const nextDivision = Math.max(0, Math.min(MAX_DIVISION, group.division + delta));
-    return {
-      updateOne: {
-        // result:null → idempotente: un resultado ya congelado nunca se reescribe
-        filter: { _id: r.membership._id, result: null },
-        update: { $set: { finalPoints: r.breakdown.total, finalRank: r.rank, result, nextDivision } },
-      },
-    };
-  });
-  await LeagueMembership.bulkWrite(ops, { ordered: false });
+    const u = users.get(String(r.membership.user));
+    // Nunca deja los puntos por debajo de 0.
+    const pointsDelta = Math.max(weeklyPointsDelta(u?.level || 0, result), -(u?.xp || 0)) || 0;
+    // result:null → idempotente: un resultado ya congelado nunca se reescribe
+    const res = await LeagueMembership.updateOne(
+      { _id: r.membership._id, result: null },
+      { $set: { finalPoints: r.breakdown.total, finalRank: r.rank, result, nextDivision: group.division, pointsDelta } },
+    );
+    if (res.modifiedCount && pointsDelta) {
+      await User.updateOne({ _id: r.membership.user }, { $inc: { rankAdjust: pointsDelta, xp: pointsDelta } });
+    }
+  }
   await LeagueGroup.updateOne({ _id: group._id }, { $set: { finalized: true, finalizedAt: now } });
   standingsCache.delete(String(group._id));
 }
@@ -302,7 +335,9 @@ async function ensureMembership(userId, now) {
       await finalizeGroup(prev.group, now);
       prev = await LeagueMembership.findById(prev._id);
     }
-    const division = prev ? (prev.nextDivision ?? prev.division) : 0;
+    // La liga de la semana es la de su nivel (rango unificado).
+    const user = await User.findById(userId);
+    const division = user ? tierForLevel((await getUserXpData(user)).level).index : 0;
     try {
       membership = await LeagueMembership.create({
         user: userId, week: week.key, weekStart: week.start, division, joinedAt: now,
@@ -334,6 +369,8 @@ function resultPayload(m) {
     finalRank: m.finalRank,
     finalPoints: m.finalPoints,
     result: m.result,
+    // Puntos de rango que dio o quitó la semana.
+    pointsDelta: m.pointsDelta ?? 0,
   };
 }
 

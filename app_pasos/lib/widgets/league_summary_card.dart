@@ -6,7 +6,8 @@ import '../providers/league_provider.dart';
 import '../screens/leagues/league_screen.dart';
 import 'league_division_badge.dart';
 
-/// Tarjeta compacta de la liga semanal (división, puesto, puntos). Al tocarla abre [LeagueScreen].
+/// Ranking semanal dentro de tu liga (la de tu nivel): puesto y puntos. La zona
+/// alta gana puntos de rango y la baja pierde. Al tocarla abre [LeagueScreen].
 /// Se carga sola: toma el token de [AuthProvider] en un post-frame callback.
 class LeagueSummaryCard extends StatefulWidget {
   const LeagueSummaryCard({super.key});
@@ -34,11 +35,11 @@ class _LeagueSummaryCardState extends State<LeagueSummaryCard> {
   String _zoneLabel(String zone) {
     switch (zone) {
       case 'promote':
-        return 'Zona de ascenso';
+        return 'Zona alta: ganas puntos';
       case 'demote':
-        return 'Zona de descenso';
+        return 'Zona baja: pierdes puntos';
       default:
-        return 'Zona segura';
+        return 'Zona media';
     }
   }
 
@@ -90,7 +91,7 @@ class _LeagueSummaryCardState extends State<LeagueSummaryCard> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Liga ${league.division.name}',
+                Text('Ranking de la semana · ${league.division.name}',
                     style: AppTheme.titleMedium.copyWith(color: AppTheme.white, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 2),
                 Text(

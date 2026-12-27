@@ -325,7 +325,7 @@ class SnapshotView extends StatelessWidget {
           style: AppTheme.bodyMedium,
         ),
         const SectionTitle('5. Zapatillas'),
-        if (shoes.isEmpty) Text('Sin zapatillas registradas (Explorar → Zapatillas).', style: AppTheme.bodySmall.copyWith(color: AppTheme.grey)),
+        if (shoes.isEmpty) Text('Sin zapatillas: elígelas en el detalle de una carrera.', style: AppTheme.bodySmall.copyWith(color: AppTheme.grey)),
         for (final z in shoes)
           Text(
             '${z['name']}: ${n(z['km'], 0)} km${(z['km'] as num) >= (z['limitKm'] as num? ?? 800) ? ' 🔴 cambio obligatorio' : (z['km'] as num) >= (z['warnKm'] as num? ?? 600) ? ' 🟠 cerca del límite' : ''}',

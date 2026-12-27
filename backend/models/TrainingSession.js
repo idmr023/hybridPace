@@ -37,6 +37,9 @@ const trainingSessionSchema = new mongoose.Schema({
   startDate: { type: Date, required: true },
 
   distance: { type: Number, default: 0 },        // m
+  // Con qué zapatillas se corrió (se elige en el detalle) y cuántos km les sumó.
+  shoe: { type: mongoose.Schema.Types.ObjectId, ref: 'Shoe', default: null },
+  shoeKm: { type: Number, default: 0 },
   movingTime: { type: Number, default: 0 },      // s
   elapsedTime: { type: Number, default: 0 },     // s
   elevationGain: { type: Number, default: 0 },   // m

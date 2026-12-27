@@ -8,7 +8,6 @@ import '../providers/xp_provider.dart';
 import '../widgets/league_summary_card.dart';
 import '../widgets/player_avatar.dart';
 import '../widgets/ui_kit.dart';
-import 'analytics_screen.dart';
 import 'dashboard/dashboard_screen.dart';
 import 'body/body_screen.dart';
 import 'delete_account_screen.dart';
@@ -25,7 +24,7 @@ import 'run_features/clubs_screen.dart';
 import 'run_features/feed_screen.dart';
 import 'social/friends_screen.dart';
 import 'arena/arena_screen.dart';
-import 'run_features/progress_dashboard_screen.dart';
+import 'duels/duels_screen.dart';
 
 /// Pestaña "Perfil": identidad y nivel, liga, y lo que no es entrenar:
 /// actividad, comunidad, recompensas y cuenta. Lo de correr vive en la
@@ -66,14 +65,21 @@ class MenuScreen extends StatelessWidget {
                         children: [
                           Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.titleLarge),
                           const SizedBox(height: 2),
+                          // Rango unificado: nivel y liga son lo mismo (cada 10 niveles, una liga).
                           Text(
-                            'NIVEL ${xp.level}${xp.title.isNotEmpty ? ' · ${xp.title.toUpperCase()}' : ''}',
-                            style: AppTheme.labelLarge,
+                            'NIVEL ${xp.level} · LIGA ${xp.tierName.toUpperCase()}',
+                            key: const ValueKey('rank-line'),
+                            style: AppTheme.labelLarge.copyWith(color: xp.tierColor),
                           ),
                           const SizedBox(height: 10),
-                          LinearProgressIndicator(value: percent, minHeight: 3),
+                          LinearProgressIndicator(value: percent, minHeight: 3, color: xp.tierColor),
                           const SizedBox(height: 6),
-                          Text('${(percent * 100).round()}% hacia el nivel ${xp.level + 1}', style: AppTheme.bodySmall),
+                          Text(
+                            xp.nextTierName == null
+                                ? '${(percent * 100).round()}% hacia el nivel ${xp.level + 1}'
+                                : '${(percent * 100).round()}% hacia el nivel ${xp.level + 1} · ${xp.levelsToNextTier == 1 ? 'falta 1 nivel' : 'faltan ${xp.levelsToNextTier} niveles'} para ${xp.nextTierName}',
+                            style: AppTheme.bodySmall,
+                          ),
                         ],
                       ),
                     ),
@@ -87,9 +93,7 @@ class MenuScreen extends StatelessWidget {
           const Padding(padding: EdgeInsets.fromLTRB(16, 8, 16, 0), child: LeagueSummaryCard()),
           const SectionLabel('Actividad'),
           RowGroup(children: [
-            NavRow(icon: Icons.bar_chart, title: 'Estadísticas', subtitle: 'Pasos por semana y mes', onTap: () => pushScreen(context, const AnalyticsScreen())),
-            NavRow(icon: Icons.space_dashboard_outlined, title: 'Mi panel', subtitle: 'Plan, músculos, carrera, comidas y recuperación', onTap: () => pushScreen(context, DashboardScreen.mine())),
-            NavRow(icon: Icons.insights_outlined, title: 'Mi progreso', subtitle: 'Récords y riesgo de lesión', onTap: () => pushScreen(context, const ProgressDashboardScreen())),
+            NavRow(icon: Icons.space_dashboard_outlined, title: 'Mi panel', subtitle: 'Forma, récords, plan, músculos, comidas y recuperación', onTap: () => pushScreen(context, DashboardScreen.mine())),
             if (user?.uses(AppFeature.body) ?? true)
               NavRow(icon: Icons.monitor_weight_outlined, title: 'Peso y medidas', subtitle: 'Tendencia, objetivo y medidas', onTap: () => pushScreen(context, const BodyScreen())),
             if (user?.uses(AppFeature.nutrition) ?? true)
@@ -103,6 +107,7 @@ class MenuScreen extends StatelessWidget {
             NavRow(icon: Icons.people_outline, title: 'Actividad de amigos', subtitle: 'Sus carreras y reacciones', onTap: () => pushScreen(context, const FeedScreen())),
             NavRow(icon: Icons.groups_outlined, title: 'Clubes', subtitle: 'Ranking, salidas y retos solidarios', onTap: () => pushScreen(context, const ClubsScreen())),
             if (user?.uses(AppFeature.steps) ?? true)
+              NavRow(icon: Icons.sports_mma_outlined, title: 'Duelos', subtitle: 'Contra alguien de tu liga, contados con la cámara', onTap: () => pushScreen(context, const DuelsScreen())),
               NavRow(icon: Icons.flag_outlined, title: 'Retos', subtitle: 'Con amigos y personales', onTap: () => pushScreen(context, const ArenaScreen())),
           ]),
           const SectionLabel('Recompensas'),

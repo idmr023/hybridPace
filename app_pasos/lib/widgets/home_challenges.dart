@@ -7,6 +7,7 @@ import '../providers/challenge_provider.dart';
 import '../screens/arena/arena_create_screen.dart';
 import '../screens/arena/arena_detail_screen.dart';
 import '../screens/arena/arena_screen.dart';
+import '../screens/duels/duels_screen.dart';
 import '../services/arena_api.dart';
 import 'ui_kit.dart';
 
@@ -98,6 +99,32 @@ class HomeChallengesState extends State<HomeChallenges> {
             onPressed: () => Navigator.pushNamed(context, '/challenge-join'),
             icon: const Icon(Icons.login, size: 18),
             label: const Text('Unirme'),
+          ),
+        ),
+        // Duelos: la experiencia principal de Retos, a un toque.
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+          child: InkWell(
+            key: const ValueKey('home-duels'),
+            borderRadius: AppTheme.corners,
+            onTap: () => _open(const DuelsScreen()),
+            child: Container(
+              padding: const EdgeInsets.all(14),
+              decoration: AppTheme.panel(borderColor: AppTheme.primary.withValues(alpha: 0.6)),
+              child: Row(children: [
+                Icon(Icons.sports_mma_outlined, color: AppTheme.primary, size: 30),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('Duelos', style: AppTheme.titleMedium.copyWith(color: AppTheme.white, fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 2),
+                    Text('Flexiones, sentadillas… contra alguien de tu liga. La cámara cuenta; ganas o pierdes puntos.',
+                        style: AppTheme.bodySmall.copyWith(color: AppTheme.grey)),
+                  ]),
+                ),
+                const Icon(Icons.chevron_right, color: AppTheme.darkGrey),
+              ]),
+            ),
           ),
         ),
         if (rows.isNotEmpty) RowGroup(children: rows),

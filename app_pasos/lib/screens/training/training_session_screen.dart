@@ -8,6 +8,7 @@ import '../../widgets/error_state.dart';
 import '../../widgets/glass_card.dart';
 import '../../widgets/loading_states.dart';
 import 'training_widgets.dart';
+import '../../widgets/shoe_picker_row.dart';
 
 /// Detalle de una sesión: métricas, análisis (splits, zonas, desacople,
 /// comparación con la sesión similar anterior) y anotaciones del atleta
@@ -125,6 +126,8 @@ class _TrainingSessionScreenState extends State<TrainingSessionScreen> {
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
             children: [
               _header(s),
+              if (s.distance > 0 && const {'run', 'trail', 'walk', 'hike'}.contains(s.sport))
+                Padding(padding: const EdgeInsets.only(top: 12), child: ShoePickerRow(kind: 'training', id: widget.sessionId)),
               if (a != null && a.insights.isNotEmpty) ...[
                 const SectionTitle('Análisis'),
                 GlassCard(child: Column(children: a.insights.map(InsightTile.new).toList())),

@@ -8,6 +8,7 @@ import '../providers/step_provider.dart';
 import 'animated_counter.dart';
 import 'auto_steps_card.dart';
 import 'ui_kit.dart';
+import '../screens/analytics_screen.dart';
 
 /// Pestaña «Pasos» de Retos: los pasos de hoy, el contador automático y los
 /// duelos de pasos con apuesta (antes estaban sueltos en Inicio).
@@ -71,6 +72,14 @@ class _StepsChallengeTabState extends State<StepsChallengeTab> {
             ),
           ),
           if (context.read<StepProvider?>() != null && context.read<ChallengeProvider?>() != null) const AutoStepsCard(),
+          RowGroup(children: [
+            NavRow(
+              icon: Icons.bar_chart,
+              title: 'Tus pasos por semana y mes',
+              subtitle: 'Estadísticas y tendencia',
+              onTap: () => pushScreen(context, const AnalyticsScreen()),
+            ),
+          ]),
           SectionLabel(
             'Duelos con apuesta',
             trailing: TextButton.icon(
