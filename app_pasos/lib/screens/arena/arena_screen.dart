@@ -5,6 +5,7 @@ import '../../services/arena_api.dart';
 import '../run_features/rf_common.dart';
 import '../../widgets/steps_challenge_tab.dart';
 import '../social/friends_screen.dart';
+import '../duels/duels_screen.dart';
 import 'arena_create_screen.dart';
 import 'arena_detail_screen.dart';
 import 'skill_test_screen.dart';
@@ -106,6 +107,12 @@ class _ArenaScreenState extends State<ArenaScreen> {
         appBar: AppBar(
           title: const Text('Retos'),
           actions: [
+            IconButton(
+              key: const ValueKey('arenaDuels'),
+              tooltip: 'Duelos',
+              icon: const Icon(Icons.sports_mma_outlined),
+              onPressed: () => _open(const DuelsScreen()),
+            ),
             IconButton(
               tooltip: 'Mis amigos',
               icon: const Icon(Icons.person_add_alt_1),

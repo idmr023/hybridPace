@@ -24,6 +24,7 @@ import 'run_features/clubs_screen.dart';
 import 'run_features/feed_screen.dart';
 import 'social/friends_screen.dart';
 import 'arena/arena_screen.dart';
+import 'duels/duels_screen.dart';
 
 /// Pestaña "Perfil": identidad y nivel, liga, y lo que no es entrenar:
 /// actividad, comunidad, recompensas y cuenta. Lo de correr vive en la
@@ -106,6 +107,7 @@ class MenuScreen extends StatelessWidget {
             NavRow(icon: Icons.people_outline, title: 'Actividad de amigos', subtitle: 'Sus carreras y reacciones', onTap: () => pushScreen(context, const FeedScreen())),
             NavRow(icon: Icons.groups_outlined, title: 'Clubes', subtitle: 'Ranking, salidas y retos solidarios', onTap: () => pushScreen(context, const ClubsScreen())),
             if (user?.uses(AppFeature.steps) ?? true)
+              NavRow(icon: Icons.sports_mma_outlined, title: 'Duelos', subtitle: 'Contra alguien de tu liga, contados con la cámara', onTap: () => pushScreen(context, const DuelsScreen())),
               NavRow(icon: Icons.flag_outlined, title: 'Retos', subtitle: 'Con amigos y personales', onTap: () => pushScreen(context, const ArenaScreen())),
           ]),
           const SectionLabel('Recompensas'),
