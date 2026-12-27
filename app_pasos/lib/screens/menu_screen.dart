@@ -8,7 +8,6 @@ import '../providers/xp_provider.dart';
 import '../widgets/league_summary_card.dart';
 import '../widgets/player_avatar.dart';
 import '../widgets/ui_kit.dart';
-import 'analytics_screen.dart';
 import 'dashboard/dashboard_screen.dart';
 import 'body/body_screen.dart';
 import 'delete_account_screen.dart';
@@ -25,7 +24,6 @@ import 'run_features/clubs_screen.dart';
 import 'run_features/feed_screen.dart';
 import 'social/friends_screen.dart';
 import 'arena/arena_screen.dart';
-import 'run_features/progress_dashboard_screen.dart';
 
 /// Pestaña "Perfil": identidad y nivel, liga, y lo que no es entrenar:
 /// actividad, comunidad, recompensas y cuenta. Lo de correr vive en la
@@ -87,9 +85,7 @@ class MenuScreen extends StatelessWidget {
           const Padding(padding: EdgeInsets.fromLTRB(16, 8, 16, 0), child: LeagueSummaryCard()),
           const SectionLabel('Actividad'),
           RowGroup(children: [
-            NavRow(icon: Icons.bar_chart, title: 'Estadísticas', subtitle: 'Pasos por semana y mes', onTap: () => pushScreen(context, const AnalyticsScreen())),
-            NavRow(icon: Icons.space_dashboard_outlined, title: 'Mi panel', subtitle: 'Plan, músculos, carrera, comidas y recuperación', onTap: () => pushScreen(context, DashboardScreen.mine())),
-            NavRow(icon: Icons.insights_outlined, title: 'Mi progreso', subtitle: 'Récords y riesgo de lesión', onTap: () => pushScreen(context, const ProgressDashboardScreen())),
+            NavRow(icon: Icons.space_dashboard_outlined, title: 'Mi panel', subtitle: 'Forma, récords, plan, músculos, comidas y recuperación', onTap: () => pushScreen(context, DashboardScreen.mine())),
             if (user?.uses(AppFeature.body) ?? true)
               NavRow(icon: Icons.monitor_weight_outlined, title: 'Peso y medidas', subtitle: 'Tendencia, objetivo y medidas', onTap: () => pushScreen(context, const BodyScreen())),
             if (user?.uses(AppFeature.nutrition) ?? true)

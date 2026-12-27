@@ -2,6 +2,7 @@ const express = require('express');
 const mongoose = require('mongoose');
 const auth = require('../middleware/auth');
 const TrainingSession = require('../models/TrainingSession');
+const Shoe = require('../models/Shoe');
 const TrainingProfile = require('../models/TrainingProfile');
 const { getStravaAccessToken, stravaGet, StravaError, hasStrava } = require('../services/stravaClient');
 const analysis = require('../services/trainingAnalysisService');
@@ -414,6 +415,11 @@ router.delete('/sessions/:id', auth, async (req, res) => {
     if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ error: 'Sesión no encontrada' });
     const deleted = await TrainingSession.findOneAndDelete({ _id: req.params.id, user: req.user._id });
     if (!deleted) return res.status(404).json({ error: 'Sesión no encontrada' });
+    // Sus km dejan de contar en la zapatilla con la que se corrió.
+    if (deleted.shoe && deleted.shoeKm > 0) {
+      await Shoe.updateOne({ _id: deleted.shoe, user: req.user._id }, { $inc: { km: -deleted.shoeKm, runs: -1 } });
+      await Shoe.updateOne({ _id: deleted.shoe, km: { $lt: 0 } }, { $set: { km: 0 } });
+    }
     res.json({ success: true });
   } catch (error) {
     res.status(500).json({ error: 'Error al eliminar sesión' });
@@ -489,14 +495,22 @@ router.post('/strava/auto-sync', auth, async (req, res) => {
     const acts = await stravaGet(token, '/athlete/activities', { after: Math.floor(afterMs / 1000), per_page: 50 });
 
     let added = 0;
+    // Las carreras nuevas suman a la zapatilla activa (se cambia en el detalle).
+    const activeShoe = await Shoe.findOne({ user: req.user._id, active: true, retired: false });
     for (const act of Array.isArray(acts) ? acts : []) {
       const doc = toSessionFromStrava(req.user._id, act);
+      const onFoot = ['run', 'trail'].includes(doc.sport) && doc.distance > 0;
+      const withShoe = activeShoe && onFoot && new Date(doc.startDate) >= activeShoe.createdAt;
+      const km = withShoe ? Math.round(doc.distance) / 1000 : 0;
       const r = await TrainingSession.updateOne(
         { user: req.user._id, stravaActivityId: act.id },
-        { $setOnInsert: { ...summaryFields(doc), ...(doc.rpe ? { rpe: doc.rpe } : {}) } },
+        { $setOnInsert: { ...summaryFields(doc), ...(doc.rpe ? { rpe: doc.rpe } : {}), ...(withShoe ? { shoe: activeShoe._id, shoeKm: km } : {}) } },
         { upsert: true, setDefaultsOnInsert: true }
       );
-      if (r.upsertedCount) added++;
+      if (r.upsertedCount) {
+        added++;
+        if (withShoe) await Shoe.updateOne({ _id: activeShoe._id }, { $inc: { km, runs: 1 } });
+      }
     }
     res.json({ success: true, connected: true, added });
   } catch (error) {

@@ -24,6 +24,7 @@ import 'package:app_pasos/config/http_client.dart';
 import 'package:app_pasos/providers/auth_provider.dart';
 import 'package:app_pasos/utils/spectator_name.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../run_features/safety_screen.dart';
 
 class LiveHubScreen extends StatefulWidget {
   const LiveHubScreen({super.key});
@@ -493,7 +494,19 @@ class _LiveHubScreenState extends State<LiveHubScreen> {
           ListView(
             padding: const EdgeInsets.only(bottom: 32),
             children: [
-              const PageHeader(title: 'En vivo', subtitle: 'Graba tu salida y compártela en tiempo real'),
+              PageHeader(
+                title: 'En vivo',
+                subtitle: 'Graba tu salida y compártela en tiempo real',
+                actions: [
+                  // Seguridad al salir: contactos y detección de caídas.
+                  IconButton(
+                    key: const ValueKey('liveSafety'),
+                    tooltip: 'Seguridad SOS',
+                    icon: const Icon(Icons.health_and_safety_outlined),
+                    onPressed: () => pushScreen(context, const SafetyScreen()),
+                  ),
+                ],
+              ),
               SportChips(sports: liveSports),
               // Puntos de carreras anteriores que quedaron sin subir.
               const Padding(padding: EdgeInsets.symmetric(horizontal: 16), child: PendingUploadsBanner()),

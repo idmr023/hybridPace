@@ -2,6 +2,8 @@ const express = require('express');
 const mongoose = require('mongoose');
 const auth = require('../middleware/auth');
 const Shoe = require('../models/Shoe');
+const TrackingSession = require('../models/TrackingSession');
+const TrainingSession = require('../models/TrainingSession');
 
 // Kilometraje de zapatillas. Cada carrera suma km a la zapatilla activa
 // (services/runPostProcess.js). Ver docs/RUN_FEATURES.md.
@@ -94,6 +96,73 @@ router.delete('/:id', auth, async (req, res) => {
     const r = await Shoe.deleteOne({ _id: req.params.id, user: req.user._id });
     if (!r.deletedCount) return res.status(404).json({ error: 'No encontrada' });
     res.json({ success: true });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// ───── Con qué zapatillas corriste una carrera ─────
+// kind = live (carrera en vivo, por código) | training (sesión importada o de
+// Strava, por id). Al cambiar de zapatilla, los km pasan de una a la otra.
+
+const RUN_SPORTS = new Set(['run', 'trail', 'walk', 'hike']);
+
+async function sessionFor(user, kind, id) {
+  if (kind === 'live') {
+    const s = await TrackingSession.findOne({ code: String(id).toUpperCase(), runner: user._id });
+    return s && { doc: s, km: s.totalDistance || 0, shoe: s.shoe, applied: s.shoeKmApplied || 0, field: 'shoeKmApplied' };
+  }
+  if (kind === 'training' && mongoose.isValidObjectId(id)) {
+    const s = await TrainingSession.findOne({ _id: id, user: user._id });
+    return s && { doc: s, km: (s.distance || 0) / 1000, shoe: s.shoe, applied: s.shoeKm || 0, field: 'shoeKm', run: RUN_SPORTS.has(s.sport) };
+  }
+  return null;
+}
+
+router.get('/session/:kind/:id', auth, async (req, res) => {
+  try {
+    const s = await sessionFor(req.user, req.params.kind, req.params.id);
+    if (!s) return res.status(404).json({ error: 'Carrera no encontrada' });
+    const shoes = await Shoe.find({ user: req.user._id, $or: [{ retired: false }, { _id: s.shoe }] })
+      .sort({ active: -1, createdAt: -1 }).lean();
+    res.json({ success: true, current: s.shoe ? String(s.shoe) : null, km: Math.round(s.km * 10) / 10, shoes: shoes.map(view) });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.put('/session/:kind/:id', auth, async (req, res) => {
+  try {
+    const s = await sessionFor(req.user, req.params.kind, req.params.id);
+    if (!s) return res.status(404).json({ error: 'Carrera no encontrada' });
+    const shoeId = req.body.shoeId || null;
+    let next = null;
+    if (shoeId) {
+      if (!mongoose.isValidObjectId(shoeId)) return res.status(400).json({ error: 'Zapatilla no válida' });
+      next = await Shoe.findOne({ _id: shoeId, user: req.user._id });
+      if (!next) return res.status(404).json({ error: 'Zapatilla no encontrada' });
+    }
+    const round = (n) => Math.round(n * 1000) / 1000;
+    if (s.shoe && String(s.shoe) !== String(shoeId)) {
+      const prev = await Shoe.findOne({ _id: s.shoe, user: req.user._id });
+      if (prev) {
+        prev.km = Math.max(0, round(prev.km - s.applied));
+        prev.runs = Math.max(0, prev.runs - 1);
+        await prev.save();
+      }
+    }
+    if (next && String(s.shoe) !== String(shoeId)) {
+      next.km = round(next.km + s.km);
+      next.runs += 1;
+      await next.save();
+      s.doc.shoe = next._id;
+      s.doc[s.field] = s.km;
+    } else if (!next) {
+      s.doc.shoe = null;
+      s.doc[s.field] = 0;
+    }
+    await s.doc.save();
+    res.json({ success: true, current: next ? String(next._id) : null, shoe: next ? view(next) : null });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }

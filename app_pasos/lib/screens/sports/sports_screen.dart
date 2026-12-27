@@ -7,11 +7,8 @@ import '../../utils/run_workout_format.dart';
 import '../../widgets/today_plan_card.dart';
 import '../../widgets/ui_kit.dart';
 import '../../widgets/weather_card.dart';
-import '../run_features/clubs_screen.dart';
 import '../run_features/plan_screen.dart';
-import '../run_features/safety_screen.dart';
 import '../run_features/segments_screen.dart';
-import '../run_features/shoes_screen.dart';
 import '../run_features/social_runs_screen.dart';
 import '../training/gpx_upload_screen.dart';
 import '../training/training_hub_screen.dart';
@@ -155,20 +152,6 @@ class _SportsScreenState extends State<SportsScreen> {
                     subtitle: 'Rey de la montaña',
                     onTap: () => pushScreen(context, const SegmentsScreen()),
                   ),
-                if (running)
-                  NavRow(
-                    icon: Icons.do_not_step,
-                    title: 'Zapatillas',
-                    subtitle: 'Km y cuándo cambiarlas',
-                    onTap: () => pushScreen(context, const ShoesScreen()),
-                  ),
-                if (!swim)
-                  NavRow(
-                    icon: Icons.health_and_safety_outlined,
-                    title: 'Seguridad SOS',
-                    subtitle: 'Contactos y detección de caídas',
-                    onTap: () => pushScreen(context, const SafetyScreen()),
-                  ),
               ]),
               if (running) ...[
                 const SectionLabel('Correr con otros'),
@@ -178,12 +161,6 @@ class _SportsScreenState extends State<SportsScreen> {
                     title: 'Social runs cerca de ti',
                     subtitle: 'Salidas grupales y carreras',
                     onTap: () => pushScreen(context, const SocialRunsScreen()),
-                  ),
-                  NavRow(
-                    icon: Icons.groups_outlined,
-                    title: 'Clubes',
-                    subtitle: 'Ranking, salidas y retos solidarios',
-                    onTap: () => pushScreen(context, const ClubsScreen()),
                   ),
                 ]),
               ],

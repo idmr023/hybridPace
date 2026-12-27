@@ -17,6 +17,7 @@ import 'package:app_pasos/screens/tracking/run_compare_screen.dart';
 import 'package:app_pasos/services/map_tile_cache.dart';
 import 'package:app_pasos/services/tracking_trash_api.dart';
 import 'package:app_pasos/utils/run_analysis.dart';
+import '../../widgets/shoe_picker_row.dart';
 
 /// Detalle de una carrera grabada ("Mis carreras"): mapa coloreado por ritmo,
 /// totales, parciales por km, gráfico de ritmo y perfil de elevación.
@@ -215,6 +216,8 @@ class _RunDetailScreenState extends State<RunDetailScreen> {
                       _message('Esta carrera no tiene recorrido GPS guardado.'),
                     _header(),
                     _stats(run),
+                    if (!widget.readOnly)
+                      Padding(padding: const EdgeInsets.only(bottom: 8), child: ShoePickerRow(kind: 'live', id: _code)),
                     if (run.points.length >= 2)
                       Padding(
                         padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),

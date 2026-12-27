@@ -6,6 +6,9 @@ import '../../services/dashboard_api.dart';
 import '../../widgets/dashboard/body_map.dart';
 import '../../widgets/ui_kit.dart';
 import '../training/training_hub_screen.dart';
+import '../nutrition/nutrition_screen.dart';
+import '../run_features/plan_screen.dart';
+import '../run_features/progress_dashboard_screen.dart';
 
 /// «Mi panel»: recuperación, plan, mapa muscular, última carrera y
 /// nutrición en una pantalla, cada vista con su frase. Oscuro azul con
@@ -90,16 +93,44 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
+  /// Tarjeta que lleva a su sección (solo en el panel propio).
+  Widget _open(Widget card, Widget screen, String label) {
+    if (widget.coachView) return card;
+    return Stack(children: [
+      card,
+      Positioned(
+        top: 6,
+        right: 6,
+        child: IconButton(
+          tooltip: label,
+          visualDensity: VisualDensity.compact,
+          icon: const Icon(Icons.open_in_new, size: 18, color: Dash.muted),
+          onPressed: () => pushScreen(context, screen),
+        ),
+      ),
+    ]);
+  }
+
   Widget _body(Map<String, dynamic> d) {
     final shared = d['shared'] != false;
     _share ??= d['shareWithCoach'] == true;
     final cards = <Widget>[
       if (d['recovery'] is Map) RecoveryCard(data: d['recovery'] as Map),
       if (d['form'] is Map) FormCard(data: d['form'] as Map, onOpenTraining: widget.coachView ? null : () => pushScreen(context, const TrainingHubScreen())),
-      if (d['plan'] is Map) PlanCard(data: d['plan'] as Map, today: d['today']?.toString() ?? ''),
+      if (d['plan'] is Map) _open(PlanCard(data: d['plan'] as Map, today: d['today']?.toString() ?? ''), const PlanScreen(), 'Abrir el plan'),
       if (d['muscles'] is Map) MuscleCard(data: d['muscles'] as Map),
-      if (d['run'] is Map) RunCard(data: d['run'] as Map),
-      if (d['nutrition'] is Map) NutritionCard(data: d['nutrition'] as Map),
+      if (d['run'] is Map) _open(RunCard(data: d['run'] as Map), const TrainingHubScreen(), 'Ver todas tus sesiones'),
+      if (d['nutrition'] is Map) _open(NutritionCard(data: d['nutrition'] as Map), const NutritionScreen(), 'Abrir nutrición'),
+      if (!widget.coachView)
+        RowGroup(margin: EdgeInsets.zero, children: [
+          NavRow(
+            key: const ValueKey('dash-records'),
+            icon: Icons.emoji_events_outlined,
+            title: 'Récords y tendencia',
+            subtitle: 'Tus mejores marcas, km por semana y ritmo',
+            onTap: () => pushScreen(context, const ProgressDashboardScreen()),
+          ),
+        ]),
       if (widget.coachView && !shared)
         const _Glass(
           label: 'Gimnasio, comidas y recuperación',
