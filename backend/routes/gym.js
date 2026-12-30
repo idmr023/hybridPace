@@ -8,6 +8,7 @@ const Quote = require('../models/Quote');
 const User = require('../models/User');
 const Exercise = require('../models/Exercise');
 const { getUserXpData, applyXpData } = require('../services/xpService');
+const { syncEarned } = require('../services/walletService');
 const mongoose = require('mongoose');
 const ExerciseProgress = require('../models/ExerciseProgress');
 const { computeNext, parsePrescription } = require('../services/progressionService');
@@ -592,6 +593,8 @@ router.post('/workouts', auth, async (req, res) => {
     });
 
     await workout.save();
+    // Paga el entrenamiento al monedero (idempotente, no bloquea la respuesta).
+    syncEarned(req.user._id).catch(e => console.error('Wallet sync:', e.message));
 
     // Progresión de carga: un fallo del motor nunca impide guardar el workout.
     let progression = [];

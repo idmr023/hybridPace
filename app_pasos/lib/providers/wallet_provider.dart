@@ -17,6 +17,8 @@ class WalletProvider extends ChangeNotifier {
   int _earned = 0;
   int _spent = 0;
   List<WalletTransaction> _transactions = [];
+  List<EarnRule> _earnRules = [];
+  List<String> _earnNotes = [];
   List<WalletItem> _catalog = [];
   Set<String> _owned = {'skin_classic'};
   String _equippedSkin = 'skin_classic';
@@ -31,6 +33,10 @@ class WalletProvider extends ChangeNotifier {
   int get earned => _earned;
   int get spent => _spent;
   List<WalletTransaction> get transactions => _transactions;
+
+  /// Cómo se gana (vacío con un servidor antiguo que no lo manda).
+  List<EarnRule> get earnRules => _earnRules;
+  List<String> get earnNotes => _earnNotes;
   List<WalletItem> get catalog => _catalog;
   String get equippedSkin => _equippedSkin;
   String? get equippedTrail => _equippedTrail;
@@ -112,6 +118,12 @@ class WalletProvider extends ChangeNotifier {
         .whereType<Map<String, dynamic>>()
         .map(WalletTransaction.fromJson)
         .toList();
+    final rules = data['earnRules'];
+    if (rules is List) {
+      _earnRules = rules.whereType<Map<String, dynamic>>().map(EarnRule.fromJson).toList();
+    }
+    final notes = data['earnNotes'];
+    if (notes is List) _earnNotes = notes.whereType<String>().toList();
     final inv = data['inventory'];
     if (inv is List) _owned = {'skin_classic', ...inv.whereType<String>()};
     _applyEquipped(data['equipped']);

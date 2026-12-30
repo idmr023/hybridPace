@@ -8,6 +8,7 @@ const { matchSegment } = require('../utils/segments');
 const { bbox } = require('../utils/geo');
 const { localDateStr } = require('./planGenerator');
 const { addLogEntry } = require('./planJournal');
+const { syncEarned } = require('./walletService');
 
 // Tras cerrar una carrera: récords personales, segmentos, km de zapatilla y
 // sesión del plan. Cada parte es best-effort (un fallo no rompe el cierre) e
@@ -165,6 +166,8 @@ async function runPostProcess(session, points) {
     };
     await session.save();
   });
+  // Paga la actividad al monedero (idempotente, no bloquea el cierre).
+  syncEarned(session.runner).catch(e => console.error('[PostProcess] wallet:', e.message));
   return { newRecords, segments, shoe, plan, event };
 }
 

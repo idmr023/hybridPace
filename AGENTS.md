@@ -67,6 +67,7 @@ flutter analyze
 
 ### Economía de pasos (monedero)
 - Los pasos registrados son moneda: saldo = pasos ganados (máx. por día entre retos, nunca baja) − gastos ± apuestas
+- **Las actividades también pagan** (`backend/utils/activityCredit.js`): correr 1.500/km, trail 1.800, montaña 1.500, caminar 1.300 (o sus pasos), bici 300, natación 4.000, gimnasio 500 por entrenamiento. A pie se paga por km y se descuentan esos pasos del día (sin doble pago); a mano, tope 5.000 al día; tope diario 30.000; solo actividades de los últimos 30 días
 - Tienda (`/api/wallet`): skins y estelas del Sprint, 5 portadas premium del Estudio (Revista/Minimal/Polaroid gratis), packs de stickers
 - Retos con apuesta: ambos apuestan N pasos, el ganador se lleva 2N; empate/borrado → reembolso. Escudo en el Sprint con ≥ 8.000 pasos hoy
 - Flutter: `WalletProvider` (cada pantalla llama `ensureWalletLoaded(context)` en post-frame), `WalletScreen()` en `lib/screens/wallet/wallet_screen.dart`. Detalle: `docs/WALLET.md`
@@ -166,7 +167,7 @@ flutter analyze
 | ExerciseProgress | `{ user: 1, exercise: 1 }` (unique) | Estado de progresión de carga por ejercicio |
 | Wallet | `{ user: 1 }` (unique) | Monedero de pasos (saldo atómico + diario `ops`) |
 | WalletTransaction | `{ user: 1, key: 1 }` (unique) + `{ user: 1, createdAt: -1 }` | Idempotencia del ledger + historial |
-| DailyStepCredit | `{ user: 1, day: 1 }` (unique) | Pasos acreditados por día (sin doble conteo) |
+| DailyStepCredit | `{ user: 1, day: 1 }` (unique) | Pasos y pago por actividad (`credit`) acreditados por día (sin doble conteo) |
 | TrackingSession | `{ runner: 1, deletedAt: 1, startedAt: -1 }` + `{ deletedAt: 1 }` (parcial) + `{ event: 1, status: 1 }` (parcial) | "Mis carreras" sin eliminadas + purga de la papelera + mapa en vivo de un evento |
 | LiveMessage | `{ roomCode: 1, timestamp: 1 }` + `{ roomCode: 1, kind: 1 }` | Chat de la sala + stats/recap de ánimos |
 | TrainingSession | `{ user: 1, startDate: -1 }` + `{ user: 1, stravaActivityId: 1 }` (unique, parcial) | Sesiones de entrenamiento + importación Strava sin duplicar |

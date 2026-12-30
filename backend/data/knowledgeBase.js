@@ -494,8 +494,8 @@ Consejo: activa "sin restricción de batería" cuando la app lo pida para que el
     category: 'app',
     title: 'Monedero de pasos y tienda',
     tags: ['monedero', 'saldo', 'tienda', 'comprar', 'skins', 'portadas', 'stickers', 'moneda'],
-    questions: ['para que sirven mis pasos', 'como compro en la tienda', 'cuanto saldo tengo'],
-    answer: `Tus pasos registrados son **moneda**: el saldo sube con tus pasos (máximo por día entre retos) y lo gastas en la **tienda**: skins y estelas del Sprint, portadas premium y packs de stickers. También sirve para **apostar** en retos. Lo ves en **Explorar → Monedero**.`,
+    questions: ['para que sirven mis pasos', 'como compro en la tienda', 'cuanto saldo tengo', 'como gano pasos', 'cuanto me dan por correr'],
+    answer: `Tus pasos registrados son **moneda**: el saldo sube con tus pasos (máximo por día entre retos) y con **cada actividad**: correr 1.500 por km, trail 1.800, montaña 1.500, bici 300, natación 4.000 y gimnasio 500 por entrenamiento. Al correr se paga por km y no por los pasos de esa salida, para no cobrar dos veces la misma distancia. Lo gastas en la **tienda**: skins y estelas del Sprint, portadas premium y packs de stickers. También sirve para **apostar** en retos. Lo ves en **Explorar → Monedero**, con el detalle en *¿Cómo se gana?*.`,
   },
   {
     id: 'app-gpx',

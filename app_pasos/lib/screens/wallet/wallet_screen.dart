@@ -152,9 +152,56 @@ class _WalletScreenState extends State<WalletScreen> {
           _miniStat('Gastados', formatPasos(wallet.spent), AppTheme.error),
         ]),
         const SizedBox(height: 8),
-        Text('Cada paso registrado en tus retos suma (los mismos pasos en varios retos cuentan una vez).',
+        Text('Ganas con tus pasos y con cada actividad: correr, trail, bici, nadar y gimnasio.',
             style: AppTheme.bodySmall.copyWith(color: AppTheme.darkGrey)),
+        if (wallet.earnRules.isNotEmpty)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => _showEarnRules(wallet.earnRules, wallet.earnNotes),
+              style: TextButton.styleFrom(
+                foregroundColor: AppTheme.gold,
+                padding: EdgeInsets.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                minimumSize: const Size(0, 36),
+              ),
+              icon: const Icon(Icons.help_outline_rounded, size: 18),
+              label: const Text('¿Cómo se gana?'),
+            ),
+          ),
       ]),
+    );
+  }
+
+  void _showEarnRules(List<EarnRule> rules, List<String> notes) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppTheme.surface,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(4))),
+      builder: (context) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Cómo se gana', style: AppTheme.titleMedium.copyWith(color: AppTheme.white)),
+            const SizedBox(height: 12),
+            for (final r in rules)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 7),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  SizedBox(width: 96, child: Text(r.label, style: AppTheme.bodyMedium.copyWith(color: AppTheme.white))),
+                  Expanded(
+                    child: Text(r.value, textAlign: TextAlign.right, style: AppTheme.bodyMedium.copyWith(color: AppTheme.gold)),
+                  ),
+                ]),
+              ),
+            if (notes.isNotEmpty) ...[
+              const Divider(height: 24, color: AppTheme.border),
+              Text(notes.join('\n'), style: AppTheme.bodySmall.copyWith(color: AppTheme.grey)),
+            ],
+          ]),
+        ),
+      ),
     );
   }
 

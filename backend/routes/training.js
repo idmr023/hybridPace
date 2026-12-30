@@ -13,6 +13,10 @@ const { fitToSession } = require('../services/fitActivity');
 const { SESSION_TYPE: WORKOUT_SESSION_TYPE } = require('../services/runWorkouts');
 const { addLogEntry } = require('../services/planJournal');
 const { localDateStr } = require('../services/planGenerator');
+const { syncEarned } = require('../services/walletService');
+
+// Paga la actividad al monedero (idempotente, no bloquea la respuesta).
+const creditWallet = (userId) => { syncEarned(userId).catch(e => console.error('Wallet sync:', e.message)); };
 
 // Módulo Entrenamiento: sesiones de resistencia (importadas de Strava a elección
 // del usuario o manuales), análisis por sesión y resumen de progresión.
@@ -323,6 +327,7 @@ router.post('/sessions', auth, async (req, res) => {
     });
 
     const session = await TrainingSession.create(doc);
+    creditWallet(req.user._id);
     res.status(201).json({ session: session.toObject() });
   } catch (error) {
     res.status(500).json({ error: 'Error al registrar sesión' });
@@ -384,7 +389,8 @@ router.post('/sessions/gpx', auth, async (req, res) => {
 
     const profile = await loadProfile(req.user._id);
     const s = session.toObject();
-    res.status(201).json({ session: publicSession(s, analysis.analyzeSession(s, analysis.heartRateContext(profile, [s]))), stats: parsed.stats, plan });
+    creditWallet(req.user._id);
+    res.status(201).json({ session: publicSession(s,analysis.analyzeSession(s, analysis.heartRateContext(profile, [s]))), stats: parsed.stats, plan });
   } catch (error) {
     if (error?.code === 11000) return res.status(409).json({ error: 'Ese archivo ya está subido', code: 'GPX_DUPLICATE' });
     res.status(500).json({ error: 'Error al importar el archivo' });
@@ -512,6 +518,7 @@ router.post('/strava/auto-sync', auth, async (req, res) => {
         if (withShoe) await Shoe.updateOne({ _id: activeShoe._id }, { $inc: { km, runs: 1 } });
       }
     }
+    if (added > 0) creditWallet(req.user._id);
     res.json({ success: true, connected: true, added });
   } catch (error) {
     lastAutoSync.delete(String(req.user._id)); // si falló, se puede reintentar
@@ -557,6 +564,7 @@ router.post('/strava/import', auth, async (req, res) => {
       }
     }
 
+    if (imported.length > 0) creditWallet(req.user._id);
     res.json({ success: true, importedCount: imported.length, sessionIds: imported, failed });
   } catch (error) {
     sendStravaError(res, error, 'Error al importar desde Strava');

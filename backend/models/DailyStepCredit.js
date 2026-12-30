@@ -18,6 +18,14 @@ const dailyStepCreditSchema = new mongoose.Schema({
     type: Number,
     default: 0,
     min: 0
+  },
+  // Lo que paga el día entero cuando hubo actividad (correr, bici, nadar,
+  // gimnasio…): pasos no cubiertos por la actividad + lo que paga la actividad
+  // (utils/activityCredit.js). Sin valor = día solo de pasos: paga `steps`.
+  // También con $max. El día paga max(steps, credit).
+  credit: {
+    type: Number,
+    min: 0
   }
 });
 

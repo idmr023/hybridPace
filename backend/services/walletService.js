@@ -6,6 +6,13 @@ const WalletTransaction = require('../models/WalletTransaction');
 const DailyStepCredit = require('../models/DailyStepCredit');
 const StepEntry = require('../models/StepEntry');
 const Challenge = require('../models/Challenge');
+const TrackingSession = require('../models/TrackingSession');
+const TrainingSession = require('../models/TrainingSession');
+const Workout = require('../models/Workout');
+const { dayCredit, earnRules, earnNotes, WINDOW_DAYS } = require('../utils/activityCredit');
+
+// Día (de Lima) desde el que las actividades pagan al monedero.
+const ACTIVITY_CREDIT_FROM = '2026-12-30';
 
 // ───────────── Catálogo (definido en el servidor, precios en pasos) ─────────────
 // slot: hueco equipable ('skin' | 'trail'); los demás tipos solo se desbloquean.
@@ -70,18 +77,87 @@ async function ensureWallet(userId) {
   }
 }
 
-// Acredita los pasos del usuario: por día, el máximo entre sus retos ($max, nunca baja).
+// StepEntry.date es la medianoche local del servidor del día registrado; las
+// actividades se agrupan por día de Lima. Mismo día calendario → misma clave.
+const pad2 = (n) => String(n).padStart(2, '0');
+const keyOfDate = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+function dateOfKey(key) {
+  const [y, m, d] = key.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
+// Desde cuándo pagan las actividades: las últimas WINDOW_DAYS, y nunca antes
+// del estreno (ACTIVITY_CREDIT_FROM, día de Lima), para no pagar el historial.
+function activityWindowStart(now = new Date()) {
+  const launch = new Date(`${process.env.ACTIVITY_CREDIT_FROM || ACTIVITY_CREDIT_FROM}T00:00:00-05:00`);
+  const recent = new Date(now.getTime() - WINDOW_DAYS * 86400000);
+  return launch > recent ? launch : recent;
+}
+
+// Actividad reciente del usuario agrupada por día de Lima:
+// Map<'YYYY-MM-DD', { live, sessions, manual, workouts }> (ver dayCredit).
+async function activityByDay(uid, from) {
+  const limaDay = (field) => ({ $dateToString: { format: '%Y-%m-%d', date: field, timezone: '-05:00' } });
+  const [live, sessions, workouts] = await Promise.all([
+    TrackingSession.aggregate([
+      { $match: { runner: uid, status: 'completed', deletedAt: null, startedAt: { $gte: from } } },
+      { $group: { _id: { day: limaDay('$startedAt'), sport: { $ifNull: ['$sport', 'run'] } }, km: { $sum: { $ifNull: ['$totalDistance', 0] } } } },
+    ]),
+    TrainingSession.aggregate([
+      { $match: { user: uid, distance: { $gt: 0 }, startDate: { $gte: from } } },
+      { $group: {
+        _id: { day: limaDay('$startDate'), sport: { $ifNull: ['$sport', 'run'] }, manual: { $eq: ['$source', 'manual'] } },
+        km: { $sum: { $divide: ['$distance', 1000] } },
+      } },
+    ]),
+    Workout.aggregate([
+      { $match: { user: uid, date: { $gte: from } } },
+      { $group: { _id: limaDay('$date'), n: { $sum: 1 } } },
+    ]),
+  ]);
+  const days = new Map();
+  const dayOf = (key) => {
+    if (!days.has(key)) days.set(key, { live: [], sessions: [], manual: [], workouts: 0 });
+    return days.get(key);
+  };
+  for (const r of live) dayOf(r._id.day).live.push({ sport: r._id.sport, km: r.km });
+  for (const r of sessions) dayOf(r._id.day)[r._id.manual ? 'manual' : 'sessions'].push({ sport: r._id.sport, km: r.km });
+  for (const r of workouts) dayOf(r._id).workouts = r.n;
+  return days;
+}
+
+// Acredita lo ganado por día. Pasos: el máximo entre los retos del usuario.
+// Días con actividad: además `credit`, lo que paga el día entero (dayCredit).
+// Todo con $max: nunca baja, aunque luego se borre el reto o la actividad.
 async function syncEarned(userId) {
   const uid = toId(userId);
-  const perDay = await StepEntry.aggregate([
-    { $match: { user: uid } },
-    { $group: { _id: '$date', steps: { $max: '$steps' } } }
+  const [perDay, activity] = await Promise.all([
+    StepEntry.aggregate([
+      { $match: { user: uid } },
+      { $group: { _id: '$date', steps: { $max: '$steps' } } }
+    ]),
+    activityByDay(uid, activityWindowStart()),
   ]);
-  if (perDay.length > 0) {
-    await DailyStepCredit.bulkWrite(perDay.map(d => ({
+  const updates = new Map(); // día → { day, steps, credit? }
+  for (const d of perDay) updates.set(keyOfDate(d._id), { day: d._id, steps: d.steps });
+  if (activity.size > 0) {
+    // Pasos ya acreditados esos días: siguen contando aunque se borrara el reto.
+    const credited = await DailyStepCredit.find(
+      { user: uid, day: { $in: [...activity.keys()].map(dateOfKey) } }, { day: 1, steps: 1 }
+    ).lean();
+    const creditedSteps = new Map(credited.map(c => [keyOfDate(c.day), c.steps || 0]));
+    for (const [key, a] of activity) {
+      const u = updates.get(key) || { day: dateOfKey(key), steps: 0 };
+      u.steps = Math.max(u.steps, creditedSteps.get(key) || 0);
+      u.credit = dayCredit({ steps: u.steps, ...a }).credit;
+      updates.set(key, u);
+    }
+  }
+  if (updates.size > 0) {
+    await DailyStepCredit.bulkWrite([...updates.values()].map(u => ({
       updateOne: {
-        filter: { user: uid, day: d._id },
-        update: { $max: { steps: d.steps } },
+        filter: { user: uid, day: u.day },
+        update: { $max: u.credit === undefined ? { steps: u.steps } : { steps: u.steps, credit: u.credit } },
         upsert: true
       }
     })), { ordered: false }).catch(e => {
@@ -91,7 +167,7 @@ async function syncEarned(userId) {
   }
   const total = await DailyStepCredit.aggregate([
     { $match: { user: uid } },
-    { $group: { _id: null, total: { $sum: '$steps' } } }
+    { $group: { _id: null, total: { $sum: { $max: ['$steps', { $ifNull: ['$credit', 0] }] } } } }
   ]);
   const earned = total[0]?.total || 0;
   await ensureWallet(uid);
@@ -211,6 +287,8 @@ async function getWalletSummary(userId) {
     })),
     inventory: [...ownedFromOps(wallet.ops)],
     equipped: equippedOf(wallet),
+    earnRules: earnRules(),
+    earnNotes: earnNotes(),
   };
 }
 

@@ -1,15 +1,20 @@
 # Economía de pasos (monedero)
 
-Los pasos registrados en los retos son la moneda de la app: se gastan en la tienda
-(cosméticos del Sprint, portadas premium, stickers) o se apuestan en retos contra amigos.
+Los pasos son la moneda de la app: se gastan en la tienda (cosméticos del Sprint, portadas
+premium, stickers) o se apuestan en retos contra amigos. Se ganan con los pasos registrados
+en los retos **y con cada actividad** (correr, trail, montaña, caminar, bici, natación y
+gimnasio): ver *Actividades*.
 
 ## Saldo
 
 ```
 saldo = earned + net
-earned = Σ DailyStepCredit.steps            (pasos ganados)
+earned = Σ max(DailyStepCredit.steps, DailyStepCredit.credit)   (lo ganado cada día)
 net    = Σ movimientos (gastos < 0, premios/reembolsos > 0)
 ```
+
+`steps` = pasos del día. `credit` = lo que paga el día entero cuando hubo actividad; sin
+valor (día solo de pasos, y todos los días anteriores al cambio) el día paga `steps`.
 
 ### Regla de pasos ganados (sin doble conteo)
 
@@ -23,6 +28,46 @@ El mismo día suele registrarse en varios retos a la vez (los mismos pasos). Por
 - Se sincroniza (idempotente) al guardar pasos (`POST /api/steps`, sin bloquear la respuesta), antes de
   cualquier operación del monedero y antes de borrar/abandonar un reto.
 - Nota: el XP y los intentos del Sprint siguen usando la suma de `StepEntry` (sin cambios).
+
+## Actividades (pago por km y por entrenamiento)
+
+Regla pura en `backend/utils/activityCredit.js` (`dayCredit`), pruebas en
+`tests/activityCredit.test.js` y `tests/walletActivity.test.js`.
+
+| Actividad | Paga |
+|---|---|
+| Pasos | 1 por paso |
+| Caminar | 1.300 por km, o los pasos del día si son más |
+| Correr | 1.500 por km |
+| Trail | 1.800 por km |
+| Montaña | 1.500 por km |
+| Bici | 300 por km |
+| Natación | 4.000 por km |
+| Gimnasio | 500 por entrenamiento, máximo 2 al día |
+
+- **Sin pagar dos veces la misma distancia**: una salida a pie también suma pasos en el
+  podómetro. Por eso se paga por km y de los pasos del día se descuentan los de la salida
+  (`STEPS_PER_KM` = 1.300 por km): `credit = (pasos − 1.300 × km a pie) + pago de las actividades`.
+  Ejemplo: 15.000 pasos con una carrera de 10 km → 2.000 + 15.000 = 17.000.
+- **Ninguna tarifa a pie baja de 1.300 por km** (hay una prueba que lo exige): así subir una
+  actividad nunca reduce lo que paga el día y el `$max` sigue valiendo.
+- Bici, natación y gimnasio no generan pasos: siempre suman.
+- **La misma salida en vivo y también importada** (Strava, .gpx) cuenta una vez: por deporte se
+  toma el mayor de los dos totales del día.
+- **A mano** (`TrainingSession.source: 'manual'`): hasta 5.000 al día (`MANUAL_CAP`). Lo medido
+  (carrera en vivo, Strava, .gpx, .fit), completo.
+- **Tope diario** 30.000 (`DAILY_CAP`) sumando actividades; los pasos solos se pagan como siempre
+  aunque lo superen (el día nunca paga menos que sus pasos).
+- **Solo lo reciente**: pagan las actividades de los últimos 30 días (`WINDOW_DAYS`) y nunca las
+  anteriores al estreno (`ACTIVITY_CREDIT_FROM` en `walletService.js`, día de Lima; se puede cambiar
+  con la variable de entorno del mismo nombre). Importar el historial de Strava no infla el saldo.
+- Día de la actividad = día de Lima; se guarda en el `DailyStepCredit` del mismo día calendario
+  que usan los pasos.
+- Nunca baja: borrar una carrera o una sesión no quita lo ya pagado.
+- Se sincroniza donde ya se sincronizaban los pasos y, además, al cerrar una carrera
+  (`runPostProcess`), al guardar o importar una sesión (`routes/training.js`) y al guardar un
+  entrenamiento de gimnasio.
+- El rango (`docs/LEAGUES.md`) tiene su propia tabla de puntos por km: son cuentas distintas.
 
 ## Atomicidad e idempotencia
 
@@ -91,7 +136,7 @@ en el HUD (chip 🛡 x1) y como anillo azul alrededor del corredor.
 
 | Endpoint | Respuesta |
 |---|---|
-| `GET /` | `balance, earned, spent, credited, transactions[{id,type,amount,ref,label,createdAt}] (últimos 30), inventory[ids], equipped{skin,trail}` |
+| `GET /` | `balance, earned, spent, credited, transactions[{id,type,amount,ref,label,createdAt}] (últimos 30), inventory[ids], equipped{skin,trail}, earnRules[{key,label,value}], earnNotes[]` («¿Cómo se gana?») |
 | `GET /catalog` | `items[{id,type,slot?,name,description,price,owned,equipped}], equipped` |
 | `POST /purchase {itemId}` | 201 `{item, balance}` · 404 no existe · 409 ya lo tienes / gratis · 400 saldo insuficiente (`balance`, `required`) |
 | `GET /inventory` | `items[], equipped` |
@@ -100,11 +145,11 @@ en el HUD (chip 🛡 x1) y como anillo azul alrededor del corredor.
 ## Flutter
 
 ```
-lib/models/wallet.dart                    → WalletItem, WalletTransaction, portadas premium, packs de stickers
+lib/models/wallet.dart                    → WalletItem, WalletTransaction, EarnRule, portadas premium, packs de stickers
 lib/services/wallet_service.dart          → HTTP /api/wallet
 lib/providers/wallet_provider.dart        → WalletProvider (registrado en main.dart)
 lib/widgets/wallet_widgets.dart           → ensureWalletLoaded, WalletBalanceChip, LockedPriceBadge, showWalletPurchaseSheet
-lib/screens/wallet/wallet_screen.dart     → WalletScreen() — saldo animado, Tienda / Inventario (equipar) / Historial
+lib/screens/wallet/wallet_screen.dart     → WalletScreen() — saldo animado, «¿Cómo se gana?», Tienda / Inventario (equipar) / Historial
 lib/games/sprint/sprint_cosmetics.dart    → SprintSkin / SprintTrail por id
 ```
 

@@ -72,6 +72,21 @@ class WalletTransaction {
       );
 }
 
+/// Una forma de ganar pasos (la manda el servidor: `earnRules` de `GET /wallet`).
+class EarnRule {
+  final String key; // steps | walk | run | trail | hike | ride | swim | gym
+  final String label;
+  final String value;
+
+  const EarnRule({required this.key, required this.label, required this.value});
+
+  factory EarnRule.fromJson(Map<String, dynamic> json) => EarnRule(
+        key: json['key'] as String? ?? '',
+        label: json['label'] as String? ?? '',
+        value: json['value'] as String? ?? '',
+      );
+}
+
 /// Portadas premium: id del artículo de la tienda por plantilla.
 /// Las demás portadas (Revista, Minimal, Polaroid) y los moldes clásicos son gratis.
 const Map<TemplateType, String> premiumCoverItems = {
