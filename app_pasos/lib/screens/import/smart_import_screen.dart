@@ -54,7 +54,8 @@ class _SmartImportScreenState extends State<SmartImportScreen> {
     RunFeaturesApi.instance
         .get('/import/prompt', {
           'tz': '${RunFeaturesApi.tzOffsetMin}',
-          if (_isGroup) 'only': 'plan' else if (widget.only != null) 'only': widget.only!,
+          // El coach: plan + rutinas de gimnasio y de correr del grupo.
+          if (_isGroup) 'only': 'group' else if (widget.only != null) 'only': widget.only!,
         })
         .then((d) => mounted ? setState(() => _prompt = d['prompt']?.toString()) : null)
         .catchError((_) => null);
@@ -121,10 +122,35 @@ class _SmartImportScreenState extends State<SmartImportScreen> {
     }
   }
 
+  /// Rutinas que van con el plan del grupo (se copian a cada atleta).
+  Widget _groupRoutinesCard(Map r) {
+    final gym = (r['gym'] as List? ?? const []).cast<Map>();
+    final runs = (r['runs'] as List? ?? const []).cast<Object?>();
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: RfCard(
+        padding: const EdgeInsets.all(12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Rutinas del plan', style: AppTheme.titleMedium),
+          const SizedBox(height: 4),
+          for (final g in gym) Text('🏋️ ${g['name']} · ${g['count']} ejercicios', style: AppTheme.bodyMedium),
+          for (final name in runs) Text('🏃 $name', style: AppTheme.bodyMedium),
+          const SizedBox(height: 6),
+          Text(
+            'Cada atleta las recibe en Gimnasio y en Entrenamiento (reemplazan a las suyas con el mismo nombre). Los pesos no se copian: cada uno sigue con sus cargas.',
+            style: AppTheme.bodySmall.copyWith(color: AppTheme.grey),
+          ),
+        ]),
+      ),
+    );
+  }
+
   String _savedMessage(Map<String, dynamic> d) {
     if (_isGroup) {
       final synced = d['synced'] as int? ?? 0;
-      return '📋 Plan publicado en ${widget.group!.groupName}${synced > 0 ? ' · actualizado para $synced atleta${synced == 1 ? '' : 's'}' : ''}';
+      final r = d['routines'] as Map?;
+      final n = ((r?['gym'] as List?)?.length ?? 0) + ((r?['runs'] as List?)?.length ?? 0);
+      return '📋 Plan publicado en ${widget.group!.groupName}${n > 0 ? ' con $n rutina${n == 1 ? '' : 's'}' : ''}${synced > 0 ? ' · actualizado para $synced atleta${synced == 1 ? '' : 's'}' : ''}';
     }
     final parts = <String>[
       if (d['plan'] != null) 'plan de ${(d['plan'] as Map)['count']} sesiones',
@@ -141,7 +167,7 @@ class _SmartImportScreenState extends State<SmartImportScreen> {
   int get _selectedParts {
     final pv = _preview;
     if (pv == null) return 0;
-    if (_isGroup) return pv['plan'] != null ? 1 : 0;
+    if (_isGroup) return pv['plan'] != null || pv['routines'] != null ? 1 : 0;
     var n = 0;
     final plan = pv['plan'] as Map?;
     if (_include['plan']! && plan != null && plan['error'] == null) n++;
@@ -186,7 +212,8 @@ class _SmartImportScreenState extends State<SmartImportScreen> {
                 1,
                 'Copia el prompt',
                 _isGroup
-                    ? 'Pégalo en ChatGPT, Claude o Gemini y añade el plan del grupo como lo tengas: hoja, PDF, foto o texto.'
+                    ? 'Pégalo en ChatGPT, Claude o Gemini y añade el plan del grupo como lo tengas: hoja, PDF, foto o texto, '
+                        'con sus rutinas de gimnasio y de series o técnica. Cada atleta que siga el plan las recibe en su app.'
                     : _isNutrition
                         ? 'Pégalo en ChatGPT, Claude o Gemini y añade tu plan de comidas como lo tengas (el de tu nutricionista, una foto, '
                             'un PDF) o pídele que te arme uno según tu peso y tus entrenos.'
@@ -241,7 +268,8 @@ class _SmartImportScreenState extends State<SmartImportScreen> {
               if (pv != null) ...[
                 const SectionLabel('3 · Revisa y guarda'),
                 if (_isGroup) ...[
-                  _planCard(pv['plan'] as Map?, selectable: false),
+                  if (pv['plan'] != null || pv['routines'] == null) _planCard(pv['plan'] as Map?, selectable: false),
+                  if (pv['routines'] != null) _groupRoutinesCard(pv['routines'] as Map),
                   if ((pv['followers'] as int? ?? 0) > 0)
                     Padding(
                       padding: const EdgeInsets.only(top: 8),

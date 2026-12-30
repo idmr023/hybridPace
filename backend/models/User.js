@@ -51,6 +51,14 @@ const userSchema = new mongoose.Schema({
     type: String,
     default: 'runner'
   },
+  // Aspecto del avatar de La Cumbre (índices de paletas, utils/climberLook.js).
+  // Sin valor = el de serie.
+  look: {
+    type: new mongoose.Schema({
+      skin: Number, face: Number, hair: Number, hairColor: Number, color: Number,
+    }, { _id: false }),
+    default: undefined
+  },
   xp: {
     type: Number,
     default: 0

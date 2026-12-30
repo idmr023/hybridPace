@@ -57,9 +57,10 @@ class _PlanScreenState extends State<PlanScreen> {
 
   Future<Map<String, dynamic>> _load() => _api.plan();
 
-  Future<void> _toggle(Map s) async {
+  /// Sin [km], alterna hecha/no hecha; con [km], la marca hecha con esos km.
+  Future<void> _toggle(Map s, [double? km]) async {
     try {
-      await _api.patch('/plan/sessions/${s['_id']}', {'done': s['done'] != true});
+      await _api.patch('/plan/sessions/${s['_id']}', km != null ? {'done': true, 'doneKm': km} : {'done': s['done'] != true});
       await _key.currentState?.reload();
     } catch (e) {
       if (mounted) rfSnack(context, rfError(e));
@@ -378,7 +379,7 @@ class _PlanFormState extends State<_PlanForm> {
 class _PlanView extends StatelessWidget {
   final Map<String, dynamic> plan;
   final String today;
-  final Future<void> Function(Map s) onToggle;
+  final Future<void> Function(Map s, [double? km]) onToggle;
   final Future<void> Function(String? date, String title)? onComments;
   final Future<void> Function(Map s)? onRequestChange;
   final VoidCallback onNew;
@@ -537,7 +538,7 @@ class _WeekTile extends StatelessWidget {
   final List<Map> sessions;
   final String today;
   final bool initiallyExpanded;
-  final Future<void> Function(Map s) onToggle;
+  final Future<void> Function(Map s, [double? km]) onToggle;
   final Map commentDays;
   final Future<void> Function(String? date, String title)? onComments;
   final bool coachPlan;

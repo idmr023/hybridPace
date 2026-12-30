@@ -46,8 +46,20 @@ const PROMPT_CLASSIFY = `- Clasifica cada ejercicio en UNA sola parte, sin repet
 
 const PROMPT_PARTS = {
   plan: `- "plan": mi plan de carrera día a día. Solo los días en que corro, más los días solo de gimnasio (con "gym" y sin km). En cada día pon en "gym" el nombre EXACTO de la rutina de gimnasio que toca ese día (el mismo "name" que en "gym"), y en "run" el nombre exacto de la rutina de correr si ese día hay técnica o series. Omite los días de descanso.
-  type: easy (rodaje suave), long (fondo), tempo, intervals (series), quality (cuestas, fartlek, calidad), technique (técnica + trote), recovery (regenerativo), race (la carrera objetivo). km es un número.`,
-  gym: `- "gym": cada rutina de gimnasio con sus ejercicios en orden. Por repeticiones: reps = "8-10", "12" o "al fallo". Por tiempo: "seconds": 30 y sin reps. weightKg es el peso que uso ahora (número) o null si es con peso corporal o no lo sé. restSec es el descanso en segundos. Si la rutina es de un día fijo, ponlo en el nombre ("Día 3 - Viernes"). Si la rutina trae calentamiento (bici, movilidad, activación), ponlo al inicio con "warmup": true: no cuenta como entrenamiento.`,
+  type: easy (rodaje suave), long (fondo), tempo, intervals (series), quality (cuestas, fartlek, calidad), technique (técnica + trote), recovery (regenerativo), race (la carrera objetivo). km es un número.
+  Un entreno de correr NO es una carrera: race solo para competencias; un entreno fuerte o con estructura (series, tempo, cuestas, fartlek) va como intervals, tempo o quality, con su rutina en "run".
+  Si un día tiene una parte en el gimnasio y otra al aire libre, van en el MISMO día: la parte de correr en km y "run", la de gimnasio en "gym". Lo que se hace afuera sin ser correr (escaleras, circuito en el parque, técnica, multisaltos) va como rutina de técnica (pasos drill) nombrada en "run"; la fuerza con peso o máquinas, en "gym".`,
+  gym: `- "gym": cada rutina de gimnasio (una por día distinto) con sus ejercicios en el orden en que se hacen. Cada ejercicio:
+  · name: nombre común en español, un solo ejercicio, con el material si cambia el ejercicio ("Press de banca con barra", "Remo con mancuerna", "Sentadilla búlgara", "Jalón al pecho en polea"). Sin marcas, sin números de serie ni explicaciones en el nombre.
+  · sets: número de series de trabajo (entero).
+  · reps: "10", rango "8-10" (la app sube el peso al llegar arriba del rango) o "al fallo". Si cada serie lleva reps o pesos distintos (pirámide 12-10-8), pon "sets" como lista: [{ "reps": 12, "weightKg": 40 }, { "reps": 10, "weightKg": 45 }, { "reps": 8, "weightKg": 50 }].
+  · seconds: para lo que va por tiempo (plancha, isométricos, cardio en máquina: 10 min = 600), en vez de reps.
+  · weightKg: peso de cada serie en kg (número). Si está en libras, conviértelo a kg. Con mancuernas, el peso de una. null si es peso corporal o no lo sé.
+  · restSec: descanso entre series en segundos ("1'30''" = 90).
+  · perSide: true si es por lado o por pierna ("10 por pierna" → reps "10" y perSide true).
+  · superset: el mismo texto en los ejercicios que van juntos en superserie o circuito ("A", "B"), en orden.
+  · notes: lo demás en pocas palabras: tempo, RIR/RPE, agarre, técnica, drop set.
+  Si la rutina es de un día fijo, ponlo en el nombre ("Día 3 - Viernes"). Si trae calentamiento (bici, movilidad, activación), va al inicio con "warmup": true: no cuenta como entrenamiento.`,
   runs: `- "runs": rutinas de resistencia que repito (series, tempo, cuestas) y de técnica de carrera. sport = run | trail | ride (bici) | swim (natación), por defecto run; type = intervals, tempo, hills, technique (técnica de carrera)… Cada paso: kind = warmup | run | interval | cooldown | drill (técnica); usa km o min (al nadar o en técnica puedes usar m, metros, o seconds); en interval pon repeat y la recuperación en restKm o restMin; en drill pon el nombre del ejercicio en "name", las series en "sets" y la distancia (m) o el tiempo (seconds) de cada una; target es el ritmo o zona ("4:30" por km; al nadar "1:45" por 100 m; en bici "28 km/h" o "Z2"). Trail y bici: gain = desnivel positivo en m. Natación: poolM (25 o 50), stroke = free | back | breast | fly | im | kick | choice, equipment = [pull, board, fins, paddles, snorkel] y sendOff = "sales cada" en segundos.`,
   nutrition: `- "nutrition": mi plan de comidas por tipo de día en "days": rest (descanso), easy (día suave), hard (series, tempo, calidad), long (fondo), carbLoad (carga de carbohidratos antes de la carrera), race (día de carrera). Cada comida: meal (desayuno, media mañana, almuerzo, merienda, cena, pre, post), time "HH:MM", food (qué como y cuánto), y kcal, carbsG, proteinG, fatG en números si los sé o null. Pon solo los tipos de día que tenga. "gel": el gel o carbohidrato que tomo corriendo y sus gramos de carbohidratos.`,
 };
@@ -61,6 +73,9 @@ const PROMPT_EXAMPLE = {
   gym: `"gym": [
     { "name": "Pierna", "exercises": [
       { "name": "Sentadilla", "sets": 4, "reps": "8-10", "weightKg": 60, "restSec": 120 },
+      { "name": "Prensa de piernas", "sets": [{ "reps": 12, "weightKg": 100 }, { "reps": 10, "weightKg": 120 }, { "reps": 8, "weightKg": 140 }], "restSec": 90 },
+      { "name": "Zancada con mancuernas", "sets": 3, "reps": "10", "weightKg": 12, "perSide": true, "restSec": 60, "superset": "A" },
+      { "name": "Elevación de talones", "sets": 3, "reps": "15", "weightKg": null, "restSec": 60, "superset": "A", "notes": "pausa 1 s arriba" },
       { "name": "Plancha", "sets": 3, "seconds": 45, "weightKg": null, "restSec": 60 }
     ] }
   ]`,
@@ -102,14 +117,15 @@ const PROMPT_EXAMPLE = {
  * pedir una sola parte (p. ej. el plan de un grupo); por defecto, las tres.
  */
 function buildPrompt({ only = null, today = new Date().toISOString().slice(0, 10) } = {}) {
-  const parts = only && PROMPT_PARTS[only] ? [only] : ['plan', 'gym', 'runs', 'nutrition'];
+  // 'group': el plan de un grupo (coach) con sus rutinas, sin comidas.
+  const parts = only === 'group' ? ['plan', 'gym', 'runs'] : only && PROMPT_PARTS[only] ? [only] : ['plan', 'gym', 'runs', 'nutrition'];
   const what = { plan: 'plan de carrera', gym: 'rutina de gimnasio', runs: 'rutinas de correr, bici o natación', nutrition: 'plan de comidas' };
   return `Convierte mi entrenamiento al formato JSON de la app HybridPace. Responde SOLO con el JSON, sin explicaciones ni texto antes o después.
 
 Reglas:
 - Hoy es ${today}. Fechas en formato AAAA-MM-DD; si mi ${what[parts[0]]} dice "semana 1, lunes" y no trae fechas, empieza el próximo lunes.
 ${parts.includes('gym') || parts.includes('runs') ? `${PROMPT_CLASSIFY}\n` : ''}${parts.map((p) => PROMPT_PARTS[p]).join('\n')}
-- Si algo de mi entrenamiento no tiene parte, pon esa parte vacía (null o []). Mantén mis nombres y números; no inventes datos.
+- Si algo de mi entrenamiento no tiene parte, pon esa parte vacía (null o []). Mantén mis números y los nombres de mis rutinas; no inventes datos.
 
 Formato:
 {
@@ -262,6 +278,53 @@ function drillStep(ex) {
   };
 }
 
+const PER_SIDE_RE = /\s*(?:por|x|c\/|cada)\s*(?:lado|pierna|brazo)s?\b\.?/i;
+
+/**
+ * Series, reps, peso y notas de un ejercicio de gimnasio como los escribe una
+ * IA: "sets" número o lista por serie (pirámide), peso en kg o lb, "10 por
+ * pierna", superserie. La lista por serie queda en el rango de reps y el peso
+ * más alto (el de trabajo); el detalle va a las notas.
+ */
+function gymFields(ex) {
+  const notes = [];
+  let sets = pick(ex, ['sets', 'series']);
+  let reps = pick(ex, ['reps', 'repeticiones']);
+  let kg = num(pick(ex, ['weightKg', 'peso', 'weight', 'kg']), 0, 500);
+  const lb = num(pick(ex, ['weightLb', 'lb', 'libras']), 0, 1100);
+  if (kg == null && lb != null) kg = Math.round(lb * 0.45359237 * 4) / 4;
+  if (Array.isArray(sets)) {
+    const list = sets.slice(0, 20).map((x) => (x && typeof x === 'object' ? x : { reps: x }));
+    const nums = list.map((x) => num(pick(x, ['reps', 'repeticiones']), 1, 200)).filter((n) => n != null);
+    const kgs = list.map((x) => num(pick(x, ['weightKg', 'peso', 'weight', 'kg']), 0, 500)
+      ?? (num(pick(x, ['weightLb', 'lb']), 0, 1100) != null ? Math.round(num(pick(x, ['weightLb', 'lb']), 0, 1100) * 0.45359237 * 4) / 4 : null))
+      .filter((n) => n != null);
+    sets = list.length;
+    if (reps == null && nums.length) {
+      const lo = Math.min(...nums);
+      const hi = Math.max(...nums);
+      reps = lo === hi ? String(lo) : `${lo}-${hi}`;
+    }
+    if (kgs.length) kg = Math.max(...kgs);
+    if (nums.length > 1 || kgs.length > 1) {
+      notes.push(list.map((x) => {
+        const r = pick(x, ['reps', 'repeticiones']);
+        const w = pick(x, ['weightKg', 'peso', 'weight', 'kg']);
+        return `${r ?? '?'}${w != null ? `×${w}` : ''}`;
+      }).join(' / '));
+    }
+  }
+  if (typeof reps === 'string' && PER_SIDE_RE.test(reps)) {
+    reps = reps.replace(PER_SIDE_RE, '').trim();
+    notes.push('por lado');
+  } else if (ex.perSide === true || ex.porLado === true) notes.push('por lado');
+  const superset = str(pick(ex, ['superset', 'superserie', 'circuit', 'circuito']), 10);
+  if (superset) notes.push(`Superserie ${superset}`);
+  const free = str(pick(ex, ['notes', 'notas']), 160);
+  if (free) notes.push(free);
+  return { sets, reps, weightKg: kg, notes };
+}
+
 /**
  * Rutinas de gimnasio del JSON → { csv, drills }: CSV que entiende la
  * importación de rutinas (lo que va por tiempo sale como "30s", con cuenta
@@ -280,15 +343,16 @@ function splitGym(list) {
       if (isDrill(ex)) { steps.push(drillStep(ex)); continue; }
       const kind = String(pick(ex, ['kind', 'type', 'tipo']) ?? '').toLowerCase();
       const warm = ex.warmup === true || ex.calentamiento === true || /warm|calenta/.test(kind);
-      const w = warm ? null : pick(ex, ['weightKg', 'peso', 'weight', 'kg']);
+      const g = gymFields(ex);
       const sec = secondsOf(ex);
+      const notes = [warm ? 'Calentamiento' : '', ...g.notes].filter(Boolean).join(' · ');
       lines.push([
         name, exName,
-        pick(ex, ['sets', 'series']) ?? '',
-        sec ? `${sec}s` : pick(ex, ['reps', 'repeticiones']) ?? '',
-        w == null ? '' : String(w).replace('.', ','),
+        g.sets ?? '',
+        sec ? `${sec}s` : g.reps ?? '',
+        warm || g.weightKg == null ? '' : String(g.weightKg).replace('.', ','),
         pick(ex, ['restSec', 'descanso', 'rest']) ?? '',
-        warm ? `Calentamiento${pick(ex, ['notes', 'notas']) ? ` · ${str(pick(ex, ['notes', 'notas']), 180)}` : ''}` : str(pick(ex, ['notes', 'notas']), 200),
+        notes.slice(0, 200),
       ].map(csvCell).join(';'));
     }
     if (steps.length) drills.push({ routine: name, steps: steps.slice(0, 30) });

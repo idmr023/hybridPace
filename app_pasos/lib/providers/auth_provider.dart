@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import '../models/climber_look.dart';
 import '../models/user.dart';
 import '../services/auth_service.dart';
 import '../services/workout_draft.dart';
@@ -108,7 +109,7 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<bool> updateProfile({String? displayName, String? email, String? avatar, double? weight, double? height, String? goal, List<String>? features}) async {
+  Future<bool> updateProfile({String? displayName, String? email, String? avatar, double? weight, double? height, String? goal, List<String>? features, ClimberLook? look}) async {
     final token = _token;
     if (token == null) return false;
     _isLoading = true;
@@ -116,7 +117,7 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final user = await _authService.updateProfile(token, displayName: displayName, email: email, avatar: avatar, weight: weight, height: height, goal: goal, features: features);
+      final user = await _authService.updateProfile(token, displayName: displayName, email: email, avatar: avatar, weight: weight, height: height, goal: goal, features: features, look: look);
       _user = user;
       _isLoading = false;
       notifyListeners();

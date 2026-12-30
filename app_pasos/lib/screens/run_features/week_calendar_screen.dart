@@ -96,8 +96,8 @@ class _WeekCalendarScreenState extends State<WeekCalendarScreen> {
         icon: planTypeIcon[session['type']] ?? '🏃',
         onToggle: session['_id'] == null
             ? null
-            : (s) async {
-                await RunFeaturesApi.instance.patch('/plan/sessions/${s['_id']}', {'done': s['done'] != true});
+            : (s, [km]) async {
+                await RunFeaturesApi.instance.patch('/plan/sessions/${s['_id']}', km != null ? {'done': true, 'doneKm': km} : {'done': s['done'] != true});
                 await reload();
               },
       );

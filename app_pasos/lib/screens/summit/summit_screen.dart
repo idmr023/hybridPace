@@ -1,0 +1,482 @@
+import 'package:flutter/material.dart';
+
+import '../../config/theme.dart';
+import '../../models/summit.dart';
+import '../../services/summit_api.dart';
+import '../../widgets/climber_avatar.dart';
+import '../../widgets/summit_3d_view.dart';
+import '../../widgets/summit_mountain.dart';
+import '../../widgets/ui_kit.dart';
+import '../../widgets/wallet_widgets.dart';
+import '../arena/arena_create_screen.dart';
+import '../duels/duels_screen.dart';
+import '../run_features/rf_common.dart';
+
+/// La Cumbre: un cerro por semana que se sube entrenando. Salen tus amigos (y,
+/// si son pocos, tu grupo de liga) cada uno a su altura. El equipo no da
+/// ventaja: sin la pieza de un tramo se sube a la mitad. Ver docs/CUMBRE.md.
+class SummitScreen extends StatefulWidget {
+  final SummitApi api;
+
+  /// Cómo se compra una pieza (se cambia en los tests).
+  final Future<bool> Function(BuildContext context, SummitGear gear)? buy;
+  const SummitScreen({super.key, this.api = const SummitApi(), this.buy});
+
+  @override
+  State<SummitScreen> createState() => _SummitScreenState();
+}
+
+class _SummitScreenState extends State<SummitScreen> {
+  SummitState? _data;
+  String? _error;
+  bool _busy = false;
+
+  /// Cerro plano (dibujo 2D con todos a la vista) en vez del 3D que gira.
+  bool _flat = false;
+
+  static const _gearIcons = <String, IconData>{
+    'gear_gorro': Icons.wb_sunny_outlined,
+    'gear_impermeable': Icons.umbrella_outlined,
+    'gear_abrigo': Icons.checkroom_outlined,
+    'gear_crampones': Icons.ac_unit,
+    'gear_cuerda': Icons.all_inclusive,
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+    if (widget.buy == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) ensureWalletLoaded(context);
+      });
+    }
+  }
+
+  Future<void> _load() async {
+    try {
+      final d = await widget.api.current();
+      if (mounted) {
+        setState(() {
+          _data = d;
+          _error = null;
+        });
+      }
+    } catch (e) {
+      if (mounted) setState(() => _error = rfError(e));
+    }
+  }
+
+  Future<void> _guard(Future<void> Function() f) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await f();
+    } catch (e) {
+      if (mounted) rfSnack(context, rfError(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+      await _load();
+    }
+  }
+
+  Future<void> _claim() => _guard(() async {
+        final reward = await widget.api.claim();
+        if (!mounted) return;
+        rfSnack(context, '¡Cumbre! +${formatPasos(reward)} pasos a tu billetera');
+        if (widget.buy == null) ensureWalletLoaded(context, force: true);
+      });
+
+  Future<void> _cheer(SummitClimber c) => _guard(() async {
+        await widget.api.cheer(c.id);
+        if (mounted) rfSnack(context, 'Le mandaste ánimo a ${c.name}');
+      });
+
+  Future<void> _buy(SummitGear gear) async {
+    final buy = widget.buy ??
+        (BuildContext c, SummitGear g) => showWalletPurchaseSheet(
+              c,
+              itemId: g.id,
+              title: g.name,
+              subtitle: '${g.description}. No te hace subir más rápido: evita que subas a la mitad.',
+              icon: _gearIcons[g.id] ?? Icons.backpack_outlined,
+            );
+    final bought = await buy(context, gear);
+    if (bought && mounted) {
+      rfSnack(context, '${gear.name}: listo, ya lo llevas puesto');
+      await _load();
+    }
+  }
+
+  // ───── Pantalla ─────
+
+  @override
+  Widget build(BuildContext context) {
+    final d = _data;
+    return Scaffold(
+      backgroundColor: AppTheme.background,
+      appBar: AppBar(
+        title: const Text('La Cumbre'),
+        actions: [
+          if (d != null)
+            TextButton(
+              key: const ValueKey('summitViewToggle'),
+              onPressed: () => setState(() => _flat = !_flat),
+              child: Text(_flat ? 'Ver en 3D' : 'Ver plano'),
+            ),
+          if (d != null)
+            IconButton(
+              key: const ValueKey('summitRules'),
+              tooltip: '¿Cómo funciona?',
+              icon: const Icon(Icons.help_outline),
+              onPressed: () => _showRules(d),
+            ),
+        ],
+      ),
+      body: d == null
+          ? (_error == null
+              ? const Center(child: CircularProgressIndicator())
+              : ListView(children: [RfEmpty(icon: Icons.cloud_off, title: 'No se pudo cargar', subtitle: _error)]))
+          : RefreshIndicator(
+              onRefresh: _load,
+              child: ListView(
+                padding: const EdgeInsets.only(bottom: 32),
+                children: [
+                  _header(d),
+                  Container(
+                    margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                    decoration: AppTheme.panel(),
+                    clipBehavior: Clip.antiAlias,
+                    child: _flat
+                        ? SummitMountainView(mountain: d.mountain, climbers: d.climbers, onTap: (c) => _showClimber(d, c))
+                        : SummitMountain3D(mountain: d.mountain, climbers: d.climbers, onTap: (c) => _showClimber(d, c)),
+                  ),
+                  if (d.me != null) _status(d, d.me!),
+                  for (final w in d.warnings) _warning(w),
+                  if (d.canClaim || d.claimed) _summitCard(d),
+                  if (d.rival != null) _rivalCard(d.rival!),
+                  if (d.gear.isNotEmpty) ...[
+                    const SectionLabel('Equipo para este cerro'),
+                    RowGroup(children: [for (final g in d.gear) _gearRow(g)]),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                      child: Text(
+                        'El equipo no te hace más fuerte: te deja pasar el tramo. Sin él igual subes, pero a la mitad.',
+                        style: AppTheme.bodySmall.copyWith(color: AppTheme.grey),
+                      ),
+                    ),
+                  ],
+                  SectionLabel('Quiénes suben · ${d.climbers.length}'),
+                  RowGroup(children: [for (final c in d.climbers) _climberRow(d, c)]),
+                  if (d.cheers.isNotEmpty) ...[
+                    const SectionLabel('Te animaron esta semana'),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: Text(d.cheers.toSet().join(' · '), key: const ValueKey('summitCheers'), style: AppTheme.bodyMedium),
+                    ),
+                  ],
+                  if (d.next != null) _nextWeek(d.next!),
+                ],
+              ),
+            ),
+    );
+  }
+
+  Widget _header(SummitState d) {
+    final m = d.mountain;
+    final left = d.daysLeft <= 1 ? 'Último día' : 'Quedan ${d.daysLeft} días';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('CERRO DE LA SEMANA · ${left.toUpperCase()}', style: AppTheme.labelLarge),
+        const SizedBox(height: 6),
+        Text(m.name, key: const ValueKey('summitName'), style: AppTheme.headlineLarge),
+        const SizedBox(height: 2),
+        Text(
+          '${m.kindName} · ${m.place} · cumbre a ${summitMeters(m.summitM)} m',
+          style: AppTheme.bodyMedium.copyWith(color: AppTheme.grey),
+        ),
+      ]),
+    );
+  }
+
+  String _zoneLabel(SummitState d, String kind) =>
+      d.mountain.zones.where((z) => z.kind == kind).map((z) => z.label).firstOrNull ?? 'Base';
+
+  Widget _status(SummitState d, SummitClimber me) {
+    final pct = (d.todayFilled * 100).round();
+    final String today;
+    if (me.summited) {
+      today = 'Hiciste cumbre. Tu bandera se queda arriba hasta el lunes.';
+    } else if (pct >= 100) {
+      today = 'Hoy ya subiste todo lo que se puede en un día. Mañana, otro tramo.';
+    } else if (pct == 0) {
+      today = d.restLeft > 0
+          ? 'Hoy aún no subes. Te quedan ${d.restLeft} ${d.restLeft == 1 ? 'día' : 'días'} de descanso sin bajar.'
+          : 'Hoy aún no subes. Cualquier actividad cuenta: pasos, correr, gimnasio…';
+    } else {
+      today = 'Hoy llevas el $pct % de lo que se puede subir en un día.';
+    }
+    return Container(
+      key: const ValueKey('summitStatus'),
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      padding: const EdgeInsets.all(16),
+      decoration: AppTheme.panel(),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(child: StatBlock(label: 'Altitud', value: summitMeters(me.altitudeM), unit: 'm')),
+          Expanded(child: StatBlock(label: 'Tramo', value: me.summited ? 'Cumbre' : _zoneLabel(d, me.zone))),
+          Expanded(child: StatBlock(label: 'Puesto', value: '${me.position}', unit: 'de ${d.climbers.length}')),
+        ]),
+        const SizedBox(height: 14),
+        RfProgressBar(percent: me.summited ? 100 : pct.toDouble(), color: AppTheme.primary),
+        const SizedBox(height: 8),
+        Text(today, style: AppTheme.bodySmall.copyWith(color: AppTheme.grey)),
+      ]),
+    );
+  }
+
+  Widget _warning(SummitWarning w) {
+    final color = w.kind == 'fatigue' ? AppTheme.error : AppTheme.gold;
+    final gear = w.gear == null ? null : _data?.gear.where((g) => g.id == w.gear).firstOrNull;
+    return Container(
+      key: ValueKey('summitWarning_${w.kind}'),
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      padding: const EdgeInsets.all(14),
+      decoration: AppTheme.panel(borderColor: color),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Icon(Icons.warning_amber_rounded, color: color, size: 20),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(w.text, style: AppTheme.bodyMedium),
+            if (gear != null && !gear.owned) ...[
+              const SizedBox(height: 8),
+              OutlinedButton(
+                key: const ValueKey('summitWarningBuy'),
+                onPressed: () => _buy(gear),
+                child: Text('Conseguir ${gear.name.toLowerCase()} · ${formatPasos(gear.price)} pasos'),
+              ),
+            ],
+          ]),
+        ),
+      ]),
+    );
+  }
+
+  Widget _summitCard(SummitState d) {
+    return Container(
+      key: const ValueKey('summitClaimCard'),
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      padding: const EdgeInsets.all(16),
+      decoration: AppTheme.panel(borderColor: AppTheme.tertiary),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Cumbre de ${d.mountain.name}', style: AppTheme.titleMedium),
+        const SizedBox(height: 4),
+        Text(
+          d.claimed
+              ? 'Premio cobrado: ${formatPasos(d.reward)} pasos. El lunes empieza otro cerro.'
+              : 'Llegaste arriba. Cobra tus ${formatPasos(d.reward)} pasos.',
+          style: AppTheme.bodySmall.copyWith(color: AppTheme.grey),
+        ),
+        if (d.canClaim) ...[
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            key: const ValueKey('summitClaim'),
+            onPressed: _busy ? null : _claim,
+            icon: const Icon(Icons.flag),
+            label: const Text('Plantar bandera y cobrar'),
+          ),
+        ],
+      ]),
+    );
+  }
+
+  Widget _rivalCard(SummitRival r) {
+    return Container(
+      key: const ValueKey('summitRival'),
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      padding: const EdgeInsets.all(16),
+      decoration: AppTheme.panel(),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('JUSTO ARRIBA DE TI', style: AppTheme.labelLarge),
+        const SizedBox(height: 6),
+        Text('${r.name}, a ${summitMeters(r.gapM)} m', style: AppTheme.titleMedium),
+        const SizedBox(height: 4),
+        Text(
+          'Cada duelo que ganas te da un empujón extra en el cerro. Nadie baja por perder.',
+          style: AppTheme.bodySmall.copyWith(color: AppTheme.grey),
+        ),
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          key: const ValueKey('summitDuel'),
+          onPressed: () => pushScreen(context, const DuelsScreen()).then((_) => _load()),
+          icon: const Icon(Icons.sports_mma_outlined),
+          label: const Text('Ir a un duelo'),
+        ),
+      ]),
+    );
+  }
+
+  Widget _gearRow(SummitGear g) {
+    return NavRow(
+      key: ValueKey('summitGear_${g.id}'),
+      icon: _gearIcons[g.id] ?? Icons.backpack_outlined,
+      iconColor: g.neededNow ? AppTheme.gold : null,
+      title: g.name,
+      subtitle: g.owned ? '${g.description} · lo llevas puesto' : g.description,
+      onTap: g.owned ? () {} : () => _buy(g),
+      trailing: g.owned
+          ? const Icon(Icons.check, size: 20, color: AppTheme.tertiary)
+          : Text('${formatPasos(g.price)} pasos', style: AppTheme.mono(size: 12, color: AppTheme.gold)),
+    );
+  }
+
+  String _statusOf(SummitState d, SummitClimber c) {
+    if (c.summited) return 'En la cumbre';
+    final where = '${summitMeters(c.altitudeM)} m · ${_zoneLabel(d, c.zone).toLowerCase()}';
+    if (c.fatigued) return '$where · cansado, bajando';
+    if (c.suffering) return '$where · sin equipo, sube lento';
+    return where;
+  }
+
+  Widget _climberRow(SummitState d, SummitClimber c) {
+    return InkWell(
+      key: ValueKey('summitRow_${c.id}'),
+      onTap: () => _showClimber(d, c),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        child: Row(children: [
+          SizedBox(width: 22, child: Text('${c.position}', style: AppTheme.mono(size: 12, color: AppTheme.grey))),
+          ClimberAvatar(look: c.look, height: 34, headOnly: true, mood: summitMood(c)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(c.isMe ? '${c.name} (tú)' : c.name, style: AppTheme.titleMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
+              const SizedBox(height: 2),
+              Text(_statusOf(d, c), style: AppTheme.bodySmall.copyWith(color: AppTheme.grey), maxLines: 1, overflow: TextOverflow.ellipsis),
+            ]),
+          ),
+          if (c.summited) const Icon(Icons.flag, size: 18, color: AppTheme.tertiary),
+        ]),
+      ),
+    );
+  }
+
+  Widget _nextWeek(SummitMountain next) {
+    final pieces = next.gear.map((g) => g.owned ? '${g.name} ✓' : g.name).join(', ');
+    return Padding(
+      key: const ValueKey('summitNext'),
+      padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('LA PRÓXIMA SEMANA', style: AppTheme.labelLarge),
+        const SizedBox(height: 6),
+        Text('${next.name} · ${next.kindName.toLowerCase()} en ${next.place}', style: AppTheme.titleMedium),
+        if (pieces.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Text('Lleva: $pieces', style: AppTheme.bodySmall.copyWith(color: AppTheme.grey)),
+        ],
+      ]),
+    );
+  }
+
+  // ───── Hojas ─────
+
+  void _showClimber(SummitState d, SummitClimber c) {
+    final needed = {for (final z in d.mountain.zones) if (z.gear != null) z.gear!.id};
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppTheme.surface,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(4))),
+      builder: (sheet) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 20, 24, 20),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Center(
+              child: ClimberAvatar3D(
+                look: c.look,
+                stage: c.stage,
+                height: 190,
+                gear: c.gear.where(needed.contains).toSet(),
+                mood: summitMood(c),
+                flag: c.summited,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(c.isMe ? '${c.name} (tú)' : c.name, key: const ValueKey('climberSheetName'), textAlign: TextAlign.center, style: AppTheme.titleLarge),
+            const SizedBox(height: 4),
+            Text(
+              'Nivel ${c.level} · ${_statusOf(d, c)}',
+              textAlign: TextAlign.center,
+              style: AppTheme.bodySmall.copyWith(color: AppTheme.grey),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              '${c.activeDays} de los últimos 28 días con actividad · puesto ${c.position}',
+              textAlign: TextAlign.center,
+              style: AppTheme.bodySmall.copyWith(color: AppTheme.grey),
+            ),
+            if (!c.isMe) ...[
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                key: const ValueKey('climberCheer'),
+                onPressed: c.cheeredByMe
+                    ? null
+                    : () {
+                        Navigator.pop(sheet);
+                        _cheer(c);
+                      },
+                icon: const Icon(Icons.campaign_outlined),
+                label: Text(c.cheeredByMe ? 'Ya lo animaste hoy' : 'Animar'),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                key: const ValueKey('climberChallenge'),
+                onPressed: () {
+                  Navigator.pop(sheet);
+                  pushScreen(context, c.isFriend ? ArenaCreateScreen(friendId: c.id) : const DuelsScreen()).then((_) => _load());
+                },
+                icon: Icon(c.isFriend ? Icons.flag_outlined : Icons.sports_mma_outlined),
+                label: Text(c.isFriend ? 'Retar' : 'Duelo de tu liga'),
+              ),
+            ],
+          ]),
+        ),
+      ),
+    );
+  }
+
+  void _showRules(SummitState d) {
+    int pct(String key, int fallback) => (((d.rules[key] as num?)?.toDouble() ?? fallback / 100) * 100).round();
+    final rest = (d.rules['restDays'] as num?)?.toInt() ?? 2;
+    final maxDuels = (d.rules['maxDuelBonus'] as num?)?.toInt() ?? 5;
+    final lines = <String>[
+      'Cada lunes cambia el cerro. Subes con lo que entrenas: pasos, correr, trail, bici, natación, gimnasio y pruebas.',
+      'Un día sube como mucho el ${pct('dayCap', 20)} % del cerro: la cumbre pide constancia (unos 5 días), no un solo día enorme.',
+      'Cada tramo pide una pieza. Con ella subes normal; sin ella subes al ${pct('noGearFactor', 50)} % y tu avatar lo pasa mal. Nunca te hace más rápido.',
+      'Puedes descansar $rest días seguidos. Desde el siguiente, tu avatar se cansa y baja un ${pct('slide', 4)} % al día, pero nunca por debajo del último campamento.',
+      'Cada duelo ganado te da un ${pct('duelBonus', 3)} % extra (hasta $maxDuels por semana). Perder no te baja.',
+      'Todos pueden hacer cumbre: quien llega planta su bandera y cobra ${formatPasos(d.reward > 0 ? d.reward : (d.rules['reward'] as num?)?.toInt() ?? 0)} pasos.',
+      'El cuerpo de tu avatar sigue tus últimos 28 días: más días activos, más en forma.',
+    ];
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppTheme.surface,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(4))),
+      builder: (_) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 20, 24, 20),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('¿Cómo funciona La Cumbre?', style: AppTheme.titleLarge),
+            for (final l in lines)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Text(l, style: AppTheme.bodyMedium),
+              ),
+          ]),
+        ),
+      ),
+    );
+  }
+}

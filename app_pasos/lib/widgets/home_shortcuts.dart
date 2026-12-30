@@ -4,6 +4,7 @@ import '../config/theme.dart';
 import '../screens/posters/posters_screen.dart';
 import '../screens/run_features/plan_screen.dart';
 import '../screens/run_features/week_calendar_screen.dart';
+import '../screens/summit/summit_screen.dart';
 import '../screens/training/training_hub_screen.dart';
 import 'ui_kit.dart';
 
@@ -50,6 +51,13 @@ class HomeShortcuts extends StatelessWidget {
               subtitle: 'Lo que ya hiciste: carga, ritmos y sesiones',
               onTap: () => pushScreen(context, const TrainingHubScreen()),
             ),
+          _MainCard(
+            key: const ValueKey('home-summit'),
+            icon: Icons.terrain_outlined,
+            title: 'La Cumbre',
+            subtitle: 'El cerro de la semana: súbelo entrenando, con tus amigos',
+            onTap: () => pushScreen(context, const SummitScreen()),
+          ),
           _MainCard(
             key: const ValueKey('home-posters'),
             icon: Icons.auto_awesome_outlined,

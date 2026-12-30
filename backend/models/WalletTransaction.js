@@ -22,7 +22,7 @@ const walletTransactionSchema = new mongoose.Schema({
   },
   type: {
     type: String,
-    enum: ['purchase', 'wager_stake', 'wager_win', 'wager_refund'],
+    enum: ['purchase', 'wager_stake', 'wager_win', 'wager_refund', 'summit_reward'],
     required: true
   },
   // Artículo comprado o id del reto de la apuesta

@@ -39,6 +39,12 @@ const CATALOG = [
   { id: 'stickers_running', type: 'stickers', name: 'Pack Running', description: '8 stickers para corredores', price: 4000 },
   { id: 'stickers_fiesta', type: 'stickers', name: 'Pack Fiesta', description: '8 stickers para celebrar', price: 4000 },
   { id: 'stickers_pro', type: 'stickers', name: 'Pack Pro', description: 'Insignias de atleta pro', price: 6000 },
+  // Equipo de La Cumbre (utils/summit.js → GEAR): no da ventaja, evita subir a la mitad en su tramo.
+  { id: 'gear_gorro', type: 'gear', name: 'Gorro y cantimplora', description: 'Para los tramos de calor', price: 5000 },
+  { id: 'gear_impermeable', type: 'gear', name: 'Impermeable', description: 'Para los tramos de lluvia', price: 5000 },
+  { id: 'gear_abrigo', type: 'gear', name: 'Abrigo', description: 'Para los tramos de frío', price: 6000 },
+  { id: 'gear_crampones', type: 'gear', name: 'Crampones', description: 'Para pisar nieve y hielo', price: 8000 },
+  { id: 'gear_cuerda', type: 'gear', name: 'Cuerda', description: 'Para las paredes empinadas', price: 8000 },
 ];
 const CATALOG_BY_ID = Object.fromEntries(CATALOG.map(i => [i.id, i]));
 const FREE_ITEMS = CATALOG.filter(i => i.price === 0).map(i => i.id);
@@ -298,6 +304,7 @@ function transactionLabel(t) {
     case 'wager_stake': return 'Apuesta de reto';
     case 'wager_win': return 'Premio de reto ganado';
     case 'wager_refund': return 'Reembolso de apuesta';
+    case 'summit_reward': return 'Cumbre alcanzada';
     default: return t.type;
   }
 }

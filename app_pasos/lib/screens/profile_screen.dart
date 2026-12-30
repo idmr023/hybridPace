@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../config/theme.dart';
+import '../models/climber_look.dart';
 import '../providers/auth_provider.dart';
 import '../providers/xp_provider.dart';
 import '../providers/gym_provider.dart';
 import '../providers/route_provider.dart';
+import '../widgets/climber_avatar.dart';
 import '../widgets/glass_card.dart';
 import '../widgets/loading_states.dart';
 import '../widgets/player_avatar.dart';
@@ -23,6 +25,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   late TextEditingController _weightController;
   late TextEditingController _heightController;
   String _selectedAvatar = 'runner';
+  ClimberLook _look = const ClimberLook();
   String _selectedGoal = 'general';
   bool _isSaving = false;
 
@@ -47,6 +50,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       text: user?.height != null && user!.height > 0 ? user.height.toStringAsFixed(0) : '',
     );
     _selectedAvatar = user?.avatar ?? 'runner';
+    _look = user?.look ?? const ClimberLook();
     _selectedGoal = user?.goal ?? 'general';
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<GymProvider>().loadWeightAchievements();
@@ -121,6 +125,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       displayName: name,
       email: emailChanged ? email : null,
       avatar: _selectedAvatar,
+      look: _look,
       weight: weight,
       height: height,
       goal: _selectedGoal,
@@ -292,6 +297,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
             _buildStravaAdminSection(hasStrava),
             const SizedBox(height: 24),
             _buildUserDataSection(),
+            const SizedBox(height: 24),
+            _buildLookSelector(),
             const SizedBox(height: 24),
             _buildAvatarSelector(),
             const SizedBox(height: 24),
@@ -829,6 +836,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
             ),
           ),
+        ],
+      ),
+    );
+  }
+
+  /// Aspecto del avatar con el que se sube La Cumbre.
+  Widget _buildLookSelector() {
+    return GlassCard(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('AVATAR DE LA CUMBRE', style: AppTheme.labelLarge),
+          const SizedBox(height: 16),
+          ClimberLookPicker(look: _look, stage: 2, onChanged: (l) => setState(() => _look = l)),
         ],
       ),
     );

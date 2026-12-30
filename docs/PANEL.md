@@ -251,7 +251,7 @@ pegado trae tres partes opcionales que se separan solas
 
 | Endpoint | Qué hace |
 |---|---|
-| `GET /api/import/prompt?only=plan\|gym\|runs&tz` | El prompt (con la fecha de hoy) |
+| `GET /api/import/prompt?only=plan\|gym\|runs\|nutrition\|group&tz` | El prompt (con la fecha de hoy); `group` = plan + rutinas de gimnasio y de correr, para el coach |
 | `POST /api/import` `{text, preview?, include?: {plan, gym, runs}, onExisting?: 'replace'\|'copy', raceName?, raceDate?, goalKm?, tzOffsetMin?}` | Vista previa (con `currentPlan` si ya hay plan activo) o guardar las partes incluidas. Nombre repetido: `replace` actualiza esa rutina (mismo `_id`, conserva historial y pesos); si no, gym → «(2)» y correr → se mantiene la tuya. La app ofrece Reemplazar / Mantener (por defecto Reemplazar) |
 
 ### Grupos de entrenamiento y panel del coach
@@ -290,8 +290,8 @@ pegado trae tres partes opcionales que se separan solas
 | `PUT/DELETE /api/clubs/:id/groups/:gid` | Editar (coach) / borrar (organizadores) |
 | `POST …/groups/:gid/join` · `POST …/leave` | Unirse / salir |
 | `PUT …/groups/:gid/coaches/:userId` `{coach}` | Nombrar o quitar coach (organizadores) |
-| `PUT …/groups/:gid/plan` `{text, preview?}` · `DELETE …/plan` | Subir/actualizar el plan (sincroniza a quienes lo siguen) / quitarlo |
-| `POST …/groups/:gid/plan/follow` | El plan del grupo pasa a ser mi plan |
+| `PUT …/groups/:gid/plan` `{text, preview?}` · `DELETE …/plan` | Subir/actualizar el plan (sincroniza a quienes lo siguen) / quitarlo. Si lo pegado trae rutinas de gimnasio (`gym`) o de correr (`runs`), se guardan en `TrainingGroup.routines` y se copian a cada atleta que sigue el plan, reemplazando las suyas del mismo nombre y sin los pesos del coach (`services/groupRoutines.js`). Solo rutinas, sin plan: actualiza las rutinas del plan que ya hay |
+| `POST …/groups/:gid/plan/follow` | El plan del grupo pasa a ser mi plan (con sus rutinas) |
 | `GET …/groups/:gid/athletes?tz` | Panel: `summary` + `athletes` (carga, cumplimiento, avisos) |
 
 Tests: `backend/tests/coachPanel.test.js`, `app_pasos/test/coach_panel_test.dart`.
@@ -704,3 +704,7 @@ publicar una política de privacidad completa del club/app.
   no entra al entrenamiento.
 - Fuera: la fila suelta «Calentamiento» de Deportes y «Probar con recorrido
   simulado» de En vivo.
+
+## Cuenta de coach de prueba
+
+`node scripts/create-test-coach.js` (en `backend/`) crea `coach_prueba` (cuenta coach), su club «Club de prueba (coach)» sin verificar y el grupo «Grupo de prueba 10K» con un plan de 4 semanas y dos rutinas. La contraseña no sale por consola: queda en `backend/.env.test-coach.local` (ignorado por git). `--reset` le pone una nueva. Volver a correrlo no duplica nada.

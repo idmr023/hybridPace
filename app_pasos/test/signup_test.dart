@@ -179,6 +179,7 @@ void main() {
         'features': ['swim', 'gym'],
         'accountType': 'athlete',
         'avatar': 'runner',
+        'look': {'skin': 1, 'face': 0, 'hair': 1, 'hairColor': 0, 'color': 0},
       });
       expect(days, 5);
       expect(club, isNull); // por mi cuenta

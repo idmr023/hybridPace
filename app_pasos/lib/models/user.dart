@@ -1,4 +1,5 @@
 import 'app_features.dart';
+import 'climber_look.dart';
 
 /// Club principal de la cuenta («modo club»): la app toma su color de acento
 /// (clave de `AppTheme.accents`) y pone lo del club primero en Inicio.
@@ -35,6 +36,9 @@ class User {
   /// 'athlete' | 'coach' (Sprint 10): por dónde entra. Ver docs/PUBLIC_WEB.md.
   final String accountType;
   final String avatar;
+
+  /// Aspecto del avatar de La Cumbre (caras y colores).
+  final ClimberLook look;
   final int xp;
   final int level;
   final String title;
@@ -58,6 +62,7 @@ class User {
     required this.role,
     this.accountType = 'athlete',
     required this.avatar,
+    this.look = const ClimberLook(),
     this.xp = 0,
     this.level = 0,
     this.title = '',
@@ -78,6 +83,7 @@ class User {
       role: json['role'] ?? 'user',
       accountType: json['accountType'] ?? 'athlete',
       avatar: json['avatar'] ?? 'runner',
+      look: ClimberLook.fromJson(json['look']),
       xp: json['xp'] ?? 0,
       level: json['level'] ?? 0,
       title: json['title'] ?? '',
@@ -113,6 +119,7 @@ class User {
         'role': role,
         'accountType': accountType,
         'avatar': avatar,
+        'look': look.toJson(),
         'xp': xp,
         'level': level,
         'title': title,
@@ -132,6 +139,7 @@ class User {
     String? role,
     String? accountType,
     String? avatar,
+    ClimberLook? look,
     int? xp,
     int? level,
     String? title,
@@ -150,6 +158,7 @@ class User {
       role: role ?? this.role,
       accountType: accountType ?? this.accountType,
       avatar: avatar ?? this.avatar,
+      look: look ?? this.look,
       xp: xp ?? this.xp,
       level: level ?? this.level,
       title: title ?? this.title,

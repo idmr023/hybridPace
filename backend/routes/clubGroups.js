@@ -13,6 +13,8 @@ const User = require('../models/User');
 const SessionComment = require('../models/SessionComment');
 const PlanTemplate = require('../models/PlanTemplate');
 const { freshenPlan } = require('../services/planSync');
+const { routinesFromBundle, syncGroupRoutines, routinesSummary } = require('../services/groupRoutines');
+const { previewRoutineImport } = require('../services/routineImport');
 const {
   suggestPaces, normalizePaces, pacesView, templateFromPlan, planFromTemplate, templateView,
   athleteWindow, planWithoutStrava, commentView, normalizeComment, groupReportCsv, addDays,
@@ -94,6 +96,7 @@ function groupView(group, club, userId, followingGroupId) {
     canCoach: canCoach(club, group, userId),
     following: followingGroupId != null && same(followingGroupId, group._id),
     plan: planSummary(group.plan),
+    routines: routinesSummary(group.routines),
   };
 }
 
@@ -149,6 +152,7 @@ async function applyGroupPlan(group, g, tz) {
   await group.save();
   const plans = await TrainingPlan.find({ group: group._id, active: true });
   for (const p of plans) {
+    await syncGroupRoutines(p.user, group.routines);
     const fresh = athletePlanDoc(group, p.user, p.tzOffsetMin ?? tz);
     const pToday = localDateStr(new Date(), p.tzOffsetMin ?? tz);
     p.sessions = mergeGroupPlan(p.sessions.map((s) => s.toObject()), fresh.sessions, pToday);
@@ -376,13 +380,32 @@ router.put('/groups/:gid/plan', auth, async (req, res) => {
     const tz = tzOf(req.body?.tzOffsetMin);
     const today = localDateStr(new Date(), tz);
     const parsed = parseBundle(text, { defaultYear: parseInt(today.slice(0, 4), 10) });
-    const plan = planFromBundle(parsed.plan, req.body || {});
-    if (plan.error) return res.status(400).json({ error: plan.error, skipped: parsed.plan?.skipped || [] });
+    // Además del plan, las rutinas de gimnasio y de correr que traiga: se
+    // copian a cada atleta que siga el plan.
+    const routines = routinesFromBundle(parsed);
+    const plan = parsed.plan ? planFromBundle(parsed.plan, req.body || {}) : { error: 'No encontré días de correr con fecha y km en el plan' };
+    if (plan.error && (!routines || !group.plan)) {
+      return res.status(400).json({ error: routines ? `${plan.error}. Sube primero el plan: las rutinas van con él.` : plan.error, skipped: parsed.plan?.skipped || [] });
+    }
     const followers = await TrainingPlan.countDocuments({ group: group._id, active: true });
-    if (req.body?.preview) return res.json({ preview: true, plan: plan.summary, followers });
+    if (req.body?.preview) {
+      const gym = routines?.gymCsv ? await previewRoutineImport(req.user._id, routines.gymCsv) : null;
+      return res.json({ preview: true, plan: plan.error ? null : plan.summary, routines: routinesSummary(routines, gym && !gym.error ? gym : null), followers });
+    }
 
-    const synced = await applyGroupPlan(group, plan.gen, tz);
-    res.json({ success: true, plan: planSummary(group.plan), synced });
+    // Rutinas nuevas reemplazan a las anteriores del grupo; sin rutinas en lo
+    // pegado, se quedan las que había.
+    if (routines) group.routines = routines;
+    let synced;
+    if (plan.error) {
+      await group.save();
+      const plans = await TrainingPlan.find({ group: group._id, active: true }).select('user').lean();
+      for (const p of plans) await syncGroupRoutines(p.user, group.routines);
+      synced = plans.length;
+    } else {
+      synced = await applyGroupPlan(group, plan.gen, tz);
+    }
+    res.json({ success: true, plan: planSummary(group.plan), routines: routinesSummary(group.routines), synced });
   } catch (error) {
     fail(res, 500, error.message);
   }
@@ -397,6 +420,7 @@ router.delete('/groups/:gid/plan', auth, async (req, res) => {
     if (!group) return;
     if (!canCoach(club, group, req.user._id)) return fail(res, 403, 'Solo los coaches del grupo');
     group.plan = null;
+    group.routines = null;
     await group.save();
     await TrainingPlan.updateMany({ group: group._id }, { $set: { group: null } });
     res.json({ success: true });
@@ -419,7 +443,9 @@ router.post('/groups/:gid/plan/follow', auth, async (req, res) => {
     const tz = tzOf(req.body?.tzOffsetMin);
     await TrainingPlan.updateMany({ user: req.user._id, active: true }, { active: false });
     const plan = await TrainingPlan.create(athletePlanDoc(group, req.user._id, tz));
-    res.status(201).json({ success: true, planId: plan._id, count: plan.sessions.length });
+    // Las rutinas del plan (gimnasio y correr) pasan a ser suyas.
+    const routines = await syncGroupRoutines(req.user._id, group.routines);
+    res.status(201).json({ success: true, planId: plan._id, count: plan.sessions.length, routines });
   } catch (error) {
     fail(res, 500, error.message);
   }

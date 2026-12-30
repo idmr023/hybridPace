@@ -107,6 +107,12 @@ const Map<String, int> fallbackPrices = {
   'stickers_running': 4000,
   'stickers_fiesta': 4000,
   'stickers_pro': 6000,
+  // Equipo de La Cumbre (docs/CUMBRE.md).
+  'gear_gorro': 5000,
+  'gear_impermeable': 5000,
+  'gear_abrigo': 6000,
+  'gear_crampones': 8000,
+  'gear_cuerda': 8000,
 };
 
 /// Contenido de los packs de stickers premium del editor de portadas.

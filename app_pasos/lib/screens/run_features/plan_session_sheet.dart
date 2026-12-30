@@ -19,15 +19,49 @@ const planTypeLabel = {
 
 const _weekdayLong = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 
+/// Pregunta cuántos km hizo de verdad en una sesión del plan (por defecto, lo
+/// planificado). null = canceló.
+Future<double?> askDoneKm(BuildContext context, Map s) {
+  final planned = (s['doneKm'] ?? s['distanceKm']) as num?;
+  final ctrl = TextEditingController(text: planned == null ? '' : '${planned % 1 == 0 ? planned.toInt() : planned}');
+  return showDialog<double>(
+    context: context,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setState) {
+        final km = double.tryParse(ctrl.text.trim().replaceAll(',', '.'));
+        final valid = km != null && km >= 0.1 && km <= 300;
+        return AlertDialog(
+          title: const Text('¿Cuántos km hiciste?'),
+          content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('El plan decía ${s['distanceKm'] ?? '-'} km. Si no pudiste completarlo, pon lo que hiciste: tu coach lo verá.', style: AppTheme.bodySmall.copyWith(color: AppTheme.grey)),
+            TextField(
+              controller: ctrl,
+              autofocus: true,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: const InputDecoration(labelText: 'Kilómetros hechos', suffixText: 'km'),
+              onChanged: (_) => setState(() {}),
+            ),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
+            FilledButton(onPressed: valid ? () => Navigator.pop(ctx, km) : null, child: const Text('Guardar')),
+          ],
+        );
+      },
+    ),
+  ).whenComplete(ctrl.dispose);
+}
+
 /// Ficha de un día del plan: qué toca (descripción completa, distancia,
 /// ritmo objetivo, gimnasio del día) y lo que se puede hacer con él. Se abre
-/// al tocar una sesión en Plan de carrera.
+/// al tocar una sesión en Plan de carrera. [onToggle] con km marca la sesión
+/// como hecha con esos km (los que de verdad hizo); sin km, la alterna.
 Future<void> showPlanSessionSheet(
   BuildContext context,
   Map s, {
   required String today,
   required String icon,
-  Future<void> Function(Map s)? onToggle,
+  Future<void> Function(Map s, [double? km])? onToggle,
   Future<void> Function(String? date, String title)? onComments,
   Future<void> Function(Map s)? onRequestChange,
   bool changePending = false,
@@ -42,13 +76,20 @@ Future<void> showPlanSessionSheet(
   final description = s['description']?.toString() ?? '';
   final gym = s['gymRoutine']?.toString() ?? '';
 
-  Widget fact(IconData i, String label, String value) => Expanded(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(i, size: 18, color: AppTheme.primary),
-          const SizedBox(height: 4),
-          Text(value, style: AppTheme.titleMedium),
-          Text(label, style: AppTheme.bodySmall.copyWith(color: AppTheme.grey)),
-        ]),
+  Widget fact(IconData i, String label, String value, {VoidCallback? onTap}) => Expanded(
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: AppTheme.corners,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Icon(i, size: 18, color: AppTheme.primary),
+              if (onTap != null) ...[const SizedBox(width: 6), const Icon(Icons.edit, size: 14, color: AppTheme.grey)],
+            ]),
+            const SizedBox(height: 4),
+            Text(value, style: AppTheme.titleMedium),
+            Text(label, style: AppTheme.bodySmall.copyWith(color: AppTheme.grey)),
+          ]),
+        ),
       );
 
   return showModalBottomSheet(
@@ -60,6 +101,13 @@ Future<void> showPlanSessionSheet(
       Future<void> run(Future<void> Function() action) async {
         Navigator.pop(sheet);
         await action();
+      }
+
+      // Tocar los km: poner los que de verdad hizo (marca la sesión como hecha).
+      Future<void> editKm() async {
+        final km = await askDoneKm(sheet, s);
+        if (km == null || !sheet.mounted) return;
+        await run(() => onToggle!(s, km));
       }
 
       return SafeArea(
@@ -82,9 +130,9 @@ Future<void> showPlanSessionSheet(
             ]),
             const SizedBox(height: 16),
             Row(children: [
-              fact(Icons.straighten, 'Distancia', '${s['distanceKm'] ?? '-'} km'),
+              fact(Icons.straighten, done ? 'Plan' : (canToggle ? 'Distancia · toca para poner lo que hiciste' : 'Distancia'), '${s['distanceKm'] ?? '-'} km', onTap: canToggle && !done ? editKm : null),
               if (s['pace'] != null) fact(Icons.speed, 'Ritmo objetivo', '${s['pace']}'),
-              if (done && s['doneKm'] != null) fact(Icons.check, 'Hiciste', '${s['doneKm']} km'),
+              if (done) fact(Icons.check, canToggle ? 'Hiciste · toca para corregir' : 'Hiciste', '${s['doneKm'] ?? s['distanceKm'] ?? '-'} km', onTap: canToggle ? editKm : null),
             ]),
             if (s['type'] != 'rest') ...[
               const SizedBox(height: 16),
@@ -131,6 +179,11 @@ Future<void> showPlanSessionSheet(
                 child: done
                     ? OutlinedButton.icon(onPressed: () => run(() => onToggle(s)), icon: const Icon(Icons.undo), label: const Text('Marcar como no hecha'))
                     : ElevatedButton.icon(onPressed: () => run(() => onToggle(s)), icon: const Icon(Icons.check), label: const Text('Marcar como hecha')),
+              ),
+              const SizedBox(height: 4),
+              SizedBox(
+                width: double.infinity,
+                child: TextButton.icon(onPressed: editKm, icon: const Icon(Icons.edit), label: Text(done ? 'Corregir km hechos' : 'Hice otra distancia')),
               ),
             ],
           ]),

@@ -70,7 +70,7 @@ const OWNED = {
 // Colecciones compartidas: cada una tiene su propio tratamiento abajo.
 const SHARED = [
   'ArenaChallenge', 'Challenge', 'Duel', 'ChangeRequest', 'Club', 'ClubEvent', 'ClubOuting', 'EventRegistration', 'Friendship', 'LeagueGroup', 'LiveMessage',
-  'OutingSeries', 'Segment', 'SessionComment', 'TrackingLocation', 'TrackingSession', 'TrainingGroup',
+  'OutingSeries', 'Segment', 'SessionComment', 'SummitCheer', 'TrackingLocation', 'TrackingSession', 'TrainingGroup',
 ];
 
 const same = (a, b) => String(a) === String(b);
@@ -226,6 +226,9 @@ async function leaveArena(id) {
 async function leaveDuels(id) {
   const Duel = require('../models/Duel');
   await Duel.deleteMany({ $or: [{ 'challenger.user': id }, { 'rival.user': id }] });
+  // Ánimos de La Cumbre dados y recibidos.
+  const SummitCheer = require('../models/SummitCheer');
+  await SummitCheer.deleteMany({ $or: [{ from: id }, { to: id }] });
 }
 
 /** Borra la cuenta y sus datos. `user` es el documento de User. */

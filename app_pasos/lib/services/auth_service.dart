@@ -3,6 +3,7 @@ import 'package:http/http.dart' as http;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../config/api.dart';
 import '../models/user.dart';
+import '../models/climber_look.dart';
 import 'package:app_pasos/config/http_client.dart';
 
 Map<String, dynamic> _parseJson(http.Response response) {
@@ -90,7 +91,7 @@ class AuthService {
     });
   }
 
-  Future<User> updateProfile(String token, {String? displayName, String? email, String? avatar, double? weight, double? height, String? goal, List<String>? features}) async {
+  Future<User> updateProfile(String token, {String? displayName, String? email, String? avatar, double? weight, double? height, String? goal, List<String>? features, ClimberLook? look}) async {
     final body = <String, dynamic>{};
     if (displayName != null) body['displayName'] = displayName;
     if (email != null) body['email'] = email;
@@ -99,6 +100,7 @@ class AuthService {
     if (height != null) body['height'] = height;
     if (goal != null) body['goal'] = goal;
     if (features != null) body['features'] = features;
+    if (look != null) body['look'] = look.toJson();
     return putProfile(token, body);
   }
 

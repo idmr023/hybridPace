@@ -5,6 +5,7 @@ const mongoose = require('mongoose');
 const User = require('../models/User');
 const Club = require('../models/Club');
 const { clubBrand } = require('../utils/clubBranding');
+const { normalizeLook, lookOf } = require('../utils/climberLook');
 const auth = require('../middleware/auth');
 const { deleteAccount, blockingEvents } = require('../services/accountDeletion');
 const { sendEmail, isEmailEnabled } = require('../services/mailer');
@@ -65,6 +66,7 @@ function userView(user, club = null) {
     role: user.role,
     accountType: user.accountType || 'athlete',
     avatar: user.avatar,
+    look: lookOf(user),
     xp: user.xp,
     level: user.level,
     title: user.title,
@@ -130,6 +132,10 @@ router.post('/register', async (req, res) => {
     if (req.body.features !== undefined) {
       extra.features = normalizeFeatures(req.body.features);
       if (!extra.features) return res.status(400).json({ error: 'Elige al menos un uso de la app' });
+    }
+    if (req.body.look !== undefined) {
+      extra.look = normalizeLook(req.body.look);
+      if (!extra.look) return res.status(400).json({ error: 'Aspecto del avatar inválido' });
     }
 
     if (!validateUsername(username)) {
@@ -284,6 +290,14 @@ router.put('/profile', auth, async (req, res) => {
         return res.status(400).json({ error: 'La altura debe estar entre 50 y 300 cm' });
       }
       req.user.height = height;
+    }
+
+    if (req.body.look !== undefined) {
+      const look = normalizeLook(req.body.look);
+      if (!look) {
+        return res.status(400).json({ error: 'Aspecto del avatar inválido' });
+      }
+      req.user.look = look;
     }
 
     if (req.body.features !== undefined) {

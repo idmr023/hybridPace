@@ -34,6 +34,16 @@ const trainingGroupSchema = new mongoose.Schema({
     }, { _id: false }),
     default: null,
   },
+  // Rutinas de gimnasio (CSV) y de correr que el coach subió con el plan; se
+  // copian a quienes siguen el plan (services/groupRoutines.js).
+  routines: {
+    type: new mongoose.Schema({
+      gymCsv: { type: String, default: '' },
+      runs: { type: [mongoose.Schema.Types.Mixed], default: [] },
+      updatedAt: Date,
+    }, { _id: false }),
+    default: null,
+  },
   // Ritmos por atleta que fija el coach (s/km). Sprint 7.
   paces: [{
     _id: false,

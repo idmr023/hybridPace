@@ -498,6 +498,20 @@ Consejo: activa "sin restricción de batería" cuando la app lo pida para que el
     answer: `Tus pasos registrados son **moneda**: el saldo sube con tus pasos (máximo por día entre retos) y con **cada actividad**: correr 1.500 por km, trail 1.800, montaña 1.500, bici 300, natación 4.000 y gimnasio 500 por entrenamiento. Al correr se paga por km y no por los pasos de esa salida, para no cobrar dos veces la misma distancia. Lo gastas en la **tienda**: skins y estelas del Sprint, portadas premium y packs de stickers. También sirve para **apostar** en retos. Lo ves en **Explorar → Monedero**, con el detalle en *¿Cómo se gana?*.`,
   },
   {
+    id: 'app-cumbre',
+    category: 'app',
+    title: 'La Cumbre: el cerro de la semana',
+    tags: ['cumbre', 'cerro', 'montana', 'avatar', 'equipo', 'abrigo', 'crampones', 'cuerda', 'amigos', 'escalar'],
+    questions: ['que es la cumbre', 'como subo el cerro', 'para que sirve el equipo', 'por que mi avatar baja', 'por que subo lento', 'donde veo a mis amigos en el cerro'],
+    answer: `**La Cumbre** (Inicio o Perfil → Comunidad) es un cerro de Perú distinto cada semana que subes **entrenando**: pasos, correr, trail, bici, natación, gimnasio y pruebas.
+- Un día sube como mucho el **20 %** del cerro: la cumbre pide constancia (unos **5 días activos**), no un solo día enorme.
+- Cada tramo (calor, lluvia, frío, nieve, pared) pide una **pieza** que compras con pasos en la billetera. El equipo **no te hace más rápido**: sin la pieza subes **a la mitad** en ese tramo.
+- Puedes descansar **2 días**. Desde el tercero sin entrenar, tu avatar se cansa y **baja un 4 % al día**, nunca por debajo del último campamento.
+- Ves a tus amigos (o a tu grupo de liga) cada uno a su altura: puedes **animarlos** o **retarlos**. Ganar un duelo da un empujón extra; perder no te baja.
+- Todos pueden hacer cumbre: plantas tu bandera y cobras **3.000 pasos**.
+- El cuerpo de tu avatar sigue tus últimos 28 días: más días activos, más en forma.`,
+  },
+  {
     id: 'app-gpx',
     category: 'app',
     title: 'Rutas GPX y mapas sin conexión',

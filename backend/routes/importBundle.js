@@ -34,9 +34,9 @@ function tzOf(v) {
   return Number.isFinite(tz) && Math.abs(tz) <= 14 * 60 ? tz : -300;
 }
 
-// GET /api/import/prompt?only=plan|gym|runs|nutrition&tz → { prompt }
+// GET /api/import/prompt?only=plan|gym|runs|nutrition|group&tz → { prompt }
 router.get('/prompt', auth, (req, res) => {
-  const only = ['plan', 'gym', 'runs', 'nutrition'].includes(req.query.only) ? req.query.only : null;
+  const only = ['plan', 'gym', 'runs', 'nutrition', 'group'].includes(req.query.only) ? req.query.only : null;
   res.json({ prompt: buildPrompt({ only, today: localDateStr(new Date(), tzOf(req.query.tz)) }) });
 });
 

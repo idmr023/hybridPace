@@ -25,6 +25,7 @@ import 'run_features/feed_screen.dart';
 import 'social/friends_screen.dart';
 import 'arena/arena_screen.dart';
 import 'duels/duels_screen.dart';
+import 'summit/summit_screen.dart';
 
 /// Pestaña "Perfil": identidad y nivel, liga, y lo que no es entrenar:
 /// actividad, comunidad, recompensas y cuenta. Lo de correr vive en la
@@ -102,6 +103,7 @@ class MenuScreen extends StatelessWidget {
           ]),
           const SectionLabel('Comunidad'),
           RowGroup(children: [
+            NavRow(icon: Icons.terrain_outlined, title: 'La Cumbre', subtitle: 'El cerro de la semana: súbelo entrenando, con tus amigos', onTap: () => pushScreen(context, const SummitScreen())),
             if (user?.uses(AppFeature.steps) ?? true)
               NavRow(icon: Icons.person_add_alt_1_outlined, title: 'Mis amigos', subtitle: 'Agregar, solicitudes y retos', onTap: () => pushScreen(context, const FriendsScreen())),
             NavRow(icon: Icons.people_outline, title: 'Actividad de amigos', subtitle: 'Sus carreras y reacciones', onTap: () => pushScreen(context, const FeedScreen())),

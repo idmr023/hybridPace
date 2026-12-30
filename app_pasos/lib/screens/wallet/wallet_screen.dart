@@ -24,6 +24,7 @@ class _WalletScreenState extends State<WalletScreen> {
     ('trail', 'Estelas del Sprint', Icons.auto_awesome_rounded),
     ('cover', 'Portadas premium', Icons.auto_awesome_mosaic_rounded),
     ('stickers', 'Packs de stickers', Icons.emoji_emotions_rounded),
+    ('gear', 'Equipo de La Cumbre', Icons.terrain_rounded),
   ];
 
   @override
@@ -282,6 +283,7 @@ class _WalletScreenState extends State<WalletScreen> {
                   'purchase' => Icons.shopping_bag_rounded,
                   'wager_stake' => Icons.casino_rounded,
                   'wager_win' => Icons.emoji_events_rounded,
+                  'summit_reward' => Icons.terrain_rounded,
                   _ => Icons.undo_rounded,
                 };
                 final d = t.date;

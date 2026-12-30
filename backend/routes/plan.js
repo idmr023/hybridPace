@@ -162,15 +162,23 @@ router.post('/import', auth, async (req, res) => {
   }
 });
 
-// PATCH /api/plan/sessions/:sid { done } → marcar/desmarcar a mano
+// PATCH /api/plan/sessions/:sid { done, doneKm? } → marcar/desmarcar a mano.
+// doneKm = los km que de verdad hizo (si no pudo hacer todo lo del plan, o
+// para corregirlos después); con doneKm y sin done, queda marcada como hecha.
 router.patch('/sessions/:sid', auth, async (req, res) => {
   try {
     const plan = await TrainingPlan.findOne({ user: req.user._id, active: true });
     if (!plan) return res.status(404).json({ error: 'No tienes un plan activo' });
     const s = plan.sessions.id(req.params.sid);
     if (!s) return res.status(404).json({ error: 'Sesión no encontrada' });
-    s.done = req.body?.done === true;
+    const rawKm = req.body?.doneKm;
+    const km = rawKm == null || rawKm === '' ? null : Number(rawKm);
+    if (km !== null && !(Number.isFinite(km) && km > 0 && km <= 300)) {
+      return res.status(400).json({ error: 'Los kilómetros van de 0,1 a 300' });
+    }
+    s.done = req.body?.done === true || (req.body?.done === undefined && km !== null);
     if (!s.done) { s.doneKm = undefined; s.sessionCode = undefined; }
+    else if (km !== null) s.doneKm = Math.round(km * 100) / 100;
     await plan.save();
     const today = localDateStr(new Date(), plan.tzOffsetMin);
     res.json({ success: true, today, plan: view(plan, today, await coachExtras(plan, req.user._id, today)) });

@@ -6,9 +6,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../config/theme.dart';
 import '../data/peru_locations.dart';
 import '../models/app_features.dart';
+import '../models/climber_look.dart';
 import '../providers/auth_provider.dart';
 import '../services/club_directory.dart';
 import '../services/run_features_api.dart';
+import '../widgets/climber_avatar.dart';
 import '../widgets/club_picker.dart';
 import '../widgets/feature_tile.dart';
 import '../widgets/neon_button.dart';
@@ -101,6 +103,7 @@ class _RegisterScreenState extends State<RegisterScreen> with SingleTickerProvid
   bool _obscure = true;
   String? _error;
   String _avatar = 'runner';
+  ClimberLook _look = const ClimberLook();
   String? _department;
   String? _province;
   String _goal = 'general';
@@ -174,6 +177,7 @@ class _RegisterScreenState extends State<RegisterScreen> with SingleTickerProvid
       'features': AppFeature.normalize(_features),
       'accountType': widget.coach ? 'coach' : 'athlete',
       'avatar': _avatar,
+      'look': _look.toJson(),
     };
   }
 
@@ -287,7 +291,13 @@ class _RegisterScreenState extends State<RegisterScreen> with SingleTickerProvid
               },
             ),
             const SizedBox(height: 24),
-            Text('Elige tu avatar', style: AppTheme.labelLarge),
+            Text('Crea tu avatar', style: AppTheme.labelLarge),
+            const SizedBox(height: 4),
+            Text('Con él subes el cerro de cada semana. Se pone más en forma cuando entrenas.', style: AppTheme.bodySmall.copyWith(color: AppTheme.grey)),
+            const SizedBox(height: 12),
+            ClimberLookPicker(look: _look, onChanged: (l) => setState(() => _look = l)),
+            const SizedBox(height: 24),
+            Text('Y una insignia', style: AppTheme.labelLarge),
             const SizedBox(height: 12),
             Row(
               children: [
