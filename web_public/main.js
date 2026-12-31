@@ -57,7 +57,31 @@
     }
   }
 
-  // 3. Año del pie.
+  // 3. Sección "Clubes": solo si hay un WhatsApp o un correo de contacto.
+  var phone = String(cfg.contactWhatsapp || '').replace(/\D/g, '');
+  var email = String(cfg.contactEmail || '').trim();
+  var clubs = document.getElementById('clubes');
+  if (clubs && (phone || email)) {
+    var hello = 'Hola, lidero un club de running y quiero personalizar HybridPace para mi club.';
+    var wa = document.getElementById('contact-whatsapp');
+    var mail = document.getElementById('contact-email');
+    if (wa && phone) {
+      wa.href = 'https://wa.me/' + phone + '?text=' + encodeURIComponent(hello);
+      wa.target = '_blank';
+      wa.rel = 'noopener';
+      wa.hidden = false;
+    }
+    if (mail && email) {
+      mail.href = 'mailto:' + email + '?subject=' + encodeURIComponent('HybridPace para mi club') + '&body=' + encodeURIComponent(hello);
+      if (!phone) mail.className = mail.className.replace('btn-outline', 'btn-primary');
+      mail.hidden = false;
+    }
+    var contactOnly = document.querySelectorAll('[data-contact-only]');
+    for (var k = 0; k < contactOnly.length; k++) contactOnly[k].hidden = false;
+    clubs.hidden = false;
+  }
+
+  // 4. Año del pie.
   var y = document.getElementById('year');
   if (y) y.textContent = new Date().getFullYear();
 })();

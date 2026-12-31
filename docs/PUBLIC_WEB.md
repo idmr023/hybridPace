@@ -69,6 +69,18 @@ Antes de anunciarla:
 3. Agregar el dominio de la Static Site a `CORS_ORIGINS` del backend (si está
    vacío, acepta cualquier origen). La web solo llama a `/api/health`.
 
+## Contacto para clubes
+
+La sección `#clubes` de `index.html` («¿Lideras un club de running?
+Personalizamos HybridPace para ti») y su enlace del menú están ocultos hasta
+que `config.js` tenga `contactWhatsapp` (con código de país, sin `+`) o
+`contactEmail`. `main.js` arma el enlace de WhatsApp o de correo con el mensaje
+ya escrito. Son datos públicos: usar un número y un correo del negocio.
+
+Lo que se ofrece ya existe: logo y color del club (`backend/utils/clubBranding.js`),
+salidas y eventos con inscripción (`docs/PANEL.md`) y el club primero en Inicio
+para quien lo elige como principal. No es una app aparte.
+
 ## Eliminar la cuenta
 
 Google Play y App Store piden poder eliminar la cuenta dentro de la app; Google

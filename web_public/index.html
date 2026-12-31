@@ -23,6 +23,7 @@
       <a class="brand" href="./"><img src="icons/Icon-192.png" alt="" width="28" height="28">HybridPace</a>
       <nav>
         <a href="#como-funciona">Cómo funciona</a>
+        <a href="#clubes" data-contact-only hidden>Clubes</a>
         <a href="#planes">Planes</a>
         <a href="#preguntas">Preguntas</a>
         <a href="#descargar" data-android-only hidden>Descargar</a>
@@ -104,6 +105,25 @@
           <div class="step"><h4>Crea tu cuenta gratis</h4><p>En un minuto, como atleta o como coach. Una sola cuenta para entrenar y para dirigir.</p></div>
           <div class="step"><h4>Trae tu plan</h4><p>Genera uno, sigue el de tu coach o pega el tuyo con el prompt para tu IA. Listo en minutos.</p></div>
           <div class="step"><h4>Sal y mejora</h4><p>La app graba aunque no haya señal y te muestra, semana a semana, cuánto avanzas.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Personalización para clubes. Oculta hasta que config.js tenga
+         contactWhatsapp o contactEmail; main.js la muestra y arma los enlaces. -->
+    <section id="clubes" hidden>
+      <div class="wrap">
+        <span class="label">Para clubes</span>
+        <h2>¿Lideras un club de running?<br>Personalizamos HybridPace para ti.</h2>
+        <p class="intro">Tu gente abre la app y ve su club: el logo, el color, la próxima salida y la meta del mes. Escríbenos y lo dejamos listo contigo.</p>
+        <div class="steps">
+          <div class="step"><h4>Escríbenos</h4><p>Cuéntanos cuántos son, dónde corren y cómo se organizan hoy.</p></div>
+          <div class="step"><h4>Lo personalizamos</h4><p>Ponemos tu logo y tu color, y armamos tus salidas y tus eventos con inscripción.</p></div>
+          <div class="step"><h4>Invita a tu gente</h4><p>Se unen con el código del club, lo eligen como su club principal y lo ven primero al abrir la app.</p></div>
+        </div>
+        <div class="contact">
+          <a class="btn btn-primary btn-lg" id="contact-whatsapp" href="#clubes" hidden>Escríbenos por WhatsApp</a>
+          <a class="btn btn-outline btn-lg" id="contact-email" href="#clubes" hidden>Escríbenos por correo</a>
         </div>
       </div>
     </section>

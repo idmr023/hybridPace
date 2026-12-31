@@ -7,6 +7,11 @@ window.PASOS_CONFIG = {
   // App web (Flutter): la sirve el backend de Render en su raíz
   // (backend/scripts/build-web.sh). Cambia si el backend usa otro dominio.
   appUrl: 'https://app-pasos-za8s.onrender.com/',
+  // Contacto para clubes que quieren HybridPace personalizado. Es público: usa
+  // un número y un correo del negocio. Con los dos vacíos no se muestra la
+  // sección "Clubes". WhatsApp con código de país y sin "+" (Perú: 51…).
+  contactWhatsapp: '',
+  contactEmail: '',
   // Descarga de la app para el celular: enlace de Play Store o del .apk.
   // Vacío = en el celular también se abre la app web y no se muestra la
   // sección "Descargar". Con GitHub Releases (repo público) este enlace no
