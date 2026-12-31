@@ -15,7 +15,7 @@
 app-pasos/
 ├── app_pasos/              → Flutter app
 │   └── lib/
-│       ├── config/         → API URL, Theme
+│       ├── config/         → API URL, Theme, idioma (app_locale.dart: español de Perú)
 │       ├── models/         → User, Challenge, StepEntry, Exercise, Routine, Workout
 │       ├── providers/      → AuthProvider, ChallengeProvider, StepProvider, XpProvider, GymProvider
 │       ├── screens/        → 15+ pantallas
