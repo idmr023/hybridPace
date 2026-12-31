@@ -72,19 +72,32 @@ function addDaysStr(str, n) {
 }
 
 /**
+ * Sesiones marcadas como hechas a mano (o al importar un plan ya empezado) en
+ * días sin ningún entreno registrado: también son km corridos. Si luego llega
+ * la carrera de la app o de Strava, manda la carrera.
+ */
+function handMarked(sessions, log, today) {
+  const logged = new Set(log.map((e) => e.date));
+  return sessions
+    .filter((s) => s.done && s.date <= today && !logged.has(s.date))
+    .map((s) => ({ date: s.date, km: s.doneKm || s.distanceKm || 0 }));
+}
+
+/**
  * Resumen de la bitácora: meta, fechas, semanas que faltan, km hechos vs
  * planificados (total y a la fecha), avance por semana y entradas.
  */
 function buildJournal(plan, today) {
   const sessions = plan.sessions || [];
   const log = (plan.log || []).filter((e) => e.date >= plan.startDate && e.date <= plan.raceDate);
+  const runs = [...log, ...handMarked(sessions, log, today)];
   const totalDays = Math.max(1, daysBetween(plan.startDate, plan.raceDate));
   const elapsed = Math.min(totalDays, Math.max(0, daysBetween(plan.startDate, today)));
   const daysLeft = Math.max(0, daysBetween(today, plan.raceDate));
 
   const plannedKm = sessions.reduce((a, s) => a + (s.distanceKm || 0), 0);
   const plannedToDate = sessions.filter((s) => s.date <= today).reduce((a, s) => a + (s.distanceKm || 0), 0);
-  const doneKm = log.reduce((a, e) => a + (e.km || 0), 0);
+  const doneKm = runs.reduce((a, e) => a + (e.km || 0), 0);
   const ratio = plannedToDate > 0 ? doneKm / plannedToDate : null;
   let status = 'sin-datos';
   if (ratio != null) status = ratio >= 1.05 ? 'adelantada' : ratio >= 0.85 ? 'al-dia' : 'atrasada';
@@ -95,7 +108,7 @@ function buildJournal(plan, today) {
   const weeks = (plan.weeks || []).map((w) => {
     const end = addDaysStr(w.weekStart, 6);
     const ws = sessions.filter((s) => s.week === w.index);
-    const wl = log.filter((e) => e.date >= w.weekStart && e.date <= end);
+    const wl = runs.filter((e) => e.date >= w.weekStart && e.date <= end);
     const wDone = wl.reduce((a, e) => a + e.km, 0);
     plannedCum += ws.reduce((a, s) => a + (s.distanceKm || 0), 0);
     const past = end < today;
@@ -117,7 +130,7 @@ function buildJournal(plan, today) {
     };
   });
 
-  const longest = log.reduce((m, e) => (e.km > (m?.km || 0) ? e : m), null);
+  const longest = runs.reduce((m, e) => (e.km > (m?.km || 0) ? e : m), null);
   const longTarget = sessions.filter((s) => s.type === 'long').reduce((m, s) => Math.max(m, s.distanceKm || 0), 0);
   const withTime = log.filter((e) => e.durationSec && e.km >= 1);
   const paceSec = withTime.length
@@ -142,7 +155,8 @@ function buildJournal(plan, today) {
       pct: plannedKm > 0 ? Math.min(100, Math.round((doneKm / plannedKm) * 100)) : 0,
     },
     status,
-    runs: log.length,
+    runs: log.length, // registrados (la lista de entradas)
+    workouts: runs.length, // registrados + marcados a mano
     longestKm: longest ? longest.km : 0,
     longTargetKm: longTarget,
     avgPaceMinKm: paceSec ? round2(paceSec / 60) : null,

@@ -245,6 +245,26 @@ pegado trae tres partes opcionales que se separan solas
   - Rutinas de `runs`: un paso sin distancia ni tiempo ya no invalida la rutina;
     lleva un tiempo aproximado (`FALLBACK_MIN`) y la vista previa lo avisa
     (`estimated`). La técnica puede ir por pasos (`"reps": "20 pasos"`).
+- **Plan ya empezado.** Quien cambia de app a mitad del entrenamiento trae el
+  plan entero, no desde el día en que lo importa. El prompt lo pide así y
+  explica cómo fechar un plan sin fechas: por la semana en que va, por la fecha
+  de la carrera (hacia atrás) o, si no hay nada, desde el próximo lunes. Las
+  fechas sin año toman el que las deja antes de la carrera o cerca de hoy
+  (`yearFor` en `planImport.js`: un plan de noviembre pegado en enero no se va
+  al año siguiente).
+  - Lo que el plan marca como hecho (`"done": true`, `"doneKm"`) entra hecho;
+    nunca en días futuros.
+  - Al guardar (`services/importedPlan.js`), las carreras que ya estén en la app
+    o en Strava marcan solas los días pasados con sus km. Con `pastDone`
+    («Ya hice las sesiones que pasaron»), el resto se da por hecho.
+  - Reimportar no borra lo anterior: se conservan los días ya marcados, la
+    bitácora y, si es la misma carrera (misma fecha), las sesiones previas al
+    primer día del pegado y las hechas que ya no trae. También recupera lo hecho
+    en un plan anterior de esa carrera que ya no esté activo.
+  - Plan de grupo: si el coach lo vuelve a subir a mitad de temporada solo con lo
+    que falta, las semanas pasadas se quedan (`keepGroupPast`).
+  - La vista previa dice cuántas sesiones son de antes de hoy (`plan.past`) o
+    avisa si no trae ninguna, por si la IA recortó el plan.
 - **Por tiempo.** Lo que se aguanta (plancha, isométricos) va con
   `"seconds": 30`; también se aceptan reps "30s", "30 seg", "0:30", "1 min"
   o "30''". Todo se guarda como reps "30s", que en la app activa la cuenta
@@ -268,7 +288,7 @@ pegado trae tres partes opcionales que se separan solas
 | Endpoint | Qué hace |
 |---|---|
 | `GET /api/import/prompt?only=plan\|gym\|runs\|nutrition\|group&tz` | El prompt (con la fecha de hoy); `group` = plan + rutinas de gimnasio y de correr, para el coach |
-| `POST /api/import` `{text, preview?, include?: {plan, gym, runs}, onExisting?: 'replace'\|'copy', raceName?, raceDate?, goalKm?, tzOffsetMin?}` | Vista previa (con `currentPlan` si ya hay plan activo) o guardar las partes incluidas. Nombre repetido: `replace` actualiza esa rutina (mismo `_id`, conserva historial y pesos); si no, gym → «(2)» y correr → se mantiene la tuya. La app ofrece Reemplazar / Mantener (por defecto Reemplazar) |
+| `POST /api/import` `{text, preview?, include?: {plan, gym, runs}, onExisting?: 'replace'\|'copy', raceName?, raceDate?, goalKm?, tzOffsetMin?, pastDone?}` | Vista previa (con `currentPlan` si ya hay plan activo y `plan.past` = `{count, done, carried, kept}`) o guardar las partes incluidas. Nombre repetido: `replace` actualiza esa rutina (mismo `_id`, conserva historial y pesos); si no, gym → «(2)» y correr → se mantiene la tuya. La app ofrece Reemplazar / Mantener (por defecto Reemplazar) |
 
 ### Grupos de entrenamiento y panel del coach
 

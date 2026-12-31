@@ -13,6 +13,7 @@ const Workout = require('../models/Workout');
 const Routine = require('../models/Routine');
 const ChatConversation = require('../models/ChatConversation');
 const { localDateStr } = require('../services/planGenerator');
+const { editRange } = require('../services/planEdit');
 const { buildWeek } = require('../services/weekCalendar');
 const { companionState, replyToDaily, plannedFor, answerSummary, sanitizeAnswer, upcomingDays } = require('../services/coachCompanion');
 
@@ -304,11 +305,12 @@ router.get('/calendar', auth, async (req, res) => {
       TrackingSession.find({ runner: user, status: 'completed', deletedAt: null, startedAt: range })
         .select('code title sport status startedAt endedAt totalDistance avgSpeed maxSpeed avgPace pointCount').lean(),
       TrainingSession.find({ user, startDate: range }).select('title sport startDate distance movingTime elapsedTime').lean(),
-      TrainingPlan.findOne({ user, active: true }).select('sessions gymDays log').lean(),
+      TrainingPlan.findOne({ user, active: true }).select('sessions gymDays log weeks startDate raceDate group').lean(),
       RunnerProfile.findOne({ user }).select('weekTemplate').lean(),
       routineNames(user),
     ]);
-    res.json({ success: true, ...buildWeek({ weekStart, today, tz, workouts, runs, trainings, plan, profile, routines }) });
+    // planEdit: días entre los que puede mover sus sesiones (null = las lleva su coach).
+    res.json({ success: true, planEdit: editRange(plan), ...buildWeek({ weekStart, today, tz, workouts, runs, trainings, plan, profile, routines }) });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }

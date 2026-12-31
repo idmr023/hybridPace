@@ -61,6 +61,7 @@ Future<double?> askDoneKm(BuildContext context, Map s) {
 /// ritmo objetivo, gimnasio del día) y lo que se puede hacer con él. Se abre
 /// al tocar una sesión en Plan de carrera. [onToggle] con km marca la sesión
 /// como hecha con esos km (los que de verdad hizo); sin km, la alterna.
+/// [onEdit] cambia lo que toca ese día (solo en planes propios).
 Future<void> showPlanSessionSheet(
   BuildContext context,
   Map s, {
@@ -69,6 +70,7 @@ Future<void> showPlanSessionSheet(
   Future<void> Function(Map s, [double? km])? onToggle,
   Future<void> Function(String? date, String title)? onComments,
   Future<void> Function(Map s)? onRequestChange,
+  Future<void> Function(Map s)? onEdit,
   bool changePending = false,
 }) {
   final date = s['date'] as String;
@@ -169,6 +171,14 @@ Future<void> showPlanSessionSheet(
                 leading: const Icon(Icons.comment_outlined),
                 title: const Text('Comentar con tu coach'),
                 onTap: () => run(() => onComments(date, '${_weekdayLong[day.weekday - 1].substring(0, 3)} ${fmtDay(date)} · $title')),
+              ),
+            if (onEdit != null)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.edit_note),
+                title: const Text('Editar esta sesión'),
+                subtitle: const Text('Tipo, km, detalle o día'),
+                onTap: () => run(() => onEdit(s)),
               ),
             if (canChange)
               ListTile(

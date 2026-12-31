@@ -3,7 +3,8 @@ const auth = require('../middleware/auth');
 const TrainingPlan = require('../models/TrainingPlan');
 const RunWorkout = require('../models/RunWorkout');
 const NutritionPlan = require('../models/NutritionPlan');
-const { buildPrompt, parseBundle, planFromBundle } = require('../services/bundleImport');
+const { buildPrompt, parseBundle, planFromBundle, summaryOf } = require('../services/bundleImport');
+const { withProgress, pastSummary, saveImportedPlan } = require('../services/importedPlan');
 const { previewRoutineImport, saveRoutineImport } = require('../services/routineImport');
 const { summarize } = require('../services/runWorkouts');
 const { localDateStr } = require('../services/planGenerator');
@@ -43,11 +44,13 @@ router.get('/prompt', auth, (req, res) => {
 /**
  * POST /api/import
  * { text, preview?, include?: {plan, gym, runs, nutrition}, onExisting?: 'replace'|'copy',
- *   raceName?, raceDate?, goalKm?, tzOffsetMin? }
+ *   raceName?, raceDate?, goalKm?, tzOffsetMin?, pastDone? }
  * preview → lo que se encontró de cada parte (+ `currentPlan` si ya hay uno
- * activo); si no, guarda las partes incluidas: el plan pasa a ser el activo,
- * las rutinas se crean; el plan de comidas reemplaza al anterior. Nombre
- * repetido: con `onExisting: 'replace'` se reemplaza la rutina existente
+ * activo y `plan.past` = los días que ya pasaron); si no, guarda las partes
+ * incluidas: el plan pasa a ser el activo y conserva lo que ya hizo (ver
+ * services/importedPlan.js; `pastDone` da por hechos los días pasados sin
+ * marcar), las rutinas se crean y el plan de comidas reemplaza al anterior.
+ * Nombre repetido: con `onExisting: 'replace'` se reemplaza la rutina existente
  * (mismo _id, conserva su historial); si no, "(2)" en gimnasio y se omite en
  * correr.
  */
@@ -58,7 +61,7 @@ router.post('/', auth, async (req, res) => {
     if (text.length > 200000) return res.status(413).json({ error: 'El texto es demasiado grande (máx. 200 KB)' });
     const tz = tzOf(req.body?.tzOffsetMin);
     const today = localDateStr(new Date(), tz);
-    const parsed = parseBundle(text, { defaultYear: parseInt(today.slice(0, 4), 10) });
+    const parsed = parseBundle(text, { today });
     if (parsed.empty) {
       return res.status(400).json({ error: 'No reconocí el formato. Copia el prompt, pégalo en tu IA junto con tu entrenamiento y pega aquí lo que te responda.' });
     }
@@ -76,6 +79,10 @@ router.post('/', auth, async (req, res) => {
       : { name: r.name, error: r.error }));
 
     if (req.body?.preview) {
+      if (plan?.gen) {
+        const full = await withProgress(req.user._id, plan.gen, today);
+        plan.summary = { ...plan.summary, ...summaryOf(full.gen), past: pastSummary(full.gen, today, full) };
+      }
       const active = plan && !plan.error ? await TrainingPlan.findOne({ user: req.user._id, active: true }).select('raceName goalKm').lean() : null;
       return res.json({
         format: parsed.format,
@@ -94,9 +101,8 @@ router.post('/', auth, async (req, res) => {
 
     const out = { plan: null, routines: [], runWorkouts: [], skippedRuns: [], replacedRuns: [], nutrition: null };
     if (want('plan') && plan?.gen) {
-      await TrainingPlan.updateMany({ user: req.user._id, active: true }, { active: false });
-      const doc = await TrainingPlan.create({ ...plan.gen, user: req.user._id, tzOffsetMin: tz, active: true, source: 'imported' });
-      out.plan = { _id: doc._id, count: doc.sessions.length };
+      const saved = await saveImportedPlan(req.user, plan.gen, { tz, today, pastDone: req.body?.pastDone === true });
+      out.plan = { _id: saved.plan._id, count: saved.plan.sessions.length };
     }
     if (want('gym') && gym && !gym.error) {
       const saved = await saveRoutineImport(req.user._id, gym.routines, { replace });

@@ -6,7 +6,7 @@ const TrainingGroup = require('../models/TrainingGroup');
 const TrainingPlan = require('../models/TrainingPlan');
 const TrackingSession = require('../models/TrackingSession');
 const { canManage } = require('../utils/clubRoles');
-const { parseBundle, planFromBundle } = require('../services/bundleImport');
+const { parseBundle, planFromBundle, summaryOf } = require('../services/bundleImport');
 const { localDateStr } = require('../services/planGenerator');
 const { athleteLoad, planCompliance, athleteAlerts, mergeGroupPlan, groupSummary } = require('../utils/coachPanel');
 const User = require('../models/User');
@@ -22,6 +22,8 @@ const {
 const { bodyForCoach } = require('../services/bodyLog');
 const ChangeRequest = require('../models/ChangeRequest');
 const NutritionPlan = require('../models/NutritionPlan');
+const { keepGroupPast, pastSummary } = require('../services/importedPlan');
+const { rebuildWeeks } = require('../services/planEdit');
 const { COUNTED, quota, normalizeSessionEdit, applySessionEdit, requestView } = require('../utils/changeRequests');
 const { normalizeNutritionPlan } = require('../utils/nutritionStats');
 const { extractJson } = require('../services/bundleImport');
@@ -139,7 +141,8 @@ function athletePlanDoc(group, userId, tz) {
  * Guarda `gen` ({raceName, goalKm, goalLabel, raceDate, startDate, sessions})
  * como plan del grupo y lo sincroniza a quienes lo siguen. Devuelve cuántos.
  */
-async function applyGroupPlan(group, g, tz) {
+async function applyGroupPlan(group, gen, tz) {
+  const { gen: g } = keepGroupPast(group.plan, gen, localDateStr(new Date(), tz));
   group.plan = {
     raceName: g.raceName,
     goalKm: g.goalKm,
@@ -155,8 +158,10 @@ async function applyGroupPlan(group, g, tz) {
     await syncGroupRoutines(p.user, group.routines);
     const fresh = athletePlanDoc(group, p.user, p.tzOffsetMin ?? tz);
     const pToday = localDateStr(new Date(), p.tzOffsetMin ?? tz);
-    p.sessions = mergeGroupPlan(p.sessions.map((s) => s.toObject()), fresh.sessions, pToday);
-    Object.assign(p, { goalKm: fresh.goalKm, goalLabel: fresh.goalLabel, raceName: fresh.raceName, raceDate: fresh.raceDate, startDate: p.sessions[0]?.date || fresh.startDate, weeks: fresh.weeks, daysPerWeek: fresh.daysPerWeek });
+    // Las semanas se recalculan: lo ya hecho puede ser de antes del plan nuevo.
+    const merged = rebuildWeeks({ sessions: mergeGroupPlan(p.sessions.map((s) => s.toObject()), fresh.sessions, pToday), weeks: fresh.weeks });
+    p.sessions = merged.sessions;
+    Object.assign(p, { goalKm: fresh.goalKm, goalLabel: fresh.goalLabel, raceName: fresh.raceName, raceDate: fresh.raceDate, startDate: p.sessions[0]?.date || fresh.startDate, weeks: merged.weeks, daysPerWeek: fresh.daysPerWeek });
     await p.save();
   }
   return plans.length;
@@ -379,7 +384,7 @@ router.put('/groups/:gid/plan', auth, async (req, res) => {
     if (text.length > 200000) return fail(res, 413, 'El texto es demasiado grande (máx. 200 KB)');
     const tz = tzOf(req.body?.tzOffsetMin);
     const today = localDateStr(new Date(), tz);
-    const parsed = parseBundle(text, { defaultYear: parseInt(today.slice(0, 4), 10) });
+    const parsed = parseBundle(text, { today });
     // Además del plan, las rutinas de gimnasio y de correr que traiga: se
     // copian a cada atleta que siga el plan.
     const routines = routinesFromBundle(parsed);
@@ -390,7 +395,9 @@ router.put('/groups/:gid/plan', auth, async (req, res) => {
     const followers = await TrainingPlan.countDocuments({ group: group._id, active: true });
     if (req.body?.preview) {
       const gym = routines?.gymCsv ? await previewRoutineImport(req.user._id, routines.gymCsv) : null;
-      return res.json({ preview: true, plan: plan.error ? null : plan.summary, routines: routinesSummary(routines, gym && !gym.error ? gym : null), followers });
+      const full = plan.error ? null : keepGroupPast(group.plan, plan.gen, today);
+      const summary = full && { ...plan.summary, ...summaryOf(full.gen), past: pastSummary(full.gen, today, full) };
+      return res.json({ preview: true, plan: summary, routines: routinesSummary(routines, gym && !gym.error ? gym : null), followers });
     }
 
     // Rutinas nuevas reemplazan a las anteriores del grupo; sin rutinas en lo

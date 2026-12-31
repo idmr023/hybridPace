@@ -8,6 +8,8 @@ const RunnerProfile = require('../models/RunnerProfile');
 const { addLogEntry, removeLogEntry, buildJournal } = require('../services/planJournal');
 const { StravaError, hasStrava } = require('../services/stravaClient');
 const { syncAppRuns, syncStrava } = require('../services/planSync');
+const { withProgress, saveImportedPlan } = require('../services/importedPlan');
+const { editSession, editRange, PlanEditError } = require('../services/planEdit');
 const TrainingGroup = require('../models/TrainingGroup');
 const SessionComment = require('../models/SessionComment');
 const { pacesView, paceForSession, commentView, normalizeComment } = require('../utils/coachTools');
@@ -74,6 +76,7 @@ function view(plan, today, coach = null) {
     sessions,
     stravaSyncedAt: p.stravaSyncedAt || null,
     source: p.source || 'generated',
+    edit: editRange(p), // { from, to } si puede editar sus sesiones; null = las lleva su coach
     today: sessionForDate(p, today),
     progress: planProgress(p, today),
     daysToRace: Math.round((Date.parse(p.raceDate) - Date.parse(today)) / 86400000),
@@ -143,20 +146,22 @@ router.post('/import', auth, async (req, res) => {
     if (text.length > 200000) return res.status(400).json({ error: 'La hoja es demasiado grande' });
     const tz = tzOf(req.body?.tzOffsetMin);
     const today = localDateStr(new Date(), tz);
-    const year = parseInt((req.body?.raceDate || today).slice(0, 4), 10);
-    // Las hojas suelen empezar antes del año de la carrera (p. ej. ene–may).
-    const { sessions, skipped, gymDays } = parsePlanTable(text, { defaultYear: Number.isFinite(year) ? year : undefined });
+    const raceDate = /^\d{4}-\d{2}-\d{2}$/.test(String(req.body?.raceDate || '')) ? req.body.raceDate : undefined;
+    // La hoja puede haber empezado el año anterior al de la carrera (o al de hoy).
+    const { sessions, skipped, gymDays } = parsePlanTable(text, { today, raceDate });
     let gen;
     try {
       gen = buildImportedPlan(sessions, { raceDate: req.body?.raceDate, goalKm: req.body?.goalKm, gymDays });
     } catch (e) {
       return res.status(400).json({ error: e.message, skipped });
     }
-    const doc = { ...gen, user: req.user._id, raceName: String(req.body?.raceName || '').trim().slice(0, 80), tzOffsetMin: tz, active: true };
-    if (req.body?.preview) return res.json({ success: true, today, plan: view(doc, today), skipped, count: gen.sessions.length });
-    await TrainingPlan.updateMany({ user: req.user._id, active: true }, { active: false });
-    const plan = await TrainingPlan.create(doc);
-    res.status(201).json({ success: true, today, plan: view(plan, today), skipped, count: gen.sessions.length });
+    gen.raceName = String(req.body?.raceName || '').trim().slice(0, 80);
+    if (req.body?.preview) {
+      const { gen: full } = await withProgress(req.user._id, gen, today);
+      return res.json({ success: true, today, plan: view(full, today), skipped, count: full.sessions.length });
+    }
+    const { plan } = await saveImportedPlan(req.user, gen, { tz, today, pastDone: req.body?.pastDone === true });
+    res.status(201).json({ success: true, today, plan: view(plan, today), skipped, count: plan.sessions.length });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -183,6 +188,23 @@ router.patch('/sessions/:sid', auth, async (req, res) => {
     const today = localDateStr(new Date(), plan.tzOffsetMin);
     res.json({ success: true, today, plan: view(plan, today, await coachExtras(plan, req.user._id, today)) });
   } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// PUT /api/plan/sessions/:sid { type?, title?, description?, distanceKm?, date?, swap? }
+// → editar qué se corre ese día (plan propio; el de un grupo lo cambia su coach).
+// 409 DATE_TAKEN si el día elegido ya tiene sesión: con swap, se intercambian.
+router.put('/sessions/:sid', auth, async (req, res) => {
+  try {
+    const plan = await TrainingPlan.findOne({ user: req.user._id, active: true });
+    if (!plan) return res.status(404).json({ error: 'No tienes un plan activo' });
+    editSession(plan, req.params.sid, req.body || {});
+    await plan.save();
+    const today = localDateStr(new Date(), plan.tzOffsetMin);
+    res.json({ success: true, today, plan: view(plan, today) });
+  } catch (error) {
+    if (error instanceof PlanEditError) return res.status(error.status).json({ error: error.message, code: error.code, ...error.extra });
     res.status(500).json({ error: error.message });
   }
 });

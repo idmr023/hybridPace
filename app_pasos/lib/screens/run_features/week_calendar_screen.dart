@@ -11,6 +11,7 @@ import '../main_shell.dart';
 import '../tracking/run_detail_screen.dart';
 import '../training/training_session_screen.dart';
 import 'plan_screen.dart';
+import 'plan_session_edit.dart';
 import 'plan_session_sheet.dart';
 import 'rf_common.dart';
 
@@ -84,7 +85,7 @@ class _WeekCalendarScreenState extends State<WeekCalendarScreen> {
     return list.where((r) => r.name.trim().toLowerCase() == key).firstOrNull;
   }
 
-  Future<void> _open(Map<String, dynamic> item, Future<void> Function() reload, String today) async {
+  Future<void> _open(Map<String, dynamic> item, Future<void> Function() reload, String today, Map? planEdit) async {
     final ref = (item['ref'] as Map?)?.cast<String, dynamic>() ?? const {};
     // Lo que toca según el plan: su ficha (qué toca, distancia, gym del día).
     final session = (item['session'] as Map?)?.cast<String, dynamic>();
@@ -99,6 +100,12 @@ class _WeekCalendarScreenState extends State<WeekCalendarScreen> {
             : (s, [km]) async {
                 await RunFeaturesApi.instance.patch('/plan/sessions/${s['_id']}', km != null ? {'done': true, 'doneKm': km} : {'done': s['done'] != true});
                 await reload();
+              },
+        // Plan propio: también se puede cambiar lo que toca (o moverlo de día).
+        onEdit: session['_id'] == null || planEdit == null
+            ? null
+            : (s) async {
+                if (await editPlanSession(context, s, planEdit)) await reload();
               },
       );
       return;
@@ -166,7 +173,7 @@ class _WeekCalendarScreenState extends State<WeekCalendarScreen> {
             child: LoadBuilder<Map<String, dynamic>>(
               key: ValueKey(_monday),
               load: _load,
-              builder: (context, data, reload) => _WeekBody(data: data, onOpen: (item) => _open(item, reload, data['today']?.toString() ?? '')),
+              builder: (context, data, reload) => _WeekBody(data: data, onOpen: (item) => _open(item, reload, data['today']?.toString() ?? '', data['planEdit'] as Map?)),
             ),
           ),
         ],

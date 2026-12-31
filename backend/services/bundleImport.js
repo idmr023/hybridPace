@@ -10,7 +10,7 @@
 // de rutinas. Funciones puras; la ruta (routes/importBundle.js) guarda.
 // Ver docs/PANEL.md.
 
-const { parsePlanTable, findDate, typeOf, buildImportedPlan } = require('./planImport');
+const { parsePlanTable, findDate, typeOf, buildImportedPlan, yearFor } = require('./planImport');
 const routineCsv = require('./routineCsv');
 const { sanitizeWorkout, estimate } = require('./runWorkouts');
 const { readKm, readMinutes, distanceFromTexts, soundsLikeRun, roundKm, EASY_PACE, STEP_SEC, MIN_KM, MAX_KM } = require('../utils/sessionKm');
@@ -45,13 +45,20 @@ const PROMPT_CLASSIFY = `- Clasifica cada ejercicio en UNA sola parte, sin repet
   · Técnica de carrera (skipping, talones al glúteo, rodillas arriba, pasos al muslo, zancada con rodilla al frente, carioca, multisaltos, progresivos o aceleraciones, braceo) → "runs" con pasos kind "drill", NUNCA en "gym".
 - Lo que se aguanta por tiempo (plancha, isométricos, sentadilla en pared, skipping 20 s) lleva "seconds" (número de segundos) en vez de repeticiones: la app le pone cuenta atrás.`;
 
+// El plan entra entero aunque ya haya empezado: quien llega de otra app a mitad
+// del entrenamiento trae también las semanas que ya pasaron.
+const PROMPT_PLAN_DATES = `- Pasa el plan COMPLETO, desde su primer día hasta el último, aunque ya haya empezado y haya días que ya pasaron (puedo venir de otra app a mitad del plan). NO empieces desde hoy ni recortes o resumas semanas.
+- Fechas en formato AAAA-MM-DD. Si mi plan no trae fechas ("semana 1, lunes"), calcúlalas en este orden: 1) si digo en qué semana voy, esa es la semana de hoy y las anteriores van antes; 2) si trae la fecha de la carrera, la última semana es la de la carrera y cuentas hacia atrás; 3) si no hay nada de eso, la semana 1 empieza el próximo lunes.
+`;
+
 const PROMPT_PARTS = {
   plan: `- "plan": mi plan de carrera día a día. Solo los días en que corro, más los días solo de gimnasio (con "gym" y sin km). En cada día pon en "gym" el nombre EXACTO de la rutina de gimnasio que toca ese día (el mismo "name" que en "gym"), y en "run" el nombre exacto de la rutina de correr si ese día hay técnica o series. Omite los días de descanso.
   type: easy (rodaje suave), long (fondo), tempo, intervals (series), quality (cuestas, fartlek, calidad), technique (técnica + trote), recovery (regenerativo), race (la carrera objetivo).
   km: la distancia total como número, solo si mi plan la dice. Si es un rango o aproximada, ponla como texto ("8-10", "aprox 8").
   Muchos entrenos NO tienen km exactos (series, cuestas, fartlek, escaleras, técnica, por tiempo o contando pasos): no omitas ese día ni inventes los km. Pon "km": null, "min" con la duración total en minutos si la dice, y el detalle completo en "notes" ("15 min suave + 6x800 a 4:30 rec 2' + 10 min suave") o en su rutina "run". La app calcula los km aproximados.
   Un entreno de correr NO es una carrera: race solo para competencias; un entreno fuerte o con estructura (series, tempo, cuestas, fartlek) va como intervals, tempo o quality, con su rutina en "run".
-  Si un día tiene una parte en el gimnasio y otra al aire libre, van en el MISMO día: la parte de correr en km y "run", la de gimnasio en "gym". Lo que se hace afuera sin ser correr (escaleras, circuito en el parque, técnica, multisaltos) va como rutina de técnica (pasos drill) nombrada en "run"; la fuerza con peso o máquinas, en "gym".`,
+  Si un día tiene una parte en el gimnasio y otra al aire libre, van en el MISMO día: la parte de correr en km y "run", la de gimnasio en "gym". Lo que se hace afuera sin ser correr (escaleras, circuito en el parque, técnica, multisaltos) va como rutina de técnica (pasos drill) nombrada en "run"; la fuerza con peso o máquinas, en "gym".
+  Si mi plan marca qué días ya hice, pon en esos días "done": true y en "doneKm" los km que corrí de verdad (o null). Si no lo dice, no pongas ninguno de los dos.`,
   gym: `- "gym": cada rutina de gimnasio (una por día distinto) con sus ejercicios en el orden en que se hacen. Cada ejercicio:
   · name: nombre común en español, un solo ejercicio, con el material si cambia el ejercicio ("Press de banca con barra", "Remo con mancuerna", "Sentadilla búlgara", "Jalón al pecho en polea"). Sin marcas, sin números de serie ni explicaciones en el nombre.
   · sets: número de series de trabajo (entero).
@@ -127,8 +134,8 @@ function buildPrompt({ only = null, today = new Date().toISOString().slice(0, 10
   return `Convierte mi entrenamiento al formato JSON de la app HybridPace. Responde SOLO con el JSON, sin explicaciones ni texto antes o después.
 
 Reglas:
-- Hoy es ${today}. Fechas en formato AAAA-MM-DD; si mi ${what[parts[0]]} dice "semana 1, lunes" y no trae fechas, empieza el próximo lunes.
-${parts.includes('gym') || parts.includes('runs') ? `${PROMPT_CLASSIFY}\n` : ''}${parts.map((p) => PROMPT_PARTS[p]).join('\n')}
+- Hoy es ${today}${parts.includes('plan') ? ' (solo como referencia para las fechas)' : ''}. Incluye TODO lo que te paso de mi ${what[parts[0]]}: no resumas ni recortes nada.
+${parts.includes('plan') ? PROMPT_PLAN_DATES : ''}${parts.includes('gym') || parts.includes('runs') ? `${PROMPT_CLASSIFY}\n` : ''}${parts.map((p) => PROMPT_PARTS[p]).join('\n')}
 - Si algo de mi entrenamiento no tiene parte, pon esa parte vacía (null o []). Mantén mis números y los nombres de mis rutinas; no inventes datos.
 
 Formato:
@@ -180,12 +187,21 @@ function isoFrom(raw, state) {
   const f = findDate(String(raw ?? ''));
   if (!f) return null;
   if (f.y) state.year = f.y;
-  else if (state.lastMonth && f.m < state.lastMonth) state.year += 1;
+  else if (!state.lastMonth) state.year = yearFor(f, { ...state, defaultYear: state.year });
+  else if (f.m < state.lastMonth) state.year += 1;
   state.lastMonth = f.m;
   const y = f.y || state.year;
   const d = new Date(Date.UTC(y, f.m - 1, f.d));
   if (d.getUTCMonth() !== f.m - 1 || d.getUTCDate() !== f.d) return null;
   return d.toISOString().slice(0, 10);
+}
+
+/** Lo que el plan ya marca como hecho → { done, doneKm? } o {} si no lo dice. */
+function doneOf(s) {
+  const v = pick(s, ['done', 'hecho', 'hecha', 'completado', 'completada', 'completed']);
+  if (v !== true && !/^(true|si|x|✓|✔|✅|hech[oa]|completad[oa])$/.test(norm(v) || String(v ?? '').trim())) return {};
+  const km = readKm(pick(s, ['doneKm', 'kmHechos', 'kmReales', 'kmReal']));
+  return { done: true, ...(km && km.km <= MAX_KM ? { doneKm: Math.round(km.km * 100) / 100 } : {}) };
 }
 
 /** Une las sesiones del mismo día (suma km, junta notas y gimnasio). */
@@ -196,6 +212,10 @@ function mergeByDate(sessions) {
     if (!prev) { byDate.set(s.date, { ...s }); continue; }
     prev.distanceKm = Math.round((prev.distanceKm + s.distanceKm) * 10) / 10;
     if (s.kmEstimated) prev.kmEstimated = true;
+    // Dos partes el mismo día: hecho solo si hizo las dos.
+    if (prev.done && s.done && prev.doneKm && s.doneKm) prev.doneKm = Math.round((prev.doneKm + s.doneKm) * 100) / 100;
+    else delete prev.doneKm;
+    if (!s.done) delete prev.done;
     prev.description = [prev.description, s.description].filter(Boolean).join(' + ').slice(0, 200);
     prev.gymRoutine = [...new Set([prev.gymRoutine, s.gymRoutine].filter(Boolean))].join(' + ').slice(0, 60) || undefined;
     if (s.type === 'long' || s.type === 'race') { prev.type = s.type; prev.title = s.title; }
@@ -229,8 +249,8 @@ function sessionDistance({ given, type, minutes, workout, title, notes, runName 
  * exactos entran con `kmEstimated: true`. `runs` = Map nombre en minúsculas →
  * rutina de correr del mismo pegado; `race` = { date, km } de la meta.
  */
-function normalizePlanSessions(list, { defaultYear, runs = new Map(), race = {} }) {
-  const state = { year: defaultYear, lastMonth: null };
+function normalizePlanSessions(list, { defaultYear, today, runs = new Map(), race = {} }) {
+  const state = { year: defaultYear, lastMonth: null, today, raceDate: race.date };
   const sessions = [];
   const skipped = [];
   const gymOnly = [];
@@ -289,6 +309,7 @@ function normalizePlanSessions(list, { defaultYear, runs = new Map(), race = {} 
       title: title || TITLE[type],
       description: detail.filter(Boolean).join(' · ').slice(0, 200),
       ...(gymName ? { gymRoutine: gymName } : {}),
+      ...doneOf(s),
     });
   });
   return { sessions: mergeByDate(sessions), skipped, gymOnlyDays: gymOnly };
@@ -521,11 +542,12 @@ function looksLikeRoutineTable(text, parsed) {
 }
 
 /**
- * Lee lo pegado y lo separa en sus partes.
+ * Lee lo pegado y lo separa en sus partes. `today` sirve para poner el año a
+ * las fechas que no lo traen (el plan pudo empezar hace meses).
  * → { format: 'json'|'plan-table'|'gym-csv', plan: {meta, sessions, skipped, gymOnlyDays} | null,
  *     gymCsv: string, runs: [...], nutrition: {days, gel, notes} | null, empty: bool }
  */
-function parseBundle(text, { defaultYear = new Date().getUTCFullYear() } = {}) {
+function parseBundle(text, { today, defaultYear = today ? +today.slice(0, 4) : new Date().getUTCFullYear() } = {}) {
   const json = extractJson(text);
   if (json) {
     const { csv: gymCsv, drills } = splitGym(pick(json, ['gym', 'gimnasio', 'rutinasGym', 'routines']));
@@ -540,7 +562,7 @@ function parseBundle(text, { defaultYear = new Date().getUTCFullYear() } = {}) {
     const p = pick(json, ['plan', 'planCarrera', 'plan_carrera']);
     let plan = null;
     if (p && typeof p === 'object') {
-      const raceDate = isoFrom(pick(p, ['raceDate', 'fechaCarrera']), { year: defaultYear, lastMonth: null });
+      const raceDate = isoFrom(pick(p, ['raceDate', 'fechaCarrera']), { year: defaultYear, lastMonth: null, today, backDays: 30 });
       const year = raceDate ? +raceDate.slice(0, 4) : defaultYear;
       const sessionsRaw = Array.isArray(p) ? p : pick(p, ['sessions', 'sesiones', 'dias']);
       // Si la carrera es a inicios de año, el plan suele empezar el año anterior.
@@ -548,6 +570,7 @@ function parseBundle(text, { defaultYear = new Date().getUTCFullYear() } = {}) {
       const goalKm = num(pick(p, ['goalKm', 'distancia', 'km']), 1, 250);
       const norm2 = normalizePlanSessions(sessionsRaw, {
         defaultYear: firstHasYear ? year : defaultYear,
+        today,
         runs: new Map(runs.filter((r) => r.value).map((r) => [r.name.toLowerCase(), r.value])),
         race: { date: raceDate, km: goalKm },
       });
@@ -564,7 +587,7 @@ function parseBundle(text, { defaultYear = new Date().getUTCFullYear() } = {}) {
     const nutrition = normalizeNutritionPlan(pick(json, ['nutrition', 'nutricion', 'comidas', 'dieta']));
     return { format: 'json', plan, gymCsv, runs, nutrition, empty: !plan && !gymCsv && !runs.length && !nutrition };
   }
-  const table = parsePlanTable(text, { defaultYear });
+  const table = parsePlanTable(text, { defaultYear, today });
   if (table.sessions.length >= 2) {
     return { format: 'plan-table', plan: { meta: {}, sessions: table.sessions, skipped: table.skipped, gymOnlyDays: (table.gymDays || []).map((g) => ({ date: g.date, gym: g.routine })) }, gymCsv: '', runs: [], nutrition: null, empty: false };
   }
@@ -589,24 +612,26 @@ function planFromBundle(plan, overrides = {}) {
     return { error: e.message };
   }
   const raceName = str(overrides.raceName, 80) || plan.meta.raceName || '';
+  const full = { ...gen, raceName };
+  return { gen: full, summary: { ...summaryOf(full), skipped: plan.skipped } };
+}
+
+/** Resumen del plan para la vista previa. */
+function summaryOf(gen) {
   return {
-    gen: { ...gen, raceName },
-    summary: {
-      raceName,
-      goalKm: gen.goalKm,
-      goalLabel: gen.goalLabel,
-      startDate: gen.startDate,
-      raceDate: gen.raceDate,
-      count: gen.sessions.length,
-      totalKm: Math.round(gen.sessions.reduce((a, x) => a + x.distanceKm, 0)),
-      weeks: gen.weeks,
-      estimatedCount: gen.sessions.filter((x) => x.kmEstimated).length, // sin km exactos (series, técnica, por tiempo…)
-      combinedDays: gen.sessions.filter((x) => x.gymRoutine).length,
-      gymOnlyDays: gen.gymDays.length,
-      skipped: plan.skipped,
-      firstSessions: gen.sessions.slice(0, 7),
-    },
+    raceName: gen.raceName || '',
+    goalKm: gen.goalKm,
+    goalLabel: gen.goalLabel,
+    startDate: gen.startDate,
+    raceDate: gen.raceDate,
+    count: gen.sessions.length,
+    totalKm: Math.round(gen.sessions.reduce((a, x) => a + (x.distanceKm || 0), 0)),
+    weeks: gen.weeks,
+    estimatedCount: gen.sessions.filter((x) => x.kmEstimated).length, // sin km exactos (series, técnica, por tiempo…)
+    combinedDays: gen.sessions.filter((x) => x.gymRoutine).length,
+    gymOnlyDays: gen.gymDays.length,
+    firstSessions: gen.sessions.slice(0, 7),
   };
 }
 
-module.exports = { planFromBundle, buildPrompt, extractJson, parseBundle, normalizePlanSessions, gymToCsv, splitGym, isDrill, normalizeRuns, mergeByDate };
+module.exports = { planFromBundle, summaryOf, buildPrompt, extractJson, parseBundle, normalizePlanSessions, gymToCsv, splitGym, isDrill, normalizeRuns, mergeByDate };

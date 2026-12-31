@@ -45,6 +45,8 @@ class _SmartImportScreenState extends State<SmartImportScreen> {
   bool get _isNutrition => widget.only == 'nutrition';
   /// Rutinas con nombre repetido: reemplazar la existente (o mantener la tuya).
   bool _replace = true;
+  /// Plan que ya empezó: dar por hechos los días pasados que falten marcar.
+  bool _pastDone = false;
 
   bool get _isGroup => widget.group != null;
 
@@ -100,6 +102,7 @@ class _SmartImportScreenState extends State<SmartImportScreen> {
         'preview': preview,
         if (!_isGroup) 'include': _include,
         if (!_isGroup) 'onExisting': _replace ? 'replace' : 'copy',
+        if (!_isGroup && _pastDone) 'pastDone': true,
       };
       final g = widget.group;
       final d = g != null ? await api.put('/clubs/${g.clubId}/groups/${g.groupId}/plan', body) : await api.post('/import', body);
@@ -213,12 +216,14 @@ class _SmartImportScreenState extends State<SmartImportScreen> {
                 'Copia el prompt',
                 _isGroup
                     ? 'Pégalo en ChatGPT, Claude o Gemini y añade el plan del grupo como lo tengas: hoja, PDF, foto o texto, '
-                        'con sus rutinas de gimnasio y de series o técnica. Cada atleta que siga el plan las recibe en su app.'
+                        'con sus rutinas de gimnasio y de series o técnica. Si ya empezó, pásalo completo y di en qué semana van. '
+                        'Cada atleta que siga el plan lo recibe en su app.'
                     : _isNutrition
                         ? 'Pégalo en ChatGPT, Claude o Gemini y añade tu plan de comidas como lo tengas (el de tu nutricionista, una foto, '
                             'un PDF) o pídele que te arme uno según tu peso y tus entrenos.'
                         : 'Pégalo en ChatGPT, Claude o Gemini y añade tu entrenamiento como lo tengas: plan de carrera, rutina de gimnasio, '
-                            'series, plan de comidas… todo junto, aunque hagas gym y correr el mismo día.',
+                            'series, plan de comidas… todo junto, aunque hagas gym y correr el mismo día. ¿Ya empezaste tu plan? Pásalo completo '
+                            'y dile en qué semana vas: también se guarda lo que ya pasó.',
                 Row(children: [
                   FilledButton.icon(
                     onPressed: _prompt == null ? null : _copyPrompt,
@@ -424,15 +429,60 @@ class _SmartImportScreenState extends State<SmartImportScreen> {
                   style: AppTheme.bodySmall.copyWith(color: AppTheme.grey),
                 ),
               ),
+            ..._pastDays(plan, selectable: selectable && _include['plan']!),
             if (selectable && _include['plan']!)
               _warn((_preview?['currentPlan'] as Map?) != null
-                  ? 'Reemplaza tu plan actual («${(_preview!['currentPlan'] as Map)['name']}»). Si quieres conservarlo, desactiva esta parte.'
+                  ? 'Reemplaza tu plan actual («${(_preview!['currentPlan'] as Map)['name']}»)${_carried(plan) ? ', pero conserva lo que ya hiciste' : ''}. Si no quieres cambiarlo, desactiva esta parte.'
                   : 'Será tu plan activo.'),
           ],
           if (skipped.isNotEmpty) _warn('${skipped.length} día${skipped.length == 1 ? '' : 's'} sin usar (${skipped.first['reason']}: ${skipped.first['text']})'),
         ]),
       ),
     );
+  }
+
+  static bool _carried(Map plan) => ((plan['past'] as Map?)?['carried'] as int? ?? 0) > 0;
+
+  /// Los días del plan que ya pasaron: cuántos entran, cuántos están hechos y,
+  /// si falta marcar, un interruptor para darlos por hechos. Si no trae
+  /// ninguno, avisa por si la IA recortó un plan ya empezado.
+  List<Widget> _pastDays(Map plan, {required bool selectable}) {
+    final past = plan['past'] as Map?;
+    if (past == null) return const [];
+    final count = past['count'] as int? ?? 0;
+    final done = past['done'] as int? ?? 0;
+    final kept = past['kept'] as int? ?? 0;
+    final grey = AppTheme.bodySmall.copyWith(color: AppTheme.grey);
+    if (count == 0) {
+      return [
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text('No trae días anteriores a hoy. Si el plan ya había empezado, pide a tu IA que incluya también esas semanas.', style: grey),
+        ),
+      ];
+    }
+    return [
+      Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: Text(
+          [
+            count == 1 ? '1 sesión es de antes de hoy' : '$count sesiones son de antes de hoy',
+            if (!_isGroup && done > 0) done == 1 ? '1 ya hecha' : '$done ya hechas',
+            if (kept > 0) kept == 1 ? '1 viene de tu plan anterior' : '$kept vienen de tu plan anterior',
+          ].join(' · '),
+          style: AppTheme.bodySmall,
+        ),
+      ),
+      if (selectable && !_isGroup && done < count)
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          dense: true,
+          value: _pastDone,
+          onChanged: (v) => setState(() => _pastDone = v),
+          title: Text('Ya hice las sesiones que pasaron', style: AppTheme.bodyMedium),
+          subtitle: Text('Las que tengas en la app o en Strava se marcan solas con sus km reales.', style: grey),
+        ),
+    ];
   }
 
   String _gymOnlyText(int n) {

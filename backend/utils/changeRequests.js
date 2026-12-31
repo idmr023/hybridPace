@@ -50,18 +50,22 @@ function normalizeSessionEdit(body) {
   return out;
 }
 
-/** Aplica `edit` a la sesión (y ajusta los km de su semana). Devuelve si cambió algo. */
-function applySessionEdit(plan, session, edit) {
+/**
+ * Aplica `edit` a la sesión (y ajusta los km de su semana). Devuelve si cambió
+ * algo. `byCoach`: queda como ajuste del coach (`custom`); false cuando es el
+ * atleta editando su propio plan (services/planEdit.js).
+ */
+function applySessionEdit(plan, session, edit, { byCoach = true } = {}) {
   const keys = Object.keys(edit);
   if (!keys.length) return false;
   if (edit.distanceKm != null) {
     const week = (plan.weeks || []).find((w) => w.index === session.week);
     if (week) week.targetKm = Math.max(0, Math.round(((week.targetKm || 0) - (session.distanceKm || 0) + edit.distanceKm) * 10) / 10);
   }
-  // El coach puso otra distancia: ya no es la aproximada de la importación.
+  // Puso otra distancia: ya no es la aproximada de la importación.
   if (edit.distanceKm != null && edit.distanceKm !== session.distanceKm) session.kmEstimated = false;
   for (const k of keys) session[k] = edit[k];
-  session.custom = true;
+  if (byCoach) session.custom = true;
   return true;
 }
 

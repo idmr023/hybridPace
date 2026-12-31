@@ -5,6 +5,7 @@ import '../../services/run_features_api.dart';
 import '../import/smart_import_screen.dart';
 import '../panel/session_comments.dart';
 import 'plan_journal_screen.dart';
+import 'plan_session_edit.dart';
 import 'plan_session_sheet.dart';
 import 'rf_common.dart';
 
@@ -65,6 +66,13 @@ class _PlanScreenState extends State<PlanScreen> {
     } catch (e) {
       if (mounted) rfSnack(context, rfError(e));
     }
+  }
+
+  /// Cambiar qué se corre ese día (plan propio). [range] = `plan.edit`.
+  Future<void> _edit(Map s, Map range) async {
+    if (!await editPlanSession(context, s, range)) return;
+    await _key.currentState?.reload();
+    if (mounted) rfSnack(context, 'Sesión actualizada');
   }
 
   /// Conversación con el coach de un día (o de todo el plan si date es null).
@@ -206,6 +214,7 @@ class _PlanScreenState extends State<PlanScreen> {
             plan: Map<String, dynamic>.from(plan),
             today: data['today'].toString(),
             onToggle: _toggle,
+            onEdit: plan['edit'] == null ? null : (s) => _edit(s, plan['edit'] as Map),
             onComments: plan['coach'] == null ? null : _comments,
             onRequestChange: (plan['coach'] as Map?)?['changes'] == null ? null : (s) => _requestChange(s, (plan['coach'] as Map)['changes'] as Map),
             onNew: () => setState(() => _creating = true),
@@ -382,10 +391,13 @@ class _PlanView extends StatelessWidget {
   final Future<void> Function(Map s, [double? km]) onToggle;
   final Future<void> Function(String? date, String title)? onComments;
   final Future<void> Function(Map s)? onRequestChange;
+
+  /// Editar la sesión; null si el plan lo lleva un coach.
+  final Future<void> Function(Map s)? onEdit;
   final VoidCallback onNew;
   final VoidCallback onAbandon;
 
-  const _PlanView({required this.plan, required this.today, required this.onToggle, this.onComments, this.onRequestChange, required this.onNew, required this.onAbandon});
+  const _PlanView({required this.plan, required this.today, required this.onToggle, this.onComments, this.onRequestChange, this.onEdit, required this.onNew, required this.onAbandon});
 
   @override
   Widget build(BuildContext context) {
@@ -463,6 +475,7 @@ class _PlanView extends StatelessWidget {
                     onToggle: onToggle,
                     onComments: onComments,
                     onRequestChange: onRequestChange,
+                    onEdit: onEdit,
                   ),
         ),
         for (final w in weeks)
@@ -477,6 +490,7 @@ class _PlanView extends StatelessWidget {
             onComments: onComments,
             changeDays: (((plan['coach'] as Map?)?['changes'] as Map?)?['days'] as Map?) ?? const {},
             onRequestChange: onRequestChange,
+            onEdit: onEdit,
           ),
         const SizedBox(height: 12),
         Row(
@@ -546,6 +560,7 @@ class _WeekTile extends StatelessWidget {
   /// Solicitudes de cambio por día ({status}) y cómo pedir una (plan con coach).
   final Map changeDays;
   final Future<void> Function(Map s)? onRequestChange;
+  final Future<void> Function(Map s)? onEdit;
 
   const _WeekTile({
     required this.week,
@@ -558,6 +573,7 @@ class _WeekTile extends StatelessWidget {
     this.coachPlan = false,
     this.changeDays = const {},
     this.onRequestChange,
+    this.onEdit,
   });
 
   @override
@@ -599,6 +615,7 @@ class _WeekTile extends StatelessWidget {
         onToggle: onToggle,
         onComments: onComments,
         onRequestChange: onRequestChange,
+        onEdit: onEdit,
         changePending: pending,
       ),
       leading: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -611,7 +628,14 @@ class _WeekTile extends StatelessWidget {
       ),
       subtitle: Text(text, maxLines: 2, overflow: TextOverflow.ellipsis),
       trailing: onComments == null
-          ? null
+          ? onEdit == null
+              ? null
+              : IconButton(
+                  visualDensity: VisualDensity.compact,
+                  tooltip: 'Editar sesión',
+                  onPressed: () => onEdit!(s),
+                  icon: const Icon(Icons.edit_outlined, size: 20),
+                )
           : Row(mainAxisSize: MainAxisSize.min, children: [
               if (canChange)
                 IconButton(

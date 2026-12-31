@@ -289,7 +289,7 @@ class JournalHeader extends StatelessWidget {
           const SizedBox(height: 12),
           Row(
             children: [
-              _Stat(value: '${j['runs']}', label: 'entrenos'),
+              _Stat(value: '${j['workouts'] ?? j['runs']}', label: 'entrenos'),
               _Stat(value: longest > 0 ? '${longest.toStringAsFixed(1)} km' : '—', label: longTarget > 0 ? 'más larga (meta ${longTarget.toStringAsFixed(0)})' : 'más larga'),
               _Stat(value: fmtPaceMin(j['avgPaceMinKm'] as num?).replaceAll(' /km', ''), label: 'ritmo medio'),
             ],

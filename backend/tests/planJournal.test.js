@@ -62,8 +62,24 @@ test('bitácora: semanas que faltan, km y estado', () => {
   assert.equal(j.weeks[0].sessionsDone, j.weeks[0].sessionsTotal);
   assert.equal(j.entries[0].date >= j.entries[j.entries.length - 1].date, true);
 
-  const behind = buildJournal({ ...plan, log: plan.log.slice(0, 2) }, today);
+  const kept = new Set(plan.log.slice(0, 2).map((e) => e.date));
+  const sessions = plan.sessions.map((s) => ({ ...s, done: kept.has(s.date) }));
+  const behind = buildJournal({ ...plan, sessions, log: plan.log.slice(0, 2) }, today);
   assert.equal(behind.status, 'atrasada');
+});
+
+test('bitácora: lo marcado a mano también son km, sin contar doble', () => {
+  const plan = makePlan();
+  const [a, b] = plan.sessions;
+  Object.assign(a, { done: true, doneKm: 3.5 });
+  Object.assign(b, { done: true });
+  const j = buildJournal(plan, '2026-12-20');
+  assert.equal(j.km.done, Math.round((3.5 + b.distanceKm) * 10) / 10);
+  assert.equal(j.workouts, 2);
+  assert.equal(j.runs, 0); // sin entrenos registrados
+  // Llega la carrera real de ese día: manda ella.
+  addLogEntry(plan, { date: b.date, km: b.distanceKm + 2, source: 'strava', externalId: 'strava:1' });
+  assert.equal(buildJournal(plan, '2026-12-20').km.done, Math.round((5.5 + b.distanceKm) * 10) / 10);
 });
 
 test('bitácora: actividades de Strava (solo carreras)', () => {

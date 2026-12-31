@@ -27,6 +27,23 @@ function findDate(cell) {
   return null;
 }
 
+/**
+ * Año de la primera fecha de un plan que no lo trae ("10 nov"). El plan pudo
+ * empezar hace meses: con la fecha de la carrera, el último año en que cae
+ * antes de ella; si no, el que la deja más cerca de hoy (hasta `backDays`
+ * atrás). Sin ninguna de las dos, `defaultYear`.
+ */
+function yearFor({ m, d }, { today, raceDate, defaultYear, backDays = 240 } = {}) {
+  if (raceDate) {
+    const y = +raceDate.slice(0, 4);
+    return `${y}-${pad(m)}-${pad(d)}` <= raceDate ? y : y - 1;
+  }
+  if (!today) return defaultYear;
+  const from = new Date(Date.parse(`${today}T00:00:00Z`) - backDays * DAY_MS).toISOString().slice(0, 10);
+  const y = +from.slice(0, 4);
+  return `${y}-${pad(m)}-${pad(d)}` >= from ? y : y + 1;
+}
+
 /** Tipo de sesión por palabras clave (en cualquier celda de la fila). */
 function typeOf(text) {
   // "Técnica de carrera" o "carrera continua" es entrenar, no competir.
@@ -76,10 +93,10 @@ function kmOf(cells, dateCellIdx, type) {
 
 /**
  * @param {string} text  filas pegadas (TSV, CSV con ; o ,, o tabla markdown)
- * @param {object} opts  { defaultYear }
+ * @param {object} opts  { defaultYear, today, raceDate } (para fechas sin año: ver yearFor)
  * @returns {{ sessions: Array, skipped: Array<{line:number, text:string, reason:string}> }}
  */
-function parsePlanTable(text, { defaultYear = new Date().getUTCFullYear() } = {}) {
+function parsePlanTable(text, { defaultYear = new Date().getUTCFullYear(), today, raceDate } = {}) {
   const sessions = [];
   const skipped = [];
   const gymDays = [];
@@ -101,7 +118,8 @@ function parsePlanTable(text, { defaultYear = new Date().getUTCFullYear() } = {}
       return;
     }
     if (found.y) year = found.y;
-    else if (lastMonth && found.m < lastMonth) year += 1; // pasó de dic a ene
+    else if (!lastMonth) year = yearFor(found, { today, raceDate, defaultYear });
+    else if (found.m < lastMonth) year += 1; // pasó de dic a ene
     lastMonth = found.m;
     const date = iso(found.y || year, found.m, found.d);
     if (!date) { skipped.push({ line: i + 1, text: line.slice(0, 80), reason: 'fecha inválida' }); return; }
@@ -154,6 +172,7 @@ function mondayStr(dateStr) {
 /** Arma el documento TrainingPlan a partir de las sesiones importadas. */
 function buildImportedPlan(sessions, { raceDate, goalKm, goalLabel, gymDays = [] } = {}) {
   if (!sessions.length) throw new Error('No encontré sesiones de correr con fecha');
+  if (raceDate && sessions[0].date > raceDate) throw new Error('Todas las sesiones son de después de la carrera: revisa las fechas');
   const race = sessions.filter((s) => s.type === 'race').pop();
   const end = raceDate || race?.date || sessions[sessions.length - 1].date;
   const start = sessions[0].date;
@@ -165,7 +184,7 @@ function buildImportedPlan(sessions, { raceDate, goalKm, goalLabel, gymDays = []
     const wk = weeksMap.get(w) || { index: w, phase: 'custom', weekStart: mondayStr(s.date), targetKm: 0 };
     wk.targetKm = Math.round((wk.targetKm + s.distanceKm) * 10) / 10;
     weeksMap.set(w, wk);
-    return { ...s, week: w, done: false };
+    return { ...s, week: w, done: !!s.done };
   });
   const km = Number(goalKm) || race?.distanceKm || 42.2;
   return {
@@ -176,9 +195,9 @@ function buildImportedPlan(sessions, { raceDate, goalKm, goalLabel, gymDays = []
     daysPerWeek: Math.round(out.length / Math.max(1, weeksMap.size)),
     weeks: [...weeksMap.values()].sort((a, b) => a.index - b.index),
     sessions: out,
-    gymDays: mergeGymDays(gymDays).filter((g) => g.date >= mondayStr(start) && g.date <= end),
+    gymDays: mergeGymDays(gymDays).filter((g) => g.date <= end),
     source: 'imported',
   };
 }
 
-module.exports = { parsePlanTable, buildImportedPlan, mergeGymDays, findDate, typeOf };
+module.exports = { parsePlanTable, buildImportedPlan, mergeGymDays, findDate, typeOf, yearFor };
