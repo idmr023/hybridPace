@@ -382,6 +382,7 @@ class _SmartImportScreenState extends State<SmartImportScreen> {
     final error = plan['error'];
     final skipped = (plan['skipped'] as List? ?? const []).cast<Map>();
     final first = (plan['firstSessions'] as List? ?? const []).cast<Map>();
+    final estimated = plan['estimatedCount'] as int? ?? 0;
     return Padding(
       padding: const EdgeInsets.only(top: 8),
       child: RfCard(
@@ -393,7 +394,7 @@ class _SmartImportScreenState extends State<SmartImportScreen> {
             const SizedBox(height: 6),
             Wrap(spacing: 18, runSpacing: 8, children: [
               StatBlock(value: '${plan['count']}', label: 'sesiones'),
-              StatBlock(value: '${plan['totalKm']}', unit: 'km', label: 'en total'),
+              StatBlock(value: '${estimated > 0 ? '≈ ' : ''}${plan['totalKm']}', unit: 'km', label: 'en total'),
               StatBlock(value: '${(plan['weeks'] as List?)?.length ?? 0}', label: 'semanas'),
               if ((plan['combinedDays'] as int? ?? 0) > 0) StatBlock(value: '${plan['combinedDays']}', label: 'días correr + gym'),
             ]),
@@ -402,10 +403,19 @@ class _SmartImportScreenState extends State<SmartImportScreen> {
             const SizedBox(height: 6),
             for (final s in first)
               Text(
-                '${fmtDay(s['date'])} · ${s['title']} ${s['distanceKm']} km${(s['gymRoutine'] ?? '').toString().isNotEmpty ? ' + gym ${s['gymRoutine']}' : ''}',
+                '${fmtDay(s['date'])} · ${s['title']}${planKm(s, prefix: ' ')}${(s['gymRoutine'] ?? '').toString().isNotEmpty ? ' + gym ${s['gymRoutine']}' : ''}',
                 style: AppTheme.bodySmall.copyWith(color: AppTheme.grey),
               ),
             if ((plan['count'] as int? ?? 0) > first.length) Text('…', style: AppTheme.bodySmall.copyWith(color: AppTheme.grey)),
+            if (estimated > 0)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  '≈ $estimated ${estimated == 1 ? 'sesión' : 'sesiones'} sin km exactos (series, técnica, por tiempo o pasos): los km son aproximados y '
+                  'se completa${estimated == 1 ? '' : 'n'} con cualquier carrera de ese día.',
+                  style: AppTheme.bodySmall.copyWith(color: AppTheme.grey),
+                ),
+              ),
             if ((plan['gymOnlyDays'] as int? ?? 0) > 0)
               Padding(
                 padding: const EdgeInsets.only(top: 6),
@@ -516,6 +526,9 @@ class _SmartImportScreenState extends State<SmartImportScreen> {
                       style: AppTheme.bodySmall.copyWith(color: _replace ? AppTheme.gold : AppTheme.grey))
                 else
                   Text((r['summary'] ?? '').toString(), style: AppTheme.bodySmall.copyWith(color: AppTheme.grey)),
+                if (r['estimated'] == true)
+                  Text('≈ Algún paso no decía cuánto dura: lleva un tiempo aproximado que puedes ajustar en la rutina.',
+                      style: AppTheme.bodySmall.copyWith(color: AppTheme.grey)),
               ]),
             ),
         ]),

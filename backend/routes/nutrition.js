@@ -89,7 +89,7 @@ router.get('/day', auth, async (req, res) => {
       today,
       kind,
       kindLabel: KIND_LABEL[kind],
-      session: session ? { type: session.type, title: session.title, distanceKm: session.distanceKm } : null,
+      session: session ? { type: session.type, title: session.title, distanceKm: session.distanceKm, kmEstimated: !!session.kmEstimated } : null,
       weightKg,
       targets: dailyTargets({ weightKg, kind, runMin }),
       template: nPlan ? templateFor(planView(nPlan).days, kind) : null,

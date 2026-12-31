@@ -12,7 +12,8 @@
 
 const { parsePlanTable, findDate, typeOf, buildImportedPlan } = require('./planImport');
 const routineCsv = require('./routineCsv');
-const { sanitizeWorkout } = require('./runWorkouts');
+const { sanitizeWorkout, estimate } = require('./runWorkouts');
+const { readKm, readMinutes, distanceFromTexts, soundsLikeRun, roundKm, EASY_PACE, STEP_SEC, MIN_KM, MAX_KM } = require('../utils/sessionKm');
 const { normalizeNutritionPlan } = require('../utils/nutritionStats');
 
 const PLAN_TYPES = ['easy', 'long', 'tempo', 'intervals', 'quality', 'technique', 'recovery', 'race'];
@@ -39,14 +40,16 @@ const norm = (s) => routineCsv.norm(s);
 // técnica de carrera (skipping, talones, rodillas arriba…) → runs con pasos
 // drill. Lo que se aguanta por tiempo lleva "seconds" (cuenta atrás en la app).
 const PROMPT_CLASSIFY = `- Clasifica cada ejercicio en UNA sola parte, sin repetirlo:
-  · Correr, trotar o competir con distancia → "plan" (y si es una sesión de series que repito, también en "runs").
+  · Correr, trotar o competir, tenga o no una distancia exacta → "plan" (y si es una sesión de series que repito, también en "runs").
   · Fuerza, core, movilidad o pliometría en gimnasio o en casa (sentadilla, plancha, abdominales, puente, saltos al cajón) → "gym".
   · Técnica de carrera (skipping, talones al glúteo, rodillas arriba, pasos al muslo, zancada con rodilla al frente, carioca, multisaltos, progresivos o aceleraciones, braceo) → "runs" con pasos kind "drill", NUNCA en "gym".
 - Lo que se aguanta por tiempo (plancha, isométricos, sentadilla en pared, skipping 20 s) lleva "seconds" (número de segundos) en vez de repeticiones: la app le pone cuenta atrás.`;
 
 const PROMPT_PARTS = {
   plan: `- "plan": mi plan de carrera día a día. Solo los días en que corro, más los días solo de gimnasio (con "gym" y sin km). En cada día pon en "gym" el nombre EXACTO de la rutina de gimnasio que toca ese día (el mismo "name" que en "gym"), y en "run" el nombre exacto de la rutina de correr si ese día hay técnica o series. Omite los días de descanso.
-  type: easy (rodaje suave), long (fondo), tempo, intervals (series), quality (cuestas, fartlek, calidad), technique (técnica + trote), recovery (regenerativo), race (la carrera objetivo). km es un número.
+  type: easy (rodaje suave), long (fondo), tempo, intervals (series), quality (cuestas, fartlek, calidad), technique (técnica + trote), recovery (regenerativo), race (la carrera objetivo).
+  km: la distancia total como número, solo si mi plan la dice. Si es un rango o aproximada, ponla como texto ("8-10", "aprox 8").
+  Muchos entrenos NO tienen km exactos (series, cuestas, fartlek, escaleras, técnica, por tiempo o contando pasos): no omitas ese día ni inventes los km. Pon "km": null, "min" con la duración total en minutos si la dice, y el detalle completo en "notes" ("15 min suave + 6x800 a 4:30 rec 2' + 10 min suave") o en su rutina "run". La app calcula los km aproximados.
   Un entreno de correr NO es una carrera: race solo para competencias; un entreno fuerte o con estructura (series, tempo, cuestas, fartlek) va como intervals, tempo o quality, con su rutina en "run".
   Si un día tiene una parte en el gimnasio y otra al aire libre, van en el MISMO día: la parte de correr en km y "run", la de gimnasio en "gym". Lo que se hace afuera sin ser correr (escaleras, circuito en el parque, técnica, multisaltos) va como rutina de técnica (pasos drill) nombrada en "run"; la fuerza con peso o máquinas, en "gym".`,
   gym: `- "gym": cada rutina de gimnasio (una por día distinto) con sus ejercicios en el orden en que se hacen. Cada ejercicio:
@@ -60,7 +63,7 @@ const PROMPT_PARTS = {
   · superset: el mismo texto en los ejercicios que van juntos en superserie o circuito ("A", "B"), en orden.
   · notes: lo demás en pocas palabras: tempo, RIR/RPE, agarre, técnica, drop set.
   Si la rutina es de un día fijo, ponlo en el nombre ("Día 3 - Viernes"). Si trae calentamiento (bici, movilidad, activación), va al inicio con "warmup": true: no cuenta como entrenamiento.`,
-  runs: `- "runs": rutinas de resistencia que repito (series, tempo, cuestas) y de técnica de carrera. sport = run | trail | ride (bici) | swim (natación), por defecto run; type = intervals, tempo, hills, technique (técnica de carrera)… Cada paso: kind = warmup | run | interval | cooldown | drill (técnica); usa km o min (al nadar o en técnica puedes usar m, metros, o seconds); en interval pon repeat y la recuperación en restKm o restMin; en drill pon el nombre del ejercicio en "name", las series en "sets" y la distancia (m) o el tiempo (seconds) de cada una; target es el ritmo o zona ("4:30" por km; al nadar "1:45" por 100 m; en bici "28 km/h" o "Z2"). Trail y bici: gain = desnivel positivo en m. Natación: poolM (25 o 50), stroke = free | back | breast | fly | im | kick | choice, equipment = [pull, board, fins, paddles, snorkel] y sendOff = "sales cada" en segundos.`,
+  runs: `- "runs": rutinas de resistencia que repito (series, tempo, cuestas) y de técnica de carrera. sport = run | trail | ride (bici) | swim (natación), por defecto run; type = intervals, tempo, hills, technique (técnica de carrera)… Cada paso: kind = warmup | run | interval | cooldown | drill (técnica); usa km o min (al nadar o en técnica puedes usar m, metros, o seconds); en interval pon repeat y la recuperación en restKm o restMin; en drill pon el nombre del ejercicio en "name", las series en "sets" y la distancia (m), el tiempo (seconds) o, si se cuenta, los pasos o repeticiones ("reps": "20 pasos") de cada una. Si un paso no dice cuánto dura, no lo inventes: pon km y min en null y explica en "note"; target es el ritmo o zona ("4:30" por km; al nadar "1:45" por 100 m; en bici "28 km/h" o "Z2"). Trail y bici: gain = desnivel positivo en m. Natación: poolM (25 o 50), stroke = free | back | breast | fly | im | kick | choice, equipment = [pull, board, fins, paddles, snorkel] y sendOff = "sales cada" en segundos.`,
   nutrition: `- "nutrition": mi plan de comidas por tipo de día en "days": rest (descanso), easy (día suave), hard (series, tempo, calidad), long (fondo), carbLoad (carga de carbohidratos antes de la carrera), race (día de carrera). Cada comida: meal (desayuno, media mañana, almuerzo, merienda, cena, pre, post), time "HH:MM", food (qué como y cuánto), y kcal, carbsG, proteinG, fatG en números si los sé o null. Pon solo los tipos de día que tenga. "gel": el gel o carbohidrato que tomo corriendo y sus gramos de carbohidratos.`,
 };
 const PROMPT_EXAMPLE = {
@@ -68,7 +71,8 @@ const PROMPT_EXAMPLE = {
     "sessions": [
       { "date": "2027-01-05", "type": "easy", "km": 8, "title": "Rodaje suave", "notes": "Z2", "gym": "Pierna" },
       { "date": "2027-01-07", "type": "intervals", "km": 10, "title": "6x800", "notes": "a 4:30, rec 2'", "run": "6x800" },
-      { "date": "2027-01-08", "type": "technique", "km": 5, "title": "Técnica + trote", "run": "Técnica A", "gym": "Día 3 - Viernes" }
+      { "date": "2027-01-08", "type": "technique", "km": null, "title": "Técnica + trote", "run": "Técnica A", "gym": "Día 3 - Viernes" },
+      { "date": "2027-01-09", "type": "quality", "km": null, "min": 45, "title": "Fartlek", "notes": "10 min suave + 10x1 min fuerte rec 1 min + 10 min suave" }
     ] }`,
   gym: `"gym": [
     { "name": "Pierna", "exercises": [
@@ -158,10 +162,15 @@ function extractJson(text) {
 
 const pick = (o, keys) => { for (const k of keys) if (o?.[k] != null) return o[k]; return undefined; };
 
+/** Tipo de correr dicho por la IA ("intervals", "series"…) o null. */
+function runTypeOf(raw) {
+  const t = norm(raw);
+  return PLAN_TYPES.includes(t) ? t : TYPE_ALIASES[t] || null;
+}
+
 function planType(raw, text) {
   const t = norm(raw);
-  if (PLAN_TYPES.includes(t)) return t;
-  if (TYPE_ALIASES[t]) return TYPE_ALIASES[t];
+  if (runTypeOf(raw)) return runTypeOf(raw);
   if (/^(rest|descanso|libre)$/.test(t)) return 'rest';
   if (/^(gym|gimnasio|fuerza)$/.test(t)) return 'gym';
   return typeOf(text);
@@ -186,6 +195,7 @@ function mergeByDate(sessions) {
     const prev = byDate.get(s.date);
     if (!prev) { byDate.set(s.date, { ...s }); continue; }
     prev.distanceKm = Math.round((prev.distanceKm + s.distanceKm) * 10) / 10;
+    if (s.kmEstimated) prev.kmEstimated = true;
     prev.description = [prev.description, s.description].filter(Boolean).join(' + ').slice(0, 200);
     prev.gymRoutine = [...new Set([prev.gymRoutine, s.gymRoutine].filter(Boolean))].join(' + ').slice(0, 60) || undefined;
     if (s.type === 'long' || s.type === 'race') { prev.type = s.type; prev.title = s.title; }
@@ -193,12 +203,33 @@ function mergeByDate(sessions) {
   return [...byDate.values()].sort((a, b) => (a.date < b.date ? -1 : 1));
 }
 
+// Otros deportes: sin km no se puede suponer que sean de correr.
+const CROSS_RE = /\b(natacion|nadar|nado|piscina|bici|bicicleta|ciclismo|spinning|eliptica|yoga|pilates|remo)\b/;
+const onFoot = (w) => ['run', 'trail'].includes(w.sport);
+
+/**
+ * Distancia de una sesión → { km, approx }. Manda lo que dice el plan; si no
+ * trae km (series, técnica, por tiempo, por pasos…) se aproxima con su rutina
+ * de "runs", los minutos o el texto. km 0 = no hay de dónde sacarla.
+ */
+function sessionDistance({ given, type, minutes, workout, title, notes, runName }) {
+  if (given) return given;
+  if (workout) {
+    const { km } = estimate(workout.steps, EASY_PACE, workout.sport);
+    if (km > 0) return { km, approx: true };
+  }
+  if (minutes) return { km: roundKm(minutes / EASY_PACE), approx: true };
+  return distanceFromTexts(type, [title, runName], [notes]);
+}
+
 /**
  * Sesiones del plan del JSON → { sessions, skipped, gymOnlyDays }.
  * Los días solo de gimnasio no entran al plan de km (quedan como rutinas);
- * los días de correr + gimnasio llevan `gymRoutine`.
+ * los días de correr + gimnasio llevan `gymRoutine`. Las sesiones sin km
+ * exactos entran con `kmEstimated: true`. `runs` = Map nombre en minúsculas →
+ * rutina de correr del mismo pegado; `race` = { date, km } de la meta.
  */
-function normalizePlanSessions(list, { defaultYear }) {
+function normalizePlanSessions(list, { defaultYear, runs = new Map(), race = {} }) {
   const state = { year: defaultYear, lastMonth: null };
   const sessions = [];
   const skipped = [];
@@ -212,22 +243,52 @@ function normalizePlanSessions(list, { defaultYear }) {
     const runName = str(pick(s, ['run', 'runWorkout', 'rutinaCorrer']), 60);
     const label = `${title} ${notes}`.trim() || `sesión ${i + 1}`;
     if (!date) { skipped.push({ line: i + 1, text: label.slice(0, 80), reason: 'sin fecha' }); return; }
-    const type = planType(pick(s, ['type', 'tipo']), `${title} ${notes}`);
+    const rawType = pick(s, ['type', 'tipo']);
+    let type = planType(rawType, `${title} ${notes}`);
     if (type === 'rest') return;
-    const km = num(pick(s, ['km', 'distanceKm', 'distancia', 'distance']), 0.1, 100);
-    if (type === 'gym' || !km) {
-      if (gym || type === 'gym') gymOnly.push({ date, gym: gym || title || 'Gimnasio' });
-      else skipped.push({ line: i + 1, text: `${date} ${label}`.slice(0, 80), reason: 'sin km' });
-      return;
+    const skip = (reason) => skipped.push({ line: i + 1, text: `${date} ${label}`.slice(0, 80), reason });
+    const workout = runs.get(runName.toLowerCase()) || null;
+    const cross = workout ? !onFoot(workout) : CROSS_RE.test(norm(`${title} ${notes}`));
+    let gymName = gym;
+    if (type === 'gym') {
+      gymName = gym || title || 'Gimnasio';
+      // Gimnasio + técnica o series afuera ("run") el mismo día: también es de correr.
+      if (!runName || cross) { gymOnly.push({ date, gym: gymName }); return; }
+      type = runTypeOf(workout?.type) || 'technique';
     }
+    let given = readKm(pick(s, ['km', 'distanceKm', 'distancia', 'distance']));
+    if (given && given.km > MAX_KM) { skip('km fuera de rango'); return; }
+    if (given && given.km < MIN_KM) given = null;
+    const minutes = readMinutes(pick(s, ['min', 'minutes', 'minutos', 'durationMin', 'duracion', 'duration']));
+    if (!given && type === 'race' && race.km && (!race.date || race.date === date)) given = { km: race.km, approx: false };
+    const { km, approx } = sessionDistance({ given, type, minutes, workout: cross ? null : workout, title, notes, runName });
+    if (!given) {
+      const runType = runTypeOf(rawType);
+      const isRun = !cross && (runName || (gymName
+        // Con gym y sin km, un "easy" suelto suele ser solo el gimnasio.
+        ? runType && (minutes || !['easy', 'recovery'].includes(runType))
+        : runType || soundsLikeRun(type, `${title} ${notes}`)));
+      if (!isRun || (type === 'race' && !km)) {
+        if (gymName) gymOnly.push({ date, gym: gymName });
+        else skip(cross ? 'no es de correr' : 'sin km');
+        return;
+      }
+    }
+    const detail = [
+      notes,
+      // Los minutos son lo que manda el plan: que no se pierdan tras los km aproximados.
+      approx && minutes && !/\d\s*(?:min|h\b|['’])/i.test(`${title} ${notes}`) ? `${Math.round(minutes)} min` : '',
+      // La rutina de técnica o series del día queda a la vista en la sesión.
+      runName && !notes.toLowerCase().includes(runName.toLowerCase()) ? `Rutina: ${runName}` : '',
+    ];
     sessions.push({
       date,
       type,
       distanceKm: Math.round(km * 10) / 10,
+      ...(approx ? { kmEstimated: true } : {}),
       title: title || TITLE[type],
-      // La rutina de técnica o series del día queda a la vista en la sesión.
-      description: runName && !notes.toLowerCase().includes(runName.toLowerCase()) ? [notes, `Rutina: ${runName}`].filter(Boolean).join(' · ').slice(0, 200) : notes,
-      ...(gym ? { gymRoutine: gym } : {}),
+      description: detail.filter(Boolean).join(' · ').slice(0, 200),
+      ...(gymName ? { gymRoutine: gymName } : {}),
     });
   });
   return { sessions: mergeByDate(sessions), skipped, gymOnlyDays: gymOnly };
@@ -265,15 +326,19 @@ function drillStep(ex) {
   const name = str(pick(ex, ['name', 'nombre', 'ejercicio', 'note', 'nota']), 60) || 'Técnica';
   const sets = Math.round(num(pick(ex, ['sets', 'series', 'repeat']), 1, 20) || 1);
   const m = num(pick(ex, ['m', 'metros', 'meters', 'distanceM']), 5, 2000) ?? (num(pick(ex, ['km']), 0.005, 5) ?? 0) * 1000;
-  const sec = secondsOf(ex);
-  const reps = str(pick(ex, ['reps', 'repeticiones']), 20);
+  const min = stepMinutes(pick(ex, ['min', 'durationMin', 'minutos']));
+  const sec = secondsOf(ex) || (min ? min * 60 : null);
+  // Contando: "10" reps, "20 pasos", o "pasos": 20.
+  const steps = num(pick(ex, ['pasos', 'steps']), 1, 5000);
+  const reps = steps ? `${Math.round(steps)} pasos` : str(pick(ex, ['reps', 'repeticiones']), 20);
+  const counted = /^(\d+)\s*pasos/i.exec(reps);
   const rest = num(pick(ex, ['restSec', 'descanso', 'rest']), 1, 600);
-  const each = m ? `${Math.round(m)} m` : sec ? `${sec} s` : reps ? `${reps} reps` : '';
+  const each = m ? `${Math.round(m)} m` : min ? `${String(Math.round(min * 10) / 10).replace('.', ',')} min` : sec ? `${sec} s` : reps ? `${reps}${/[a-z]/i.test(reps) ? '' : ' reps'}` : '';
   return {
     kind: 'drill',
-    distanceKm: m ? Math.round(sets * m) / 1000 : null,
-    // Sin metros ni segundos (p. ej. "10 por pierna"), ~20 s por serie para estimar el tiempo.
-    durationMin: m ? null : Math.round(((sec || 20) * sets / 60) * 100) / 100,
+    distanceKm: m ? Math.max(10, Math.round(sets * m)) / 1000 : null,
+    // Por pasos, ~2 por segundo; sin nada más (p. ej. "10 por pierna"), ~20 s por serie para estimar el tiempo.
+    durationMin: m ? null : Math.max(0.05, Math.round(((sec || (counted ? +counted[1] * STEP_SEC : 20)) * sets / 60) * 100) / 100),
     note: `${name}${each ? ` · ${sets > 1 ? `${sets} × ` : ''}${each}` : ''}${rest ? ` (rec ${Math.round(rest)} s)` : ''}`,
   };
 }
@@ -374,41 +439,75 @@ const STROKE_ALIASES = {
   breast: 'breast', pecho: 'breast', braza: 'breast', fly: 'fly', mariposa: 'fly',
   im: 'im', combinado: 'im', estilos: 'im', kick: 'kick', patada: 'kick', choice: 'choice', eleccion: 'choice',
 };
-const KIND_ALIASES = { tecnica: 'drill', drills: 'drill', calentamiento: 'warmup', enfriamiento: 'cooldown', series: 'interval' };
-const meters = (v) => (v == null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v) / 1000);
+const KIND_ALIASES = {
+  tecnica: 'drill', tecnicadecarrera: 'drill', drills: 'drill', progresivos: 'drill', strides: 'drill',
+  calentamiento: 'warmup', enfriamiento: 'cooldown', vueltaalacalma: 'cooldown',
+  series: 'interval', intervalo: 'interval', intervalos: 'interval', intervals: 'interval', repeticiones: 'interval', cuestas: 'interval', hills: 'interval', fartlek: 'interval',
+  correr: 'run', rodaje: 'run', trote: 'run', suave: 'run', easy: 'run', tempo: 'run', recovery: 'run', recuperacion: 'run',
+};
+// Un paso sin distancia ni tiempo ("8 cuestas cortas") no invalida la rutina:
+// lleva un tiempo aproximado (minutos por repetición) y se avisa.
+const FALLBACK_MIN = { warmup: 10, cooldown: 10, run: 10, interval: 1 };
 
-/** Rutinas de resistencia del JSON → [{ name, value } | { name, error }]. */
+/** Km de un paso: 0.8 · "0,8" · "2-3 km" · "400 m" → número o null. */
+const stepKm = (v) => readKm(v)?.km ?? null;
+/** Metros de un paso: 400 · "400" · "400 m" · "300-400" → km o null. */
+const stepMeters = (v) => {
+  const r = readKm(v);
+  if (!r) return null;
+  return typeof v === 'string' && /\d\s*(?:k|m)/i.test(v) ? r.km : r.km / 1000;
+};
+/** Minutos de un paso: 10 · "10-15" · "10 min" · "1:30" (m:ss) → número o null. */
+function stepMinutes(v) {
+  const m = /^\s*(\d{1,2}):(\d{2})\s*(?:min)?\s*$/.exec(String(v ?? ''));
+  return m ? +m[1] + +m[2] / 60 : readMinutes(v);
+}
+
+/**
+ * Rutinas de resistencia del JSON → [{ name, value, estimated? } | { name, error }].
+ * `estimated` = algún paso no decía cuánto y lleva un tiempo aproximado.
+ */
 function normalizeRuns(list) {
   return (Array.isArray(list) ? list : []).slice(0, MAX_RUNS).map((r) => {
     const sport = SPORT_ALIASES[norm(pick(r, ['sport', 'deporte'])).replace(/ /g, '')] || 'run';
+    let estimated = false;
     const steps = (Array.isArray(pick(r, ['steps', 'pasos'])) ? pick(r, ['steps', 'pasos']) : []).map((s) => {
       const kind = ((k) => KIND_ALIASES[k] || k)(norm(s?.kind || s?.tipo).replace(/ /g, ''));
       // Técnica con nombre, series y metros/segundos → un paso con todo en la nota.
-      if (kind === 'drill' && (pick(s, ['name', 'nombre', 'sets', 'series', 'seconds', 'segundos']) != null)) return drillStep(s);
-      return stepFrom(s, kind);
+      // (o contado: "20 pasos", "10 por pierna").
+      const measured = pick(s, ['km', 'distanceKm', 'm', 'metros', 'meters', 'min', 'durationMin', 'minutos']) != null;
+      if (kind === 'drill' && (!measured || pick(s, ['name', 'nombre', 'sets', 'series', 'seconds', 'segundos']) != null)) return drillStep(s);
+      const step = stepFrom(s, kind);
+      if (step.distanceKm == null && step.durationMin == null && FALLBACK_MIN[kind]) {
+        estimated = true;
+        const steps = num(pick(s, ['pasos', 'steps']), 1, 5000);
+        step.durationMin = steps ? Math.max(0.05, steps * STEP_SEC / 60) : FALLBACK_MIN[kind];
+        step.note = [str(step.note, 80), steps ? `${Math.round(steps)} pasos` : '', 'tiempo aprox.'].filter(Boolean).join(' · ');
+      }
+      return step;
     });
     function stepFrom(s, kind) {
       const sec = num(pick(s, ['seconds', 'segundos', 'sec']), 1, 36000);
       return {
       kind,
-      repeat: pick(s, ['repeat', 'repeticiones', 'reps']),
-      distanceKm: pick(s, ['km', 'distanceKm']) ?? meters(pick(s, ['m', 'metros', 'meters'])),
+      repeat: pick(s, ['repeat', 'repeticiones', 'reps', 'sets', 'series']),
+      distanceKm: stepKm(pick(s, ['km', 'distanceKm'])) ?? stepMeters(pick(s, ['m', 'metros', 'meters'])),
       elevationGainM: pick(s, ['gain', 'desnivel', 'elevationGainM']),
       stroke: STROKE_ALIASES[norm(pick(s, ['stroke', 'estilo'])).replace(/ /g, '')] || '',
       equipment: Array.isArray(pick(s, ['equipment', 'material'])) ? pick(s, ['equipment', 'material']) : [],
       sendOffSec: pick(s, ['sendOff', 'sendOffSec', 'salida']),
-      durationMin: pick(s, ['min', 'durationMin', 'minutos']),
+      durationMin: stepMinutes(pick(s, ['min', 'durationMin', 'minutos'])),
       target: pick(s, ['target', 'ritmo', 'zona']),
-      restDistanceKm: pick(s, ['restKm', 'restDistanceKm']),
-      restDurationMin: pick(s, ['restMin', 'restDurationMin']),
+      restDistanceKm: stepKm(pick(s, ['restKm', 'restDistanceKm'])),
+      restDurationMin: stepMinutes(pick(s, ['restMin', 'restDurationMin'])),
       restTarget: pick(s, ['restTarget']),
-      note: pick(s, ['note', 'nota', 'notes']),
+      note: pick(s, ['note', 'nota', 'notes', 'name', 'nombre']),
       ...(sec && pick(s, ['min', 'durationMin', 'minutos']) == null ? { durationMin: sec / 60 } : {}),
     };
     }
     const type = norm(pick(r, ['type', 'tipo'])) === 'series' ? 'intervals' : norm(pick(r, ['type', 'tipo']));
     const out = sanitizeWorkout({ name: pick(r, ['name', 'nombre']), type, sport, poolLengthM: pick(r, ['poolM', 'piscina', 'poolLengthM']), steps, notes: pick(r, ['notes', 'notas']) });
-    return out.error ? { name: str(pick(r, ['name', 'nombre']), 60) || 'Sin nombre', error: out.error } : { name: out.value.name, value: out.value };
+    return out.error ? { name: str(pick(r, ['name', 'nombre']), 60) || 'Sin nombre', error: out.error } : { name: out.value.name, value: out.value, ...(estimated ? { estimated } : {}) };
   });
 }
 
@@ -429,25 +528,6 @@ function looksLikeRoutineTable(text, parsed) {
 function parseBundle(text, { defaultYear = new Date().getUTCFullYear() } = {}) {
   const json = extractJson(text);
   if (json) {
-    const p = pick(json, ['plan', 'planCarrera', 'plan_carrera']);
-    let plan = null;
-    if (p && typeof p === 'object') {
-      const raceDate = isoFrom(pick(p, ['raceDate', 'fechaCarrera']), { year: defaultYear, lastMonth: null });
-      const year = raceDate ? +raceDate.slice(0, 4) : defaultYear;
-      const sessionsRaw = Array.isArray(p) ? p : pick(p, ['sessions', 'sesiones', 'dias']);
-      // Si la carrera es a inicios de año, el plan suele empezar el año anterior.
-      const firstHasYear = Array.isArray(sessionsRaw) && /\d{4}/.test(String(sessionsRaw[0]?.date ?? sessionsRaw[0]?.fecha ?? ''));
-      const norm2 = normalizePlanSessions(sessionsRaw, { defaultYear: firstHasYear ? year : defaultYear });
-      plan = {
-        meta: {
-          raceName: str(pick(p, ['raceName', 'carrera', 'nombre']), 80),
-          raceDate,
-          goalKm: num(pick(p, ['goalKm', 'distancia', 'km']), 1, 250),
-        },
-        ...norm2,
-      };
-      if (!plan.sessions.length && !plan.gymOnlyDays.length && !plan.skipped.length) plan = null;
-    }
     const { csv: gymCsv, drills } = splitGym(pick(json, ['gym', 'gimnasio', 'rutinasGym', 'routines']));
     const runs = [
       ...normalizeRuns(pick(json, ['runs', 'correr', 'runWorkouts', 'rutinasCorrer'])),
@@ -457,6 +537,30 @@ function parseBundle(text, { defaultYear = new Date().getUTCFullYear() } = {}) {
         return out.error ? { name: `Técnica · ${d.routine}`, error: out.error } : { name: out.value.name, value: out.value, fromGym: d.routine };
       }),
     ];
+    const p = pick(json, ['plan', 'planCarrera', 'plan_carrera']);
+    let plan = null;
+    if (p && typeof p === 'object') {
+      const raceDate = isoFrom(pick(p, ['raceDate', 'fechaCarrera']), { year: defaultYear, lastMonth: null });
+      const year = raceDate ? +raceDate.slice(0, 4) : defaultYear;
+      const sessionsRaw = Array.isArray(p) ? p : pick(p, ['sessions', 'sesiones', 'dias']);
+      // Si la carrera es a inicios de año, el plan suele empezar el año anterior.
+      const firstHasYear = Array.isArray(sessionsRaw) && /\d{4}/.test(String(sessionsRaw[0]?.date ?? sessionsRaw[0]?.fecha ?? ''));
+      const goalKm = num(pick(p, ['goalKm', 'distancia', 'km']), 1, 250);
+      const norm2 = normalizePlanSessions(sessionsRaw, {
+        defaultYear: firstHasYear ? year : defaultYear,
+        runs: new Map(runs.filter((r) => r.value).map((r) => [r.name.toLowerCase(), r.value])),
+        race: { date: raceDate, km: goalKm },
+      });
+      plan = {
+        meta: {
+          raceName: str(pick(p, ['raceName', 'carrera', 'nombre']), 80),
+          raceDate,
+          goalKm,
+        },
+        ...norm2,
+      };
+      if (!plan.sessions.length && !plan.gymOnlyDays.length && !plan.skipped.length) plan = null;
+    }
     const nutrition = normalizeNutritionPlan(pick(json, ['nutrition', 'nutricion', 'comidas', 'dieta']));
     return { format: 'json', plan, gymCsv, runs, nutrition, empty: !plan && !gymCsv && !runs.length && !nutrition };
   }
@@ -474,7 +578,7 @@ function parseBundle(text, { defaultYear = new Date().getUTCFullYear() } = {}) {
  * `overrides` (de la pantalla) manda sobre lo que trajo la IA.
  */
 function planFromBundle(plan, overrides = {}) {
-  if (!plan || !plan.sessions.length) return { error: 'No encontré días de correr con fecha y km en el plan' };
+  if (!plan || !plan.sessions.length) return { error: 'No encontré días de correr con fecha en el plan' };
   const raceDate = overrides.raceDate || plan.meta.raceDate || undefined;
   const goalKm = Number(overrides.goalKm) || plan.meta.goalKm || undefined;
   let gen;
@@ -496,6 +600,7 @@ function planFromBundle(plan, overrides = {}) {
       count: gen.sessions.length,
       totalKm: Math.round(gen.sessions.reduce((a, x) => a + x.distanceKm, 0)),
       weeks: gen.weeks,
+      estimatedCount: gen.sessions.filter((x) => x.kmEstimated).length, // sin km exactos (series, técnica, por tiempo…)
       combinedDays: gen.sessions.filter((x) => x.gymRoutine).length,
       gymOnlyDays: gen.gymDays.length,
       skipped: plan.skipped,

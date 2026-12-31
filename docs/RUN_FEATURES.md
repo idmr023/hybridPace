@@ -32,7 +32,7 @@ Las pantallas se abren desde **Explorar**: Plan de carrera, Mi progreso, Amigos,
 1. **Récords**: `computeBestEfforts` saca el mejor tiempo en 1K, 5K, 10K, 21K y 42K con una ventana deslizante interpolada sobre el track acumulado. Descarta puntos con precisión > 50 m y saltos > 12 m/s. Se compara con `RunRecord`: si el récord ya proviene de esta misma carrera, no cuenta como nuevo.
 2. **Segmentos**: busca los candidatos por bbox y los evalúa con `matchSegment`. Requisitos: pasar por todos los checkpoints (cada 50 m) en orden, a ≤ 35 m, con una distancia recorrida de ±25 % del segmento. Hace upsert en `SegmentEffort` y devuelve el puesto y si es tu mejor marca (PR).
 3. **Zapatilla**: si la sesión tiene `shoe`, suma el delta respecto a `shoeKmApplied`. El estado es `ok`, `warn` (desde `warnKm`, 600 por defecto) o `replace` (desde `limitKm`, 800).
-4. **Plan**: `markRunInPlan` marca la sesión del día si recorriste ≥ 60 % de la distancia planificada.
+4. **Plan**: `markRunInPlan` marca la sesión del día si recorriste ≥ 60 % de la distancia planificada (si la sesión no tiene km exactos, `kmEstimated`, vale cualquier carrera de ese día).
 
 El resultado se guarda en `session.achievements` y se devuelve en `POST /api/tracking/:code/close` como `newRecords`, `segments`, `shoe` y `plan`. Si hay récords, la app muestra confeti, lo anuncia por voz y ofrece la medalla (PNG de 1080×1350) para compartir o guardar. El resumen añade líneas sobre segmentos, plan y zapatilla.
 
@@ -81,7 +81,7 @@ Fuentes de los entrenos:
 - **Strava**: `POST /plan/strava-sync` trae las carreras (`Run`, `TrailRun`, `VirtualRun`) desde el inicio del plan. Al abrir la bitácora se sincroniza solo si pasaron más de 6 h.
 - **Manual**.
 
-Cada entreno de ese día marca la sesión del plan si cubre ≥ 60 % de su distancia. Al quitarlo, la sesión se desmarca, salvo que otro entreno del mismo día la siga cubriendo.
+Cada entreno de ese día marca la sesión del plan si cubre ≥ 60 % de su distancia (o con cualquier distancia si sus km son aproximados). Al quitarlo, la sesión se desmarca, salvo que otro entreno del mismo día la siga cubriendo.
 
 **Video 3D (4)**: en el visor web, `MediaRecorder` graba un canvas de 720×1280 durante 11 s. La cámara va **detrás del corredor** (`chasePose`: 0,55 detrás, 0,45 de alto, rumbo suavizado) mientras se dibuja la ruta (78 % del video). Luego se aleja a la vista general y aparecen las métricas. No gira 360°. Usa mp4/H.264 si el navegador lo soporta y, si no, webm. El botón cambia a "📤 Compartir video" (Web Share o descarga). Desde la app se abre `/track/CODE#video`, que graba solo al cargar.
 

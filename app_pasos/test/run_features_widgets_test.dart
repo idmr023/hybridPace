@@ -1,5 +1,6 @@
 import 'package:app_pasos/screens/run_features/plan_journal_screen.dart';
 import 'package:app_pasos/screens/run_features/plan_screen.dart';
+import 'package:app_pasos/screens/run_features/plan_session_sheet.dart';
 import 'package:app_pasos/screens/run_features/record_celebration.dart';
 import 'package:app_pasos/screens/run_features/rf_common.dart';
 import 'package:app_pasos/services/medal_image.dart';
@@ -59,6 +60,35 @@ void main() {
     ));
     expect(find.text('Hoy: descanso'), findsOneWidget);
     expect(find.textContaining('Próxima: Fondo (12 km)'), findsOneWidget);
+  });
+
+  testWidgets('sesión sin km exactos: «≈» si son aproximados y sin km si no los hay', (tester) async {
+    expect(planKm({'distanceKm': 8}), '8 km');
+    expect(planKm({'distanceKm': 8.6, 'kmEstimated': true}), '≈ 8.6 km');
+    expect(planKm({'distanceKm': 0, 'kmEstimated': true}, prefix: ' · '), '');
+    await tester.pumpWidget(const MaterialApp(
+      home: Scaffold(body: TodaySessionTile(session: {'type': 'intervals', 'title': '6x800', 'distanceKm': 8.6, 'kmEstimated': true})),
+    ));
+    expect(find.text('Hoy toca: 6x800 · ≈ 8.6 km'), findsOneWidget);
+    await tester.pumpWidget(const MaterialApp(
+      home: Scaffold(body: TodaySessionTile(session: {'type': 'technique', 'title': 'Escaleras', 'distanceKm': 0, 'kmEstimated': true})),
+    ));
+    expect(find.text('Hoy toca: Escaleras'), findsOneWidget);
+  });
+
+  testWidgets('al registrar una sesión sin km exactos no propone los aproximados', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      home: Builder(
+        builder: (context) => TextButton(
+          onPressed: () => askDoneKm(context, {'distanceKm': 8.6, 'kmEstimated': true}),
+          child: const Text('abrir'),
+        ),
+      ),
+    ));
+    await tester.tap(find.text('abrir'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('no tiene km exactos (≈ 8.6 km)'), findsOneWidget);
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, '');
   });
 
   test('bitácora: semanas que faltan', () {

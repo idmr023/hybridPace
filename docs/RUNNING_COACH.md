@@ -74,7 +74,8 @@ La respuesta se puede copiar o compartir. Además se guarda en el check-in, y el
 Se seleccionan las filas en Google Sheets, Excel o similar (fecha, sesión, km), se copian y se pegan. `parsePlanTable` acepta:
 
 - separadores: tabulador, `;`, `|` o `,`;
-- fechas: `2027-01-04`, `4/1/2027` o `4 ene` (el año avanza solo).
+- fechas: `2027-01-04`, `4/1/2027` o `4 ene` (el año avanza solo);
+- filas de series, técnica o por tiempo sin km ("6x800", "Fartlek 40 min"): entran con km aproximados (`kmEstimated`, ver `docs/PANEL.md`).
 
 Gym y descanso se ignoran, y las filas del mismo día se juntan. El tipo de sesión se deduce por palabras: carrera, fondo, calidad/series, tempo, técnica, regenerativo y suave. Primero se muestra una vista previa con las filas que no se usaron. Al guardar, ese plan (`source: 'imported'`) reemplaza al automático y es el que usan el coach, el "¿qué me toca hoy?" y la bitácora del plan.
 

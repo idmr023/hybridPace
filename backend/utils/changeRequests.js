@@ -58,6 +58,8 @@ function applySessionEdit(plan, session, edit) {
     const week = (plan.weeks || []).find((w) => w.index === session.week);
     if (week) week.targetKm = Math.max(0, Math.round(((week.targetKm || 0) - (session.distanceKm || 0) + edit.distanceKm) * 10) / 10);
   }
+  // El coach puso otra distancia: ya no es la aproximada de la importación.
+  if (edit.distanceKm != null && edit.distanceKm !== session.distanceKm) session.kmEstimated = false;
   for (const k of keys) session[k] = edit[k];
   session.custom = true;
   return true;

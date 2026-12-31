@@ -11,6 +11,7 @@ const groupSessionSchema = new mongoose.Schema({
   date: { type: String, required: true },
   type: { type: String, default: 'easy' },
   distanceKm: Number,
+  kmEstimated: Boolean, // km aproximados (series, técnica, por tiempo o pasos): ver utils/sessionKm.js
   title: String,
   description: String,
   gymRoutine: String,

@@ -344,7 +344,7 @@ class _DaySection extends StatelessWidget {
     return [
       switch (item['status']) { 'done' => 'Hecho', 'planned' => 'Pendiente', _ => 'Sin registrar' },
       if (at != null) '${at.hour.toString().padLeft(2, '0')}:${at.minute.toString().padLeft(2, '0')}',
-      if (km > 0) fmtKm(km),
+      if (km > 0) '${item['kmEstimated'] == true ? '≈ ' : ''}${fmtKm(km)}',
       if (minutes > 0) fmtMinutes(minutes),
     ].join(' · ');
   }

@@ -76,7 +76,7 @@ class PlannedReminder {
   String toString() => '$id $when $title';
 }
 
-String _kmTxt(num km) => km > 0 ? ' ${(km % 1 == 0 ? km.toInt().toString() : km.toStringAsFixed(1)).replaceAll('.', ',')} km' : '';
+String _kmTxt(num km, {bool approx = false}) => km > 0 ? ' ${approx ? '≈ ' : ''}${(km % 1 == 0 ? km.toInt().toString() : km.toStringAsFixed(1)).replaceAll('.', ',')} km' : '';
 
 /// Qué recordatorios programar con los próximos días de GET /coach/upcoming.
 /// Días de correr o gym: "Hoy toca…" en la mañana (opcional) y "¿Ya
@@ -95,7 +95,7 @@ List<PlannedReminder> buildReminders(List<Map> days, CoachReminderSettings s, Da
     final active = (kind == 'run' || kind == 'gym' || kind == 'cross') && d['answered'] != true && d['done'] != true;
     if (active) {
       final title = (d['title'] ?? (kind == 'gym' ? 'Gym' : 'Entrenar')).toString();
-      final what = '$title${kind == 'run' ? _kmTxt((d['km'] as num?) ?? 0) : ''}';
+      final what = '$title${kind == 'run' ? _kmTxt((d['km'] as num?) ?? 0, approx: d['kmEstimated'] == true) : ''}';
       if (s.morning) {
         out.add(PlannedReminder(
           base + 1,

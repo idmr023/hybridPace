@@ -116,7 +116,7 @@ async function buildSnapshot(userId, { weekStart, tz = -300, runner = null, now 
   const weekPlan = plan ? plan.sessions.filter((s) => inRange(s, ws, weekEnd)) : [];
   const nextWeekPlan = plan
     ? plan.sessions.filter((s) => inRange(s, nextWeekStart, addDays(nextWeekStart, 6)))
-      .map((s) => ({ date: s.date, type: s.type, distanceKm: s.distanceKm, title: s.title }))
+      .map((s) => ({ date: s.date, type: s.type, distanceKm: s.distanceKm, ...(s.kmEstimated ? { kmEstimated: true } : {}), title: s.title }))
     : [];
   const kmPlanned = plan ? r1(weekPlan.reduce((a, s) => a + (s.distanceKm || 0), 0)) : null;
 

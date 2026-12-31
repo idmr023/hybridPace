@@ -513,12 +513,12 @@ class TodaySessionTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  s == null ? 'Hoy: descanso' : 'Hoy toca: ${s['title']} · ${s['distanceKm']} km${s['done'] == true ? ' ✅' : ''}',
+                  s == null ? 'Hoy: descanso' : 'Hoy toca: ${s['title']}${planKm(s, prefix: ' · ')}${s['done'] == true ? ' ✅' : ''}',
                   style: AppTheme.titleMedium,
                 ),
                 Text(
                   s == null
-                      ? (next != null ? 'Próxima: ${next!['title']} (${next!['distanceKm']} km) el ${fmtDay(next!['date'])}' : 'Recupera y estira.')
+                      ? (next != null ? 'Próxima: ${next!['title']}${planKm(next!).isEmpty ? '' : ' (${planKm(next!)})'} el ${fmtDay(next!['date'])}' : 'Recupera y estira.')
                       : [if (s['pace'] != null) '🎯 ${s['pace']}', withGym(s, s['description']?.toString() ?? '')].where((x) => x.isNotEmpty).join(' · '),
                   style: AppTheme.bodySmall.copyWith(color: AppTheme.grey),
                   maxLines: 3,
@@ -587,7 +587,7 @@ class _WeekTile extends StatelessWidget {
         : [if (s['custom'] == true) '✏️ Ajustada por tu coach', if (s['pace'] != null) '🎯 ${s['pace']}', withGym(s, s['description']?.toString() ?? '')].where((x) => x.isNotEmpty).join(' · ');
     final pending = (changeDays[date] as Map?)?['status'] == 'pending';
     final canChange = onRequestChange != null && s['done'] != true && date.compareTo(today) >= 0;
-    final title = '${weekdayShort[DateTime.parse(date).weekday - 1]} ${fmtDay(date)} · ${s['title']} ${s['distanceKm']} km';
+    final title = '${weekdayShort[DateTime.parse(date).weekday - 1]} ${fmtDay(date)} · ${s['title']}${planKm(s, prefix: ' ')}';
     return ListTile(
       contentPadding: const EdgeInsets.only(left: 4, right: 4),
       // Tocar el día abre su ficha: qué toca completo, ritmo y acciones.

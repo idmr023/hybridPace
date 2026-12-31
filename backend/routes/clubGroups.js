@@ -146,7 +146,7 @@ async function applyGroupPlan(group, g, tz) {
     goalLabel: g.goalLabel,
     raceDate: g.raceDate,
     startDate: g.startDate,
-    sessions: g.sessions.map(({ date, type, distanceKm, title, description, gymRoutine }) => ({ date, type, distanceKm, title, description, gymRoutine })),
+    sessions: g.sessions.map(({ date, type, distanceKm, kmEstimated, title, description, gymRoutine }) => ({ date, type, distanceKm, kmEstimated, title, description, gymRoutine })),
     updatedAt: new Date(),
   };
   await group.save();
@@ -383,7 +383,7 @@ router.put('/groups/:gid/plan', auth, async (req, res) => {
     // Además del plan, las rutinas de gimnasio y de correr que traiga: se
     // copian a cada atleta que siga el plan.
     const routines = routinesFromBundle(parsed);
-    const plan = parsed.plan ? planFromBundle(parsed.plan, req.body || {}) : { error: 'No encontré días de correr con fecha y km en el plan' };
+    const plan = parsed.plan ? planFromBundle(parsed.plan, req.body || {}) : { error: 'No encontré días de correr con fecha en el plan' };
     if (plan.error && (!routines || !group.plan)) {
       return res.status(400).json({ error: routines ? `${plan.error}. Sube primero el plan: las rutinas van con él.` : plan.error, skipped: parsed.plan?.skipped || [] });
     }

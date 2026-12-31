@@ -3,6 +3,7 @@
 // del grupo en CSV. Funciones puras. Ver docs/PANEL.md.
 
 const { vdotFromPerformance, trainingPaces } = require('../services/trainingAnalysisService');
+const { coversSession } = require('./sessionKm');
 
 const DAY_MS = 86400000;
 const round1 = (n) => Math.round(n * 10) / 10;
@@ -110,7 +111,7 @@ function paceForSession(type, p) {
 
 // ───────────── Plantillas ─────────────
 
-const TEMPLATE_FIELDS = ['type', 'distanceKm', 'title', 'description', 'gymRoutine'];
+const TEMPLATE_FIELDS = ['type', 'distanceKm', 'kmEstimated', 'title', 'description', 'gymRoutine'];
 
 /** Plan del grupo → plantilla: cada sesión con su día relativo al inicio. */
 function templateFromPlan(plan, name) {
@@ -186,7 +187,7 @@ const SOURCE_LABEL = { app: 'App', gpx: 'GPX', strava: 'Strava', manual: 'Manual
  * registrado en HybridPace (carreras de la app, .gpx/.fit,
  * manual y sesiones marcadas a mano). Una sesión que solo cumplió una
  * actividad de Strava queda como no hecha; si otra entrada del mismo día la
- * cumple (≥ 60 % de los km, como removeLogEntry), se muestra con esos km.
+ * cumple (coversSession, como removeLogEntry), se muestra con esos km.
  */
 function planWithoutStrava(plan) {
   if (!plan) return plan;
@@ -198,7 +199,7 @@ function planWithoutStrava(plan) {
   p.sessions = (p.sessions || []).map((s) => {
     if (!s.done || !stravaSessions.has(String(s._id))) return s;
     const other = log.find((e) => (e.planSessionId && String(e.planSessionId) === String(s._id))
-      || (e.date === s.date && e.km >= (s.distanceKm || 0) * 0.6));
+      || (e.date === s.date && coversSession(s, e.km)));
     return other ? { ...s, doneKm: other.km } : { ...s, done: false, doneKm: undefined, sessionCode: undefined };
   });
   delete p.stravaSyncedAt;
@@ -233,6 +234,7 @@ function athleteWindow(plan, comments, paces, { from, to, today, since = null })
         title: s.title || '',
         description: s.description || '',
         distanceKm: s.distanceKm ?? null,
+        kmEstimated: !!s.kmEstimated,
         gymRoutine: s.gymRoutine || null,
         done: !!s.done,
         doneKm: s.doneKm ?? null,

@@ -3,6 +3,8 @@
 // en la hora LOCAL del corredor (la app manda su desfase), así "hoy toca"
 // no depende de la zona horaria del servidor. Ver docs/RUN_FEATURES.md.
 
+const { coversSession } = require('../utils/sessionKm');
+
 const DAY_MS = 86400000;
 
 const GOALS = {
@@ -191,12 +193,12 @@ function sessionForDate(plan, dateStr) {
 
 /**
  * Marca como hecha la sesión de ese día si la carrera cubre al menos el 60 %
- * de lo planificado. Devuelve la sesión marcada o null. Muta `plan.sessions`.
+ * de lo planificado (con km aproximados, cualquier carrera). Devuelve la sesión marcada o null. Muta `plan.sessions`.
  */
 function markRunInPlan(plan, dateStr, km, sessionCode) {
   const s = sessionForDate(plan, dateStr);
   if (!s || s.done) return null;
-  if (!(km >= s.distanceKm * 0.6)) return null;
+  if (!coversSession(s, km)) return null;
   s.done = true;
   s.doneKm = Math.round(km * 100) / 100;
   s.sessionCode = sessionCode || null;

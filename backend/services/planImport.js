@@ -1,6 +1,9 @@
 // Importa un plan propio pegado desde una hoja de cálculo (Google Sheets,
 // Excel, Claude Sheets…): una fila por sesión con fecha, tipo/descripción y
-// km. Sirve para seguir "la hoja que manda" en vez del plan automático.
+// km. Sirve para seguir "la hoja que manda" en vez del plan automático. Las
+// filas de series, técnica o por tiempo pueden venir sin km (utils/sessionKm.js).
+
+const { distanceFromTexts, soundsLikeRun } = require('../utils/sessionKm');
 
 const MONTHS = { ene: 1, feb: 2, mar: 3, abr: 4, may: 5, jun: 6, jul: 7, ago: 8, sep: 9, set: 9, oct: 10, nov: 11, dic: 12 };
 const DAY_MS = 86400000;
@@ -26,14 +29,15 @@ function findDate(cell) {
 
 /** Tipo de sesión por palabras clave (en cualquier celda de la fila). */
 function typeOf(text) {
-  const t = text.toLowerCase();
+  // "Técnica de carrera" o "carrera continua" es entrenar, no competir.
+  const t = text.toLowerCase().replace(/(t[eé]cnica|ejercicios) de carrera/g, 'técnica').replace(/carrera (?=continua|suave|f[aá]cil|lenta|progresiv)/g, 'trote ');
   if (/marat[oó]n de|carrera|race\b|competencia/.test(t) && !/ritmo (de )?(marat|carrera)/.test(t)) return 'race';
   if (/descanso|rest\b|libre/.test(t)) return 'rest';
   if (/\bgym\b|gimnasio|fuerza|core|tren superior|piernas/.test(t) && !/rodaje|fondo|km/.test(t)) return 'gym';
   if (/fondo|largo|tirada|long/.test(t)) return 'long';
   if (/series|intervalo|cuestas|fartlek|calidad|pista|repeticiones|\d+\s*[x×]\s*\d+/.test(t)) return 'quality';
   if (/tempo|umbral|ritmo marat|ritmo carrera|progresivo/.test(t)) return 'tempo';
-  if (/t[eé]cnica|drills|cambios de ritmo/.test(t)) return 'technique';
+  if (/t[eé]cnica|drills|cambios de ritmo|skipping|multisaltos|escaleras|gradas/.test(t)) return 'technique';
   if (/regenera|recupera/.test(t)) return 'recovery';
   if (/suave|rodaje|easy|trote|z2/.test(t)) return 'easy';
   return 'easy';
@@ -48,21 +52,26 @@ function splitRow(line) {
   return line.split(',');
 }
 
-/** km de la fila: celda con "km" o la última celda numérica razonable. */
-function kmOf(cells, dateCellIdx) {
-  for (const c of cells) {
-    const m = /(\d+(?:[.,]\d+)?)\s*(?:k\b|km)/i.exec(c);
-    if (m) return parseFloat(m[1].replace(',', '.'));
+/**
+ * Km de la fila → { km, approx }: celda "8 km", distancia dicha en el texto
+ * ("Fondo 18 km") o la última celda numérica razonable; si no hay, la
+ * aproximada del entreno ("6x800", "45 min"). km 0 = no lo dice.
+ */
+function kmOf(cells, dateCellIdx, type) {
+  const rest = cells.filter((_, i) => i !== dateCellIdx).map((c) => c.trim());
+  for (const c of rest) {
+    const m = /^(\d+(?:[.,]\d+)?)\s*(?:k|km)$/i.exec(c);
+    if (m) return { km: parseFloat(m[1].replace(',', '.')), approx: false };
   }
-  for (let i = cells.length - 1; i >= 0; i--) {
-    if (i === dateCellIdx) continue;
-    const c = cells[i].trim();
-    if (/^\d+(?:[.,]\d+)?$/.test(c)) {
-      const v = parseFloat(c.replace(',', '.'));
-      if (v > 0 && v <= 60) return v;
+  const said = distanceFromTexts(type, rest);
+  if (said.km > 0 && !said.approx) return said;
+  for (let i = rest.length - 1; i >= 0; i--) {
+    if (/^\d+(?:[.,]\d+)?$/.test(rest[i])) {
+      const v = parseFloat(rest[i].replace(',', '.'));
+      if (v > 0 && v <= 60) return { km: v, approx: false };
     }
   }
-  return null;
+  return said;
 }
 
 /**
@@ -103,9 +112,10 @@ function parsePlanTable(text, { defaultYear = new Date().getUTCFullYear() } = {}
     const description = cells.filter((_, k) => k !== idx).filter((c) => c && !/^\d+(?:[.,]\d+)?$/.test(c) && !weekday.test(c)).join(' · ').slice(0, 200);
     // Gimnasio: no es sesión de carrera, pero es día de entreno (no descanso).
     if (type === 'gym') { gymDays.push({ date, routine: description.slice(0, 60) || 'Gimnasio' }); return; }
-    const km = kmOf(cells, idx);
-    if (!km) { skipped.push({ line: i + 1, text: line.slice(0, 80), reason: 'sin km' }); return; }
-    sessions.push({ date, type, distanceKm: Math.round(km * 10) / 10, title: TITLE[type], description });
+    const { km, approx } = kmOf(cells, idx, type);
+    // Series, técnica, por tiempo… valen sin km exactos; una carrera, no.
+    if (!km && (type === 'race' || !soundsLikeRun(type, rest))) { skipped.push({ line: i + 1, text: line.slice(0, 80), reason: 'sin km' }); return; }
+    sessions.push({ date, type, distanceKm: Math.round(km * 10) / 10, ...(approx ? { kmEstimated: true } : {}), title: TITLE[type], description });
   });
   // Una sesión por día: si hay dos, se suman.
   const byDate = new Map();
@@ -114,6 +124,7 @@ function parsePlanTable(text, { defaultYear = new Date().getUTCFullYear() } = {}
     if (!prev) byDate.set(s.date, s);
     else {
       prev.distanceKm = Math.round((prev.distanceKm + s.distanceKm) * 10) / 10;
+      if (s.kmEstimated) prev.kmEstimated = true;
       prev.description = [prev.description, s.description].filter(Boolean).join(' + ').slice(0, 200);
       if (s.type === 'long' || s.type === 'race') { prev.type = s.type; prev.title = s.title; }
     }
@@ -142,7 +153,7 @@ function mondayStr(dateStr) {
 
 /** Arma el documento TrainingPlan a partir de las sesiones importadas. */
 function buildImportedPlan(sessions, { raceDate, goalKm, goalLabel, gymDays = [] } = {}) {
-  if (!sessions.length) throw new Error('No encontré sesiones con fecha y km');
+  if (!sessions.length) throw new Error('No encontré sesiones de correr con fecha');
   const race = sessions.filter((s) => s.type === 'race').pop();
   const end = raceDate || race?.date || sessions[sessions.length - 1].date;
   const start = sessions[0].date;

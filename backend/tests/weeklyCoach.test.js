@@ -161,10 +161,12 @@ test('plan: importar la hoja pegada (TSV, fechas sin año, gym y descanso fuera)
   assert.equal(plan.source, 'imported');
 });
 
-test('plan: CSV con fechas completas y fila sin km', () => {
-  const { sessions, skipped } = parsePlanTable('2026-12-28;fondo;18\n29/12/2026;suave;7\n30/12/2026;series 10x400\n2/1/2027;tempo 20 min;9', { defaultYear: 2026 });
-  assert.deepEqual(sessions.map((s) => s.date), ['2026-12-28', '2026-12-29', '2027-01-02']);
-  assert.equal(skipped[0].reason, 'sin km');
+test('plan: CSV con fechas completas; las series sin km entran con km aproximados', () => {
+  const { sessions, skipped } = parsePlanTable('2026-12-28;fondo;18\n29/12/2026;suave;7\n30/12/2026;series 10x400\n31/12/2026;cumpleaños de Ana\n2/1/2027;tempo 20 min;9', { defaultYear: 2026 });
+  assert.deepEqual(sessions.map((s) => [s.date, s.distanceKm, !!s.kmEstimated]), [
+    ['2026-12-28', 18, false], ['2026-12-29', 7, false], ['2026-12-30', 4, true], ['2027-01-02', 9, false],
+  ]);
+  assert.deepEqual(skipped.map((s) => s.reason), ['sin km']);
 });
 
 test('plan automático: respeta la semana tipo (calidad miércoles, fondo domingo)', () => {

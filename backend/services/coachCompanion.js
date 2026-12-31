@@ -7,6 +7,7 @@
 // necesitan llega en `input`. Ver docs/COACH_COMPANION.md.
 
 const { addDays, fastHrOf } = require('./weeklyCoach');
+const { hasRunning, kmLabel } = require('../utils/sessionKm');
 
 const RUN_TYPES = new Set(['easy', 'long', 'tempo', 'intervals', 'quality', 'technique', 'recovery', 'race']);
 const TYPE_ES = {
@@ -16,6 +17,8 @@ const TYPE_ES = {
 const FEELING_EMOJI = { 1: '😫', 2: '😕', 3: '😐', 4: '🙂', 5: '🤩' };
 const r1 = (n) => Math.round(n * 10) / 10;
 const kmTxt = (n) => `${String(r1(n)).replace('.', ',')} km`;
+/** Km de lo planificado: "≈ 5,4 km" si son aproximados. */
+const plannedKmTxt = (p) => kmLabel({ distanceKm: p.km, kmEstimated: p.kmEstimated });
 const paceTxt = (m) => {
   if (!(m > 0)) return null;
   const s = Math.round(m * 60);
@@ -55,9 +58,9 @@ function plannedFor(dateStr, { plan, profile, routines = [] }) {
   if (plan) {
     const s = (plan.sessions || []).find((x) => x.date === dateStr);
     const gymDay = (plan.gymDays || []).find((g) => g.date === dateStr);
-    if (s && RUN_TYPES.has(s.type) && (s.distanceKm || 0) > 0) {
+    if (s && RUN_TYPES.has(s.type) && hasRunning(s)) {
       const gym = s.gymRoutine || gymDay?.routine || weekdayGym || null;
-      return { kind: 'run', type: s.type, title: s.title || TYPE_ES[s.type], km: s.distanceKm, description: s.description || '', gym, done: !!s.done, source: 'plan' };
+      return { kind: 'run', type: s.type, title: s.title || TYPE_ES[s.type], km: s.distanceKm || 0, ...(s.kmEstimated ? { kmEstimated: true } : {}), description: s.description || '', gym, done: !!s.done, source: 'plan' };
     }
     // Día solo de gimnasio en el plan: es día de entreno, no de descanso.
     if (gymDay || s?.gymRoutine) {
@@ -153,7 +156,7 @@ function companionState(input) {
     if (runKm > 0) {
       const pace = paceTxt(r?.paceMinKm);
       what = `Vi tu carrera de ${kmTxt(runKm)}${pace && todayRuns.length === 1 ? ` a ${pace}` : ''} 💪`;
-      if (planned?.kind === 'run' && planned.km > 0 && runKm < planned.km * 0.6) what += ` (tocaban ${kmTxt(planned.km)})`;
+      if (planned?.kind === 'run' && planned.km > 0 && !planned.kmEstimated && runKm < planned.km * 0.6) what += ` (tocaban ${kmTxt(planned.km)})`;
     } else {
       what = 'Vi tu sesión de gym 💪';
     }
@@ -190,7 +193,7 @@ function companionState(input) {
 
   if (planned.kind === 'rest') {
     const tip = missedYesterday
-      ? `Ayer tocaba ${`${yPlanned.title.toLowerCase()} ${yPlanned.km ? kmTxt(yPlanned.km) : ''}`.trim()} y no vi nada. No lo recuperes hoy: una sesión perdida no se recupera.`
+      ? `Ayer tocaba ${`${yPlanned.title.toLowerCase()} ${yPlanned.km ? plannedKmTxt(yPlanned) : ''}`.trim()} y no vi nada. No lo recuperes hoy: una sesión perdida no se recupera.`
       : 'Hoy es descanso 😴. Descansar también es entrenar: duerme bien y come bien.';
     return {
       ...base, stage: 'rest', mood: 'sleepy', ask: 'rest',
@@ -201,7 +204,7 @@ function companionState(input) {
 
   // Toca entrenar y no hay nada registrado aún.
   const what = planned.kind === 'run'
-    ? `${planned.title}${planned.km ? ` ${kmTxt(planned.km)}` : ''}${planned.gym ? ` + gym (${planned.gym})` : ''}`
+    ? `${planned.title}${planned.km ? ` ${plannedKmTxt(planned)}` : ''}${planned.gym ? ` + gym (${planned.gym})` : ''}`
     : planned.title;
   const hint = planned.kind === 'run' ? intensityHint(planned.type, profile) : null;
   const tips = [];
@@ -324,7 +327,7 @@ function replyToDaily(input, answer) {
     lines.push(`Recupera: carbohidrato + proteína en la próxima hora${g ? ` y revisa si comiste ~${g} g/h en el fondo` : ''}.`);
   }
   if (pain?.level >= 2) lines.push(`${painName} en ${pain.level}/10: vigila. Si sube a 4, cambia la pisada o dura más de 3 días, fisio.`);
-  if (planned?.kind === 'run' && planned.km > 0) {
+  if (planned?.kind === 'run' && planned.km > 0 && !planned.kmEstimated) {
     const km = todayRuns.reduce((a, r) => a + (r.km || 0), 0);
     if (km > planned.km * 1.25) lines.push(`Hiciste ${kmTxt(km)} y tocaban ${kmTxt(planned.km)}: no te pases, que la carga se acumula.`);
   }
@@ -347,6 +350,7 @@ function upcomingDays({ today, plan, profile, routines = [], days = 7, answeredT
       type: p?.type || null,
       title: p?.title ? `${p.title}${p.kind === 'run' && p.gym ? ` + gym (${p.gym})` : ''}` : null,
       km: p?.km || 0,
+      ...(p?.kmEstimated ? { kmEstimated: true } : {}),
       hint: p?.kind === 'run' ? intensityHint(p.type, profile) : null,
       done: !!p?.done,
       answered: i === 0 ? answeredToday : false,

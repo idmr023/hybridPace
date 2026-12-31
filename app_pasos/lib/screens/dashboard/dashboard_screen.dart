@@ -520,7 +520,7 @@ class MonthCalendar extends StatelessWidget {
     final missed = s?['missed'] == true;
     final icon = s == null ? null : done ? Icons.check_circle : missed ? Icons.cancel : Icons.circle_outlined;
     final color = done ? Dash.good : missed ? Dash.critical : Dash.muted;
-    final tip = s == null ? null : '${_s(s['title'])}${_n(s['km']) > 0 ? ' · ${s['km']} km' : ''}${s['gym'] != null ? ' · ${s['gym']}' : ''}';
+    final tip = s == null ? null : '${_s(s['title'])}${_n(s['km']) > 0 ? ' · ${s['kmEstimated'] == true ? '≈ ' : ''}${s['km']} km' : ''}${s['gym'] != null ? ' · ${s['gym']}' : ''}';
     final box = Container(
       decoration: BoxDecoration(
         color: s == null ? Colors.transparent : Dash.glass,

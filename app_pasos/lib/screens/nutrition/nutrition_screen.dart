@@ -213,7 +213,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
       children: [
         Text(
-          [d['kindLabel'], if (session != null) '${session['title'] ?? 'Entreno'}${session['distanceKm'] != null ? ' · ${session['distanceKm']} km' : ''}'].join(' · '),
+          [d['kindLabel'], if (session != null) '${session['title'] ?? 'Entreno'}${planKm(session, prefix: ' · ')}'].join(' · '),
           style: AppTheme.bodyMedium.copyWith(color: AppTheme.primary),
         ),
         if (targets?['tip'] != null)

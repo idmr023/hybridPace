@@ -37,7 +37,7 @@ void main() {
       home: Builder(
         builder: (context) => Scaffold(
           body: TextButton(
-            onPressed: () => showPlanSessionSheet(context, session, today: '2026-12-20', icon: '🔴', onToggle: (s) async => toggled = s),
+            onPressed: () => showPlanSessionSheet(context, session, today: '2026-12-20', icon: '🔴', onToggle: (s, [km]) async => toggled = s),
             child: const Text('abrir'),
           ),
         ),
@@ -61,7 +61,7 @@ void main() {
       home: Builder(
         builder: (context) => Scaffold(
           body: TextButton(
-            onPressed: () => showPlanSessionSheet(context, session, today: '2026-12-20', icon: '🔵', onToggle: (_) async {}),
+            onPressed: () => showPlanSessionSheet(context, session, today: '2026-12-20', icon: '🔵', onToggle: (_, [km]) async {}),
             child: const Text('abrir'),
           ),
         ),

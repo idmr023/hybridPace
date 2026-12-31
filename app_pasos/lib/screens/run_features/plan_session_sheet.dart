@@ -20,9 +20,10 @@ const planTypeLabel = {
 const _weekdayLong = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 
 /// Pregunta cuántos km hizo de verdad en una sesión del plan (por defecto, lo
-/// planificado). null = canceló.
+/// planificado; si el plan no trae km exactos, vacío). null = canceló.
 Future<double?> askDoneKm(BuildContext context, Map s) {
-  final planned = (s['doneKm'] ?? s['distanceKm']) as num?;
+  final estimated = s['kmEstimated'] == true;
+  final planned = (s['doneKm'] ?? (estimated ? null : s['distanceKm'])) as num?;
   final ctrl = TextEditingController(text: planned == null ? '' : '${planned % 1 == 0 ? planned.toInt() : planned}');
   return showDialog<double>(
     context: context,
@@ -33,7 +34,11 @@ Future<double?> askDoneKm(BuildContext context, Map s) {
         return AlertDialog(
           title: const Text('¿Cuántos km hiciste?'),
           content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('El plan decía ${s['distanceKm'] ?? '-'} km. Si no pudiste completarlo, pon lo que hiciste: tu coach lo verá.', style: AppTheme.bodySmall.copyWith(color: AppTheme.grey)),
+            Text(
+                estimated
+                    ? 'Esta sesión no tiene km exactos${planKm(s, prefix: ' (')}${planKm(s).isEmpty ? '' : ')'}. Pon lo que marcó tu reloj o la app: tu coach lo verá.'
+                    : 'El plan decía ${s['distanceKm'] ?? '-'} km. Si no pudiste completarlo, pon lo que hiciste: tu coach lo verá.',
+                style: AppTheme.bodySmall.copyWith(color: AppTheme.grey)),
             TextField(
               controller: ctrl,
               autofocus: true,
@@ -130,9 +135,9 @@ Future<void> showPlanSessionSheet(
             ]),
             const SizedBox(height: 16),
             Row(children: [
-              fact(Icons.straighten, done ? 'Plan' : (canToggle ? 'Distancia · toca para poner lo que hiciste' : 'Distancia'), '${s['distanceKm'] ?? '-'} km', onTap: canToggle && !done ? editKm : null),
+              fact(Icons.straighten, done ? 'Plan' : (canToggle ? 'Distancia · toca para poner lo que hiciste' : 'Distancia'), planKm(s).isEmpty ? 'Sin km fijos' : planKm(s), onTap: canToggle && !done ? editKm : null),
               if (s['pace'] != null) fact(Icons.speed, 'Ritmo objetivo', '${s['pace']}'),
-              if (done) fact(Icons.check, canToggle ? 'Hiciste · toca para corregir' : 'Hiciste', '${s['doneKm'] ?? s['distanceKm'] ?? '-'} km', onTap: canToggle ? editKm : null),
+              if (done) fact(Icons.check, canToggle ? 'Hiciste · toca para corregir' : 'Hiciste', s['doneKm'] != null ? '${s['doneKm']} km' : planKm(s).isEmpty ? '✔' : planKm(s), onTap: canToggle ? editKm : null),
             ]),
             if (s['type'] != 'rest') ...[
               const SizedBox(height: 16),

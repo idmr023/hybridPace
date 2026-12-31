@@ -72,7 +72,7 @@ router.post('/', auth, async (req, res) => {
     const existingRuns = new Set(myRuns.map((w) => w.name.toLowerCase()));
     const runIdByName = new Map(myRuns.map((w) => [w.name.toLowerCase(), w._id]));
     const runs = parsed.runs.map((r) => (r.value
-      ? { name: r.name, type: r.value.type, summary: summarize(r.value.steps), exists: existingRuns.has(r.name.toLowerCase()) }
+      ? { name: r.name, type: r.value.type, summary: summarize(r.value.steps), exists: existingRuns.has(r.name.toLowerCase()), ...(r.estimated ? { estimated: true } : {}) }
       : { name: r.name, error: r.error }));
 
     if (req.body?.preview) {

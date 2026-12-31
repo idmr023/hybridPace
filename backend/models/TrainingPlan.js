@@ -7,6 +7,7 @@ const planSessionSchema = new mongoose.Schema({
   week: Number,
   type: { type: String, enum: ['easy', 'long', 'tempo', 'intervals', 'quality', 'technique', 'recovery', 'race', 'rest'], default: 'easy' },
   distanceKm: Number,
+  kmEstimated: Boolean, // km aproximados (series, técnica, por tiempo o pasos): ver utils/sessionKm.js
   title: String,
   description: String,
   done: { type: Boolean, default: false },

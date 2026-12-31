@@ -290,7 +290,6 @@ class _CoachAthleteScreenState extends State<CoachAthleteScreen> {
   Widget _sessionRow(Map s, String name, String today) {
     final comments = (s['comments'] as List? ?? const []).cast<Map>();
     final status = s['status']?.toString();
-    final km = s['distanceKm'];
     final done = status == 'done';
     final detail = [
       if (done) '${s['sourceLabel']}${s['doneKm'] != null ? ' · ${s['doneKm']} km' : ''}${s['durationSec'] != null ? ' · ${fmtSec(s['durationSec'] as num)}' : ''}',
@@ -315,7 +314,7 @@ class _CoachAthleteScreenState extends State<CoachAthleteScreen> {
           const SizedBox(width: 10),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('${s['title']}${km != null ? ' · $km km' : ''}', style: const TextStyle(fontWeight: FontWeight.w600)),
+              Text('${s['title']}${planKm(s, prefix: ' · ')}', style: const TextStyle(fontWeight: FontWeight.w600)),
               if (detail.isNotEmpty) Text(detail, style: AppTheme.bodySmall.copyWith(color: AppTheme.grey), maxLines: 2, overflow: TextOverflow.ellipsis),
               if (comments.isNotEmpty)
                 Padding(

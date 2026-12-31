@@ -27,7 +27,7 @@ function planView(plan, today) {
   const done = due.filter((s) => s.done).length;
   const next = sessions.find((s) => s.date > today || (s.date === today && !s.done)) || null;
   const nextTxt = next
-    ? `${next.date === today ? 'hoy' : next.date === addDays(today, 1) ? 'mañana' : `el ${weekdayOf(next.date)}`}: ${next.title || 'sesión'}${next.distanceKm ? ` ${r1(next.distanceKm)} km` : ''}`
+    ? `${next.date === today ? 'hoy' : next.date === addDays(today, 1) ? 'mañana' : `el ${weekdayOf(next.date)}`}: ${next.title || 'sesión'}${next.distanceKm ? ` ${next.kmEstimated ? '≈ ' : ''}${r1(next.distanceKm)} km` : ''}`
     : null;
   const pct = due.length ? Math.round((done / due.length) * 100) : null;
   const daysToRace = plan.raceDate ? Math.round((Date.parse(plan.raceDate) - Date.parse(today)) / DAY_MS) : null;
@@ -40,10 +40,10 @@ function planView(plan, today) {
     pct,
     plannedKm: r1(inMonth.reduce((a, s) => a + (s.distanceKm || 0), 0)),
     doneKm: r1(inMonth.filter((s) => s.done).reduce((a, s) => a + (s.doneKm || s.distanceKm || 0), 0)),
-    next: next && { date: next.date, title: next.title, type: next.type, km: next.distanceKm || 0, gym: next.gymRoutine || null },
+    next: next && { date: next.date, title: next.title, type: next.type, km: next.distanceKm || 0, kmEstimated: !!next.kmEstimated, gym: next.gymRoutine || null },
     raceName: plan.raceName || null,
     daysToRace,
-    calendar: inMonth.map((s) => ({ date: s.date, type: s.type, title: s.title, km: s.distanceKm || 0, done: !!s.done, gym: s.gymRoutine || null, missed: s.date < today && !s.done })),
+    calendar: inMonth.map((s) => ({ date: s.date, type: s.type, title: s.title, km: s.distanceKm || 0, kmEstimated: !!s.kmEstimated, done: !!s.done, gym: s.gymRoutine || null, missed: s.date < today && !s.done })),
   };
 }
 

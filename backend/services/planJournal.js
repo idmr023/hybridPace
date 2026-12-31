@@ -3,6 +3,7 @@
 // TrainingPlan (o un objeto con la misma forma). Ver docs/RUN_FEATURES.md.
 
 const { markRunInPlan, parseDate } = require('./planGenerator');
+const { coversSession } = require('../utils/sessionKm');
 
 const SOURCES = ['app', 'gpx', 'strava', 'manual'];
 const DAY_MS = 86400000;
@@ -49,7 +50,7 @@ function removeLogEntry(plan, entryId) {
   if (entry.planSessionId) {
     const s = (plan.sessions || []).find((x) => String(x._id) === String(entry.planSessionId));
     // Otra entrada del mismo día puede seguir cumpliendo la sesión.
-    const other = log.find((e) => e.date === entry.date && s && e.km >= (s.distanceKm || 0) * 0.6);
+    const other = log.find((e) => e.date === entry.date && coversSession(s, e.km));
     if (s && !other) {
       s.done = false;
       s.doneKm = undefined;

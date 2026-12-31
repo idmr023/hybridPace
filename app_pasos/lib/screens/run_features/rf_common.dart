@@ -31,6 +31,15 @@ String fmtPaceMin(num? minPerKm) {
 
 String fmtKm(num? km, {int decimals = 1}) => km == null ? '—' : '${km.toStringAsFixed(decimals)} km';
 
+/// Distancia de una sesión del plan: "8 km", "≈ 8.6 km" si es aproximada
+/// (series, técnica, por tiempo o contando pasos: `kmEstimated`) o '' si el
+/// plan no la dice. [prefix] va delante solo cuando hay distancia.
+String planKm(Map s, {String prefix = ''}) {
+  final km = s['distanceKm'] as num? ?? 0;
+  if (km <= 0) return '';
+  return '$prefix${s['kmEstimated'] == true ? '≈ ' : ''}${km % 1 == 0 ? km.toInt() : km} km';
+}
+
 DateTime? parseDate(dynamic v) {
   if (v == null) return null;
   return DateTime.tryParse(v.toString())?.toLocal();

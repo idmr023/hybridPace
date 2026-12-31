@@ -109,7 +109,7 @@ function buildWeek({ weekStart, today, tz = -300, workouts = [], runs = [], trai
     const session = (plan?.sessions || []).find((x) => x.date === day.date && x.type !== 'rest');
     const sessionView = session && {
       _id: session._id ? String(session._id) : undefined, date: session.date, week: session.week, type: session.type, title: session.title,
-      description: session.description || '', distanceKm: session.distanceKm || 0, gymRoutine: session.gymRoutine || null,
+      description: session.description || '', distanceKm: session.distanceKm || 0, kmEstimated: !!session.kmEstimated, gymRoutine: session.gymRoutine || null,
       done: !!session.done, doneKm: session.doneKm, custom: !!session.custom,
     };
     // La semana tipo describe el presente: no sirve para juzgar semanas pasadas.
@@ -125,6 +125,8 @@ function buildWeek({ weekStart, today, tz = -300, workouts = [], runs = [], trai
       day.items.push({
         kind, status: done ? 'done' : pending, title, km: km || 0, durationSec: 0, at: null,
         ref: { type: kind === 'gym' ? 'gym' : 'plan', id: null }, ...extra,
+        // Solo lo planificado: los km de una carrera hecha sí son reales.
+        ...(kind === 'run' && p.kmEstimated ? { kmEstimated: true } : {}),
       });
     };
     if (p.kind === 'run') add('run', p.title, p.km, (x) => FOOT.has(x.kind), p.done, sessionView ? { session: sessionView } : {});

@@ -12,6 +12,8 @@
 //   * el riesgo de Mi progreso solo cuenta lo grabado con la app: si hay datos
 //     de Entrenamiento (Strava) y dicen otra cosa, mandan esos.
 
+const { hasRunning, kmLabel } = require('../utils/sessionKm');
+
 const DAY_MS = 86400000;
 const DAY_NAMES = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
@@ -45,7 +47,10 @@ function dayLabel(str) {
 }
 function mondayOf(str) { return addDays(str, -weekdayIdx(str)); }
 
-function isRun(s) { return s && RUN_TYPES.has(s.type) && (s.distanceKm || 0) > 0; }
+function isRun(s) { return s && RUN_TYPES.has(s.type) && hasRunning(s); }
+
+/** "Fondo 18 km" · "Series ≈ 5,4 km" · "Técnica + suave" (sin km). */
+function sessionName(s) { return `${cap(TYPE_LABEL[s.type] || 'carrera')} ${kmLabel(s)}`.trim(); }
 
 function paceRange(r) { return Array.isArray(r) && r.length === 2 ? `${r[0]}–${r[1]}/km` : null; }
 
@@ -147,12 +152,12 @@ function weekChanges(verdict, input) {
   const template = profile?.weekTemplate || [];
 
   if (verdict === 'no-entrenar') {
-    for (const s of runs) set(s.date, `${cap(TYPE_LABEL[s.type] || 'carrera')} ${fmtNum(s.distanceKm)} km → descanso. Con 48 h sin síntomas, como mucho suave 30–40 min.`);
+    for (const s of runs) set(s.date, `${sessionName(s)} → descanso. Con 48 h sin síntomas, como mucho suave 30–40 min.`);
     for (const e of checkin?.nextEvents || []) set(e.date, `${e.name}: la saltas.`);
     return toList(changes);
   }
   if (verdict === 'parar') {
-    for (const s of runs) set(s.date, `${cap(TYPE_LABEL[s.type] || 'carrera')} ${fmtNum(s.distanceKm)} km → sin correr. Fisio${s === runs[0] ? ' esta semana' : ''}; bici o caminar solo si no duele.`);
+    for (const s of runs) set(s.date, `${sessionName(s)} → sin correr. Fisio${s === runs[0] ? ' esta semana' : ''}; bici o caminar solo si no duele.`);
     template.forEach((d, i) => {
       if (d?.kind === 'gym' && /pierna|pantorrilla|tobillo/i.test(d.label || '')) {
         const date = plan.length ? addDays(mondayOf(plan[0].date), i) : null;
@@ -176,7 +181,7 @@ function weekChanges(verdict, input) {
       const km = roundHalf(s.distanceKm * factor);
       if (km >= s.distanceKm) continue;
       const tag = s.type === 'easy' || s.type === 'long' || s.type === 'recovery' ? (easyTag ? ` (${easyTag})` : '') : '';
-      set(s.date, `${cap(TYPE_LABEL[s.type] || 'carrera')}: ${fmtNum(s.distanceKm)} → ${fmtNum(km)} km${tag}.`);
+      set(s.date, `${cap(TYPE_LABEL[s.type] || 'carrera')}: ${s.kmEstimated ? '≈ ' : ''}${fmtNum(s.distanceKm)} → ${fmtNum(km)} km${tag}.`);
     }
   }
 
@@ -189,7 +194,7 @@ function weekChanges(verdict, input) {
     const km = roundHalf((sd.km || 0) * (sd.kind === 'long' && factor < 1 ? factor : 1));
     if (there && Math.abs((there.distanceKm || 0) - km) < 0.5) continue;
     set(sd.date, `${sd.label}: ${fmtNum(km)} km como ${TYPE_LABEL[sd.kind] || 'fondo'} de la semana${easyTag && sd.kind === 'long' ? ` (${easyTag})` : ''}.`);
-    if (sd.kind === 'long' && long && long.date !== sd.date) set(long.date, `Fondo ${fmtNum(long.distanceKm)} km → descanso o suave corto (el fondo ya fue el ${dayLabel(sd.date)}).`);
+    if (sd.kind === 'long' && long && long.date !== sd.date) set(long.date, `${sessionName(long)} → descanso o suave corto (el fondo ya fue el ${dayLabel(sd.date)}).`);
   }
 
   // Carreras y eventos de la semana
@@ -231,11 +236,11 @@ function eventAdvice(e, { verdict, profile, plan, long, factor, easyTag }) {
   const downhill = kneeDown && e.kind === 'trail' ? ' Camina las bajadas.' : '';
   if (long && km >= long.distanceKm * 0.6) {
     out.push([e.date, `${name} ${fmtNum(km)} km: la corres como tu fondo, suave${easyTag ? ` (${easyTag})` : ''}, sin competir.${downhill}`]);
-    if (long.date !== e.date) out.push([long.date, `Fondo ${fmtNum(long.distanceKm)} km → descanso (el fondo es ${name}).`]);
+    if (long.date !== e.date) out.push([long.date, `${sessionName(long)} → descanso (el fondo es ${name}).`]);
   } else {
     const quality = plan.find((s) => ['quality', 'tempo', 'intervals'].includes(s.type));
     out.push([e.date, `${name} ${fmtNum(km)} km: la corres como calidad, como mucho a ritmo maratón${marathonPace ? ` (${marathonPace})` : ''}.${downhill}`]);
-    if (quality && quality.date !== e.date) out.push([quality.date, `${cap(TYPE_LABEL[quality.type])} → rodaje suave ${fmtNum(quality.distanceKm)} km (la calidad es ${name}).`]);
+    if (quality && quality.date !== e.date) out.push([quality.date, `${cap(TYPE_LABEL[quality.type])} → rodaje suave${kmLabel(quality) ? ` ${kmLabel(quality)}` : ''} (la calidad es ${name}).`]);
   }
   if (sameDay && !isRun(sameDay) && sameDay.type === 'rest') {
     // la carrera cae en el día de descanso: el día siguiente pasa a descanso

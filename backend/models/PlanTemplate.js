@@ -7,6 +7,7 @@ const templateSessionSchema = new mongoose.Schema({
   day: { type: Number, required: true, min: 0 },
   type: { type: String, default: 'easy' },
   distanceKm: Number,
+  kmEstimated: Boolean, // km aproximados (series, técnica, por tiempo o pasos): ver utils/sessionKm.js
   title: String,
   description: String,
   gymRoutine: String,

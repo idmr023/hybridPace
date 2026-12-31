@@ -543,6 +543,7 @@ async function resolveIntent(intent, user, models, { noStrava = false } = {}) {
       const plan = noStrava ? require('../utils/coachTools').planWithoutStrava(found) : found;
       if (!plan) return '📅 Aún no tienes un plan. Créalo en **Explorar → Plan de carrera**: eliges tu carrera (5K, 10K, 21K o 42K), la fecha y los días por semana, y te armo el calendario.';
       const { localDateStr, sessionForDate, planProgress } = require('./planGenerator');
+      const { kmLabel } = require('../utils/sessionKm');
       const today = localDateStr(new Date(), plan.tzOffsetMin);
       const s = sessionForDate(plan, today);
       const prog = planProgress(plan, today);
@@ -558,10 +559,10 @@ async function resolveIntent(intent, user, models, { noStrava = false } = {}) {
         ? `\n🏋️ **${s ? 'Además, gimnasio' : 'Hoy toca gimnasio'}: ${gymName}**${routine?.exercises?.length ? ` — ${gymExercisesText(routine.exercises)}` : ''}`
         : '';
       const head = s
-        ? `📅 **Hoy toca: ${s.title}** — ${s.distanceKm} km. ${s.description}${s.done ? ' ✅ ¡Ya la hiciste!' : ''}`
+        ? `📅 **Hoy toca: ${s.title}**${kmLabel(s) ? ` — ${kmLabel(s)}` : ''}. ${s.description}${s.done ? ' ✅ ¡Ya la hiciste!' : ''}`
         : gymName
           ? '📅 Hoy no corres según tu plan.'
-          : `📅 Hoy es **descanso** en tu plan.${prog.next ? ` Próxima sesión: **${prog.next.title}** (${prog.next.distanceKm} km) el ${prog.next.date}.` : ''}`;
+          : `📅 Hoy es **descanso** en tu plan.${prog.next ? ` Próxima sesión: **${prog.next.title}**${kmLabel(prog.next) ? ` (${kmLabel(prog.next)})` : ''} el ${prog.next.date}.` : ''}`;
       return `${head}${gymLine}\nFaltan **${days} días** para tu ${plan.goalLabel}${plan.raceName ? ` (${plan.raceName})` : ''}. Cumplimiento: ${prog.adherence ?? 0} %.`;
     }
 

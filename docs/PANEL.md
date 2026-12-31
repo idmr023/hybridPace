@@ -224,11 +224,27 @@ pegado trae tres partes opcionales que se separan solas
 | `runs` | Rutinas de correr (series, tempo…) | `RunWorkout` (si el nombre existe, se omite) |
 
 - **Clasificación.** El prompt pide poner cada ejercicio en UNA parte:
-  correr con km → `plan`; fuerza, core, movilidad → `gym`; técnica de carrera
+  correr (con o sin km) → `plan`; fuerza, core, movilidad → `gym`; técnica de carrera
   (skipping, talones, rodillas arriba, pasos al muslo, progresivos…) → `runs`
   con pasos `drill` (`name`, `sets`, `m` o `seconds`). Si la IA igual mete
   técnica en `gym`, `splitGym` la saca (por nombre, `kind` o por venir en
   metros) a una rutina de correr «Técnica · <rutina>».
+- **Sin km exactos.** Series, cuestas, fartlek, escaleras, técnica, por tiempo
+  o contando pasos no traen una distancia cerrada: el día entra igual al plan
+  con `kmEstimated: true` (`backend/utils/sessionKm.js`). Los km se aproximan,
+  en este orden: lo que diga el plan ("8-10" → 9, "aprox 8"), su rutina de
+  `runs`, los minutos (`min`, a 6:30/km) o el texto ("15 min + 6x800 rec 2' +
+  10 min"). Si no hay de dónde sacarlos quedan en 0 y se muestra sin km: no se
+  inventan. En la app se ven con "≈" (`planKm` en `rf_common.dart`).
+  - Marcar como hecha: con km exactos hace falta el 60 %; con `kmEstimated`
+    vale cualquier carrera de ese día (`coversSession`), y el coach no reclama
+    la diferencia. Si el coach cambia los km de la sesión, deja de ser aproximada.
+  - Siguen fuera ("días sin usar"): sin fecha, otros deportes sin km («no es de
+    correr»), filas que no hablan de correr, una carrera sin km ni meta («sin
+    km») y más de 100 km («km fuera de rango»).
+  - Rutinas de `runs`: un paso sin distancia ni tiempo ya no invalida la rutina;
+    lleva un tiempo aproximado (`FALLBACK_MIN`) y la vista previa lo avisa
+    (`estimated`). La técnica puede ir por pasos (`"reps": "20 pasos"`).
 - **Por tiempo.** Lo que se aguanta (plancha, isométricos) va con
   `"seconds": 30`; también se aceptan reps "30s", "30 seg", "0:30", "1 min"
   o "30''". Todo se guarda como reps "30s", que en la app activa la cuenta
