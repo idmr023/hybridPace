@@ -117,13 +117,18 @@ Color shade(Color color, V3 normal, V3 light) {
 List<Tri2> renderFaces(Iterable<Face3> faces, Camera3 cam) {
   final out = <Tri2>[];
   final light = cam.light;
+  final eye = cam.position;
+  final w = cam.viewport.width, h = cam.viewport.height;
   for (final f in faces) {
-    if (!cam.sees(f)) continue;
     var n = f.normal;
-    if (n.dot(cam.position - f.pts[0]) < 0) n = n * -1;
+    final front = n.dot(eye - f.pts[0]) > 0;
+    if (!front && !f.twoSided) continue;
+    if (!front) n = n * -1;
+    final p = [for (final v in f.pts) cam.project(v)];
+    // De cerca, casi toda la montaña queda fuera de la pantalla.
+    if (p.every((o) => o.dx < 0) || p.every((o) => o.dx > w) || p.every((o) => o.dy < 0) || p.every((o) => o.dy > h)) continue;
     final color = f.flat ? f.color : shade(f.color, n, light);
     final depth = cam.depth(f.center);
-    final p = [for (final v in f.pts) cam.project(v)];
     out.add(Tri2(p[0], p[1], p[2], color, depth));
     if (p.length == 4) out.add(Tri2(p[0], p[2], p[3], color, depth));
   }
@@ -163,11 +168,11 @@ class MountainShape {
   factory MountainShape.of(String kind, String key) {
     final seed = key.codeUnits.fold<int>(7, (a, c) => (a * 31 + c) % 9973);
     return switch (kind) {
-      'duna' => MountainShape(sharpness: 0.82, rough: 0.45, topRadius: 0.06, seed: seed),
-      'volcan' => MountainShape(sharpness: 1.05, rough: 0.6, topRadius: 0.11, seed: seed),
-      'selva' => MountainShape(sharpness: 1.0, rough: 1.1, topRadius: 0.07, seed: seed),
-      'puna' => MountainShape(sharpness: 0.95, rough: 0.8, topRadius: 0.08, seed: seed),
-      _ => MountainShape(seed: seed),
+      'duna' => MountainShape(height: 1.2, baseRadius: 0.5, sharpness: 0.82, rough: 0.45, topRadius: 0.06, seed: seed),
+      'volcan' => MountainShape(height: 1.35, baseRadius: 0.5, sharpness: 1.05, rough: 0.6, topRadius: 0.1, seed: seed),
+      'selva' => MountainShape(height: 1.5, sharpness: 1.0, rough: 1.1, topRadius: 0.07, seed: seed),
+      'puna' => MountainShape(height: 1.35, baseRadius: 0.5, sharpness: 0.95, rough: 0.8, topRadius: 0.08, seed: seed),
+      _ => MountainShape(height: 1.5, seed: seed),
     };
   }
 
@@ -206,8 +211,8 @@ List<Face3> groundFaces(Color color, {int segments = 36, double radius = 0.72}) 
 
 /// Malla de la montaña: anillos de abajo arriba (uno exacto en cada límite de
 /// tramo, para que los colores corten limpio).
-List<Face3> mountainFaces(MountainShape shape, List<ZoneBand> zones, {int segments = 18}) {
-  final fracs = <double>{for (var i = 0; i <= 10; i++) i / 10, for (final z in zones) z.to.clamp(0.0, 1.0)}.toList()..sort();
+List<Face3> mountainFaces(MountainShape shape, List<ZoneBand> zones, {int segments = 28, int rings = 16}) {
+  final fracs = <double>{for (var i = 0; i <= rings; i++) i / rings, for (final z in zones) z.to.clamp(0.0, 1.0)}.toList()..sort();
   Color colorAt(double f) => zones.firstWhere((z) => f < z.to, orElse: () => zones.isEmpty ? const ZoneBand(1, Color(0xFF55555A)) : zones.last).color;
   V3 at(int ring, int seg) => shape.surface(fracs[ring], seg % segments * 2 * math.pi / segments);
 
@@ -237,9 +242,10 @@ List<Face3> mountainFaces(MountainShape shape, List<ZoneBand> zones, {int segmen
 /// Con [me] (mi posición en la lista), yo voy el primero en mi sitio del sendero
 /// y a los que caerían detrás de la montaña se los trae a la cara que miro al abrir:
 /// nadie se pierde de vista si caben. Cuando ya no caben, siguen alrededor.
-List<double> climberAngles(MountainShape shape, List<double> fracs, {int? me, double spacing = 0.085, double heightGap = 0.09}) {
+/// [lean] = cuánto se abre la mirada hacia un lado de mí (ver [SummitView.side]).
+List<double> climberAngles(MountainShape shape, List<double> fracs, {int? me, double spacing = 0.085, double heightGap = 0.09, double lean = 0}) {
   final order = List<int>.generate(fracs.length, (i) => i)..sort((a, b) => fracs[b].compareTo(fracs[a]));
-  final front = me == null ? null : shape.trailAngle(fracs[me].clamp(0.0, 1.0));
+  final front = me == null ? null : shape.trailAngle(fracs[me].clamp(0.0, 1.0)) + lean;
   if (me != null) order..remove(me)..insert(0, me);
   final out = List<double>.filled(fracs.length, 0);
   final placed = <(double, double)>[]; // (frac, ángulo)
@@ -501,8 +507,153 @@ List<Face3> placeFaces(List<Face3> faces, {required V3 feet, required double fac
   return [for (final f in faces) Face3([for (final p in f.pts) move(p)], f.color, twoSided: f.twoSided, flat: f.flat)];
 }
 
+// ───── Mirada ─────
+
+/// Hacia dónde se mira en La Expedición. De cerca ([zoom] 0) la cámara va
+/// pegada a la ladera, a la altura [level], un poco de costado para que se vea
+/// también el paisaje; de lejos ([zoom] 1) entra la montaña entera.
+class SummitView {
+  final double yaw;
+  final double level;
+  final double zoom;
+  const SummitView({required this.yaw, this.level = 0, this.zoom = 0});
+
+  /// Cuánto de costado se mira la ladera (radianes).
+  static const side = 1.0;
+
+  /// Alto de una persona en la montaña, en las mismas unidades que su alto.
+  static const person = 0.1;
+  static const _near = 1.5, _far = 3.2;
+
+  /// Píxeles por unidad de cerca: la persona ocupa casi un cuarto del alto.
+  static double nearScale(Size size) => (size.height * 0.25).clamp(84.0, 150.0) / person;
+
+  /// Píxeles por unidad para que quepa toda, a lo ancho y a lo alto. [foot] =
+  /// lo que tapan los botones de abajo.
+  static double farScale(Size size, MountainShape shape, {double foot = 0}) {
+    final wide = (size.width - 16) * 0.46 / shape.baseRadius;
+    final tall = (size.height - foot - 50) * 0.8 / shape.height;
+    return math.max(20.0, math.min(wide, tall));
+  }
+
+  double scale(Size size, MountainShape shape, {double foot = 0}) =>
+      nearScale(size) * math.pow(farScale(size, shape, foot: foot) / nearScale(size), zoom).toDouble();
+
+  Camera3 camera(Size size, MountainShape shape, {double foot = 0, double? centerY}) {
+    double mix(double a, double b) => a + (b - a) * zoom;
+    final distance = mix(_near, _far);
+    final close = shape.surface(level, yaw - side) + V3(0, person * 0.6, 0);
+    final all = V3(0, shape.height * 0.47, 0);
+    return Camera3(
+      yaw: yaw,
+      viewport: size,
+      distance: distance,
+      focal: scale(size, shape, foot: foot) * distance,
+      pitch: mix(0.13, 0.26),
+      target: close * (1 - zoom) + all * zoom,
+      centerY: centerY ?? mix(0.54 - foot * 0.25 / size.height, 0.56 - foot * 0.5 / size.height),
+    );
+  }
+
+  /// La mirada tras arrastrar [delta] píxeles: la montaña sigue al dedo.
+  SummitView drag(Offset delta, Size size, MountainShape shape) {
+    final s = scale(size, shape);
+    final r = shape.radius(level, yaw - side);
+    final turn = (1 / (r * s * (0.5 + 0.5 * zoom))).clamp(0.002, 0.012);
+    return SummitView(
+      yaw: yaw + delta.dx * turn,
+      level: (level + delta.dy * (1 - zoom) / (s * shape.height)).clamp(0.0, 1.0),
+      zoom: zoom,
+    );
+  }
+
+  /// La mirada tras separar o juntar dos dedos ([factor] > 1 acerca).
+  SummitView pinch(double factor, Size size, MountainShape shape) {
+    final range = math.log(nearScale(size) / farScale(size, shape));
+    if (range < 0.05 || factor <= 0) return this;
+    return SummitView(yaw: yaw, level: level, zoom: (zoom - math.log(factor) / range).clamp(0.0, 1.0));
+  }
+
+  static SummitView lerp(SummitView a, SummitView b, double t) => SummitView(
+        yaw: a.yaw + (b.yaw - a.yaw) * t,
+        level: a.level + (b.level - a.level) * t,
+        zoom: a.zoom + (b.zoom - a.zoom) * t,
+      );
+
+  /// Cuánto se parecen dos miradas (0 = iguales), para saber qué botón marcar.
+  double distanceTo(SummitView o) => (math.sin((yaw - o.yaw) / 2).abs() * 2) + (level - o.level).abs() * 4 + (zoom - o.zoom).abs() * 2;
+}
+
+// ───── Lo que hay en la ladera ─────
+
+/// Pirámide de [sides] lados con la base en [c].
+List<Face3> cone(V3 c, double radius, double height, Color color, {int sides = 5, double turn = 0}) {
+  final top = c + V3(0, height, 0);
+  final ring = [for (var i = 0; i < sides; i++) c + V3(radius * math.cos(turn + i * 2 * math.pi / sides), 0, radius * math.sin(turn + i * 2 * math.pi / sides))];
+  return [for (var i = 0; i < sides; i++) Face3([ring[i], top, ring[(i + 1) % sides]], color)];
+}
+
+/// Una planta o piedra de la ladera, ya armada.
+class Prop3 {
+  final double frac;
+  final double angle;
+  final V3 feet;
+  final List<Face3> faces;
+  const Prop3(this.frac, this.angle, this.feet, this.faces);
+}
+
+/// Plantas abajo, piedras en medio y bloques de hielo en la nieve: de cerca dan
+/// el tamaño de la montaña. Siempre en el mismo sitio (salen de la semilla) y
+/// nunca encima del sendero.
+List<Prop3> slopeProps(MountainShape shape, {required String Function(double frac) zoneAt, required String plant, required Color plantColor, required Color Function(String kind) zoneColor, int count = 150}) {
+  final rnd = math.Random(shape.seed);
+  final out = <Prop3>[];
+  Color darker(Color c, double k) => Color.from(alpha: 1, red: c.r * k, green: c.g * k, blue: c.b * k);
+  for (var i = 0; i < count; i++) {
+    // Más abajo que arriba: la base es más ancha.
+    final f = 0.01 + 0.9 * math.pow(rnd.nextDouble(), 1.35).toDouble();
+    final a = rnd.nextDouble() * 2 * math.pi;
+    final size = 0.7 + rnd.nextDouble() * 0.7;
+    final turn = rnd.nextDouble() * math.pi;
+    final r = shape.radius(f, a);
+    // Lejos del sendero, en cualquiera de sus vueltas.
+    var clear = true;
+    for (var lap = -1; lap <= shape.turns.ceil(); lap++) {
+      final tf = (a + lap * 2 * math.pi) / (shape.turns * 2 * math.pi);
+      if (tf >= -0.05 && tf <= 1.05 && (tf - f).abs() * shape.height < 0.11) clear = false;
+    }
+    if (!clear || r < 0.1) continue;
+    final feet = shape.surface(f, a, lift: -0.006);
+    final kind = zoneAt(f);
+    final faces = switch (kind) {
+      'nieve' => cone(feet, 0.03 * size, 0.045 * size, const Color(0xFFFFFFFF), sides: 4, turn: turn),
+      'frio' || 'pared' => cone(feet, 0.032 * size, 0.036 * size, darker(zoneColor(kind), 0.8), turn: turn),
+      _ => switch (plant) {
+          'tree' => [
+              ...box(feet + const V3(-0.006, 0, -0.006), feet + V3(0.006, 0.035 * size, 0.006), const Color(0xFF6B4A2E)),
+              ...cone(feet + V3(0, 0.025 * size, 0), 0.042 * size, 0.07 * size, plantColor, turn: turn),
+              ...cone(feet + V3(0, 0.06 * size, 0), 0.03 * size, 0.06 * size, plantColor, turn: turn),
+            ],
+          'cactus' when i % 3 == 0 => [
+              ...box(feet + const V3(-0.008, 0, -0.008), feet + V3(0.008, 0.075 * size, 0.008), plantColor),
+              ...box(feet + V3(-0.028, 0.03 * size, -0.006), feet + V3(-0.016, 0.06 * size, 0.006), plantColor),
+              ...box(feet + V3(-0.028, 0.03 * size, -0.006), feet + V3(0, 0.042 * size, 0.006), plantColor),
+            ],
+          'ichu' when i % 2 == 0 => cone(feet, 0.02 * size, 0.035 * size, plantColor, turn: turn),
+          _ => cone(feet, 0.03 * size, 0.026 * size, darker(zoneColor(kind), 0.78), turn: turn),
+        },
+    };
+    out.add(Prop3(f, a, feet, faces));
+  }
+  return out;
+}
+
 /// Hasta dónde se reparte a la gente a cada lado de quien mira (radianes).
 const frontArc = 1.1;
+
+/// Lo que está justo detrás del borde: se pinta antes que la montaña, así asoma
+/// en vez de aparecer de golpe.
+bool peeksBehind(double angle, double frac, double yaw) => !facesCamera(angle, frac, yaw) && math.cos(angle - yaw) > -0.45;
 
 /// ¿Se ve desde la cámara quien está en ese ángulo de la montaña? Los de la
 /// cumbre se ven desde cualquier lado.

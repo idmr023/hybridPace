@@ -184,7 +184,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
             if (_data != null && _data!['enabled'] == false)
               Padding(
                 padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
-                child: Text('Activa «Retos entre amigos» en Perfil → Funciones de la app para agregar amigos.',
+                child: Text('Activa «Retos entre amigos» en Menú → Mi cuenta → Funciones de la app para agregar amigos.',
                     style: TextStyle(color: AppTheme.grey)),
               ),
             Padding(

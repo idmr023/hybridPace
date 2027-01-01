@@ -5,7 +5,7 @@ import '../config/theme.dart';
 import '../providers/auth_provider.dart';
 import '../services/local_data_cleaner.dart';
 
-/// Eliminar la cuenta (Perfil → Cuenta): dice qué se borra y qué no, y pide la
+/// Eliminar la cuenta (Menú → Mi cuenta): dice qué se borra y qué no, y pide la
 /// contraseña. `POST /api/auth/delete-account`, ver docs/PUBLIC_WEB.md.
 class DeleteAccountScreen extends StatefulWidget {
   /// Devuelve null si se eliminó, o el mensaje de error. Inyectable en tests.

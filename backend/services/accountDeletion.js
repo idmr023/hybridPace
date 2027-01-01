@@ -25,7 +25,7 @@ const TrackingLocation = require('../models/TrackingLocation');
 const TrackingSession = require('../models/TrackingSession');
 const TrainingGroup = require('../models/TrainingGroup');
 
-// Eliminar la cuenta (Perfil → Cuenta → Eliminar cuenta). Borra todo lo del
+// Eliminar la cuenta (Menú → Mi cuenta → Eliminar cuenta). Borra todo lo del
 // usuario y lo saca de lo que comparte con otros (clubes, retos, grupos),
 // sin romper lo ajeno. El usuario se borra al final: si algo falla a mitad,
 // puede volver a intentarlo. Ver docs/PUBLIC_WEB.md.

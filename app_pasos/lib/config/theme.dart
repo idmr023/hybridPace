@@ -1,5 +1,6 @@
 import 'dart:ui' show FontFeature;
 
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -446,25 +447,6 @@ class AppTheme {
         shape: _shape,
         extendedTextStyle: buttonText,
       ),
-      navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: background,
-        surfaceTintColor: Colors.transparent,
-        indicatorColor: Colors.transparent,
-        height: 62,
-        elevation: 0,
-        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-        labelTextStyle: WidgetStateProperty.resolveWith(
-          (s) => TextStyle(
-            fontFamily: fontFamily,
-            fontSize: 11,
-            fontWeight: s.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
-            color: s.contains(WidgetState.selected) ? white : darkGrey,
-          ),
-        ),
-        iconTheme: WidgetStateProperty.resolveWith(
-          (s) => IconThemeData(size: 22, color: s.contains(WidgetState.selected) ? primary : darkGrey),
-        ),
-      ),
       tabBarTheme: TabBarThemeData(
         labelColor: white,
         unselectedLabelColor: darkGrey,
@@ -579,7 +561,13 @@ class AppTheme {
       badgeTheme: BadgeThemeData(backgroundColor: primary, textColor: Colors.white),
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
+          // Cada pantalla entra deslizándose, igual en el celular y en la web;
+          // en iPhone queda la suya, que se cierra arrastrando.
           TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.windows: FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.linux: FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
         },
       ),
     );

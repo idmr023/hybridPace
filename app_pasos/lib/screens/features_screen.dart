@@ -7,7 +7,7 @@ import '../providers/auth_provider.dart';
 import '../widgets/feature_tile.dart';
 import '../widgets/neon_button.dart';
 
-/// Perfil → Funciones de la app: para qué usa la app esta cuenta. Lo que se
+/// Menú → Mi cuenta → Funciones de la app: para qué usa la app esta cuenta. Lo que se
 /// apaga deja de verse (pestañas, deportes y accesos); no se borra ningún dato.
 class FeaturesScreen extends StatefulWidget {
   const FeaturesScreen({super.key});

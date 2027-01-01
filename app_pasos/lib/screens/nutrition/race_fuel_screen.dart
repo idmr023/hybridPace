@@ -122,7 +122,7 @@ class _RaceFuelScreenState extends State<RaceFuelScreen> {
                   if (r?['weightKg'] == null && r != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 4),
-                      child: Text('Registra tu peso (Perfil → Peso y medidas) para ver los gramos.', style: AppTheme.bodySmall.copyWith(color: AppTheme.gold)),
+                      child: Text('Registra tu peso (Anotar → Mi peso) para ver los gramos.', style: AppTheme.bodySmall.copyWith(color: AppTheme.gold)),
                     ),
                   if (_error != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(_error!, style: AppTheme.bodySmall.copyWith(color: AppTheme.error))),
                 ]),

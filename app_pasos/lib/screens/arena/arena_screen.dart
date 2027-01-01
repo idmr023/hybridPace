@@ -150,7 +150,7 @@ class _ArenaScreenState extends State<ArenaScreen> {
           if (_data!['enabled'] == false)
             Padding(
               padding: EdgeInsets.only(bottom: 8),
-              child: Text('Activa «Retos entre amigos» en Perfil → Funciones de la app para crear o unirte a retos.',
+              child: Text('Activa «Retos entre amigos» en Menú → Mi cuenta → Funciones de la app para crear o unirte a retos.',
                   style: TextStyle(color: AppTheme.grey)),
             ),
           OutlinedButton.icon(

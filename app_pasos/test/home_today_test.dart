@@ -1,7 +1,6 @@
 import 'package:app_pasos/config/theme.dart';
 import 'package:app_pasos/models/user.dart';
 import 'package:app_pasos/providers/auth_provider.dart';
-import 'package:app_pasos/screens/search_screen.dart';
 import 'package:app_pasos/services/app_places.dart';
 import 'package:app_pasos/services/run_features_api.dart';
 import 'package:app_pasos/services/today_live.dart';
@@ -267,7 +266,7 @@ void main() {
     expect(t.takeException(), isNull);
     await t.pumpWidget(_app(const HomePlaces(), scale: 2));
     await t.pumpAndSettle();
-    expect(find.text('Buscar otra cosa'), findsOneWidget);
+    expect(find.text('Afiches'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 
@@ -311,9 +310,9 @@ void main() {
 
     test('lo que más usas: entra a la tercera vez y no repite la barra de abajo', () {
       List<String> top(List<String> uses, {User? u, Set<String> hidden = const {'gym', 'live'}}) => [for (final p in PlaceUses.top(uses, u, hidden: hidden)) p.id];
-      expect(top([]), ['duels', 'nutrition', 'posters']);
-      expect(top(['wallet', 'wallet']), ['duels', 'nutrition', 'posters']);
-      expect(top(['wallet', 'wallet', 'wallet', 'gym', 'gym', 'gym']), ['wallet', 'duels', 'nutrition']);
+      expect(top([]), ['duels', 'training', 'posters']);
+      expect(top(['wallet', 'wallet']), ['duels', 'training', 'posters']);
+      expect(top(['wallet', 'wallet', 'wallet', 'gym', 'gym', 'gym']), ['wallet', 'duels', 'training']);
       expect(top([...List.filled(3, 'wallet'), ...List.filled(5, 'plan'), ...List.filled(3, 'clubs')]), ['plan', 'clubs', 'wallet']);
       expect(top([], u: _user(['gym'])), ['posters', 'week', 'clubs']);
     });
@@ -325,28 +324,6 @@ void main() {
       final uses = await PlaceUses.load();
       expect(uses.length, 40);
       expect(uses, isNot(contains('viejo')));
-    });
-
-    testWidgets('el buscador: grupos, resultados y salida si no hay nada', (t) async {
-      AppPlace? picked;
-      await t.pumpWidget(_app(Builder(
-        builder: (context) => TextButton(
-          onPressed: () async => picked = await Navigator.push<AppPlace>(context, MaterialPageRoute(builder: (_) => const SearchScreen())),
-          child: const Text('abrir'),
-        ),
-      )));
-      await t.tap(find.text('abrir'));
-      await t.pumpAndSettle();
-      expect(find.text('Entrenar'), findsOneWidget);
-      expect(find.byKey(const ValueKey('place-plan')), findsOneWidget);
-      await t.enterText(find.byKey(const ValueKey('search-box')), 'zzzz');
-      await t.pumpAndSettle();
-      expect(find.byKey(const ValueKey('result-coach')), findsOneWidget);
-      await t.enterText(find.byKey(const ValueKey('search-box')), 'kilos');
-      await t.pumpAndSettle();
-      await t.tap(find.byKey(const ValueKey('result-body')));
-      await t.pumpAndSettle();
-      expect(picked?.id, 'body');
     });
   });
 }

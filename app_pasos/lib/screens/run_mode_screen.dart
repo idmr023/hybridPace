@@ -10,7 +10,7 @@ import 'main_shell.dart';
 import 'run_features/clubs_screen.dart';
 import 'run_features/rf_common.dart';
 
-/// Perfil → Cuenta → ¿Cómo corres?: por mi cuenta (la app con el color de
+/// Menú → Mi cuenta → ¿Cómo corres?: por mi cuenta (la app con el color de
 /// HybridPace) o con uno de mis clubes como principal («modo club»: la app
 /// toma su color, si usa el tema de serie, y pone lo del club primero en Inicio).
 class RunModeScreen extends StatefulWidget {

@@ -6,6 +6,7 @@ import 'package:app_pasos/services/summit_api.dart';
 import 'package:app_pasos/services/summit_live.dart';
 import 'package:app_pasos/utils/summit_3d.dart';
 import 'package:app_pasos/utils/summit_layout.dart';
+import 'package:app_pasos/utils/summit_place.dart';
 import 'package:app_pasos/widgets/summit_home_card.dart';
 import 'package:app_pasos/widgets/climber_avatar.dart';
 import 'package:app_pasos/widgets/summit_mountain.dart';
@@ -103,11 +104,22 @@ class _FakeApi extends SummitApi {
   Future<void> cheer(String userId) async => cheered.add(userId);
 }
 
-Future<void> _open(WidgetTester tester, Widget screen) async {
-  tester.view.physicalSize = const Size(420, 2600);
+Future<void> _open(WidgetTester tester, Widget screen, {Size size = const Size(420, 2600)}) async {
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(MaterialApp(home: screen));
+  await tester.pumpAndSettle();
+}
+
+/// Sube la hoja de detalles.
+Future<void> _details(WidgetTester tester) async {
+  await tester.tap(find.byKey(const ValueKey('summitDetails')));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _tapKey(WidgetTester tester, String key) async {
+  await tester.tap(find.byKey(ValueKey(key)));
   await tester.pumpAndSettle();
 }
 
@@ -234,9 +246,82 @@ void main() {
       }
     });
 
+    test('con la mirada de costado también abren todos a la vista', () {
+      for (var mine = 0; mine <= 20; mine++) {
+        final fracs = [mine / 20, for (var i = 0; i < 7; i++) i / 7];
+        final angles = climberAngles(shape, fracs, me: 0, spacing: 0.09, heightGap: 0.13, lean: SummitView.side);
+        expect(angles[0], shape.trailAngle(mine / 20));
+        for (var i = 0; i < fracs.length; i++) {
+          expect(facesCamera(angles[i], fracs[i], angles[0] + SummitView.side), isTrue, reason: 'yo a ${fracs[0]}, otro a ${fracs[i]}');
+        }
+      }
+    });
+
     test('si no caben delante, siguen alrededor en vez de amontonarse', () {
       final angles = climberAngles(shape, List.filled(30, 0.6), me: 0);
       expect(angles.map((a) => a.toStringAsFixed(3)).toSet().length, greaterThan(20));
+    });
+  });
+
+  group('la cámara', () {
+    final shape = MountainShape.of('nevado', 'huascaran');
+
+    test('de cerca se me ve grande y a media pantalla; de lejos entra toda', () {
+      for (final size in const [Size(320, 380), Size(360, 560), Size(420, 760), Size(900, 700)]) {
+        for (final f in [0.0, 0.3, 0.8, 1.0]) {
+          final view = SummitView(yaw: shape.trailAngle(f) + SummitView.side, level: f);
+          final cam = view.camera(size, shape, foot: 64);
+          final feet = cam.project(shape.surface(f, shape.trailAngle(f)));
+          final head = cam.project(shape.surface(f, shape.trailAngle(f)) + const V3(0, SummitView.person, 0));
+          expect(feet.dx, closeTo(size.width / 2, 2));
+          expect(feet.dy, inInclusiveRange(size.height * 0.4, size.height * 0.72));
+          expect(feet.dy - head.dy, greaterThan(75), reason: '$size');
+          // La montaña mide varias pantallas.
+          expect(view.scale(size, shape) * shape.height, greaterThan(size.height * 1.8));
+        }
+        for (final kind in ['nevado', 'duna', 'volcan', 'selva', 'puna']) {
+          final m = MountainShape.of(kind, kind);
+          final all = const SummitView(yaw: 1, zoom: 1).camera(size, m, foot: 64);
+          expect(all.project(V3(0, m.height + 0.2, 0)).dy, greaterThan(0), reason: 'bandera, $kind $size');
+          expect(all.project(V3(m.baseRadius * 0.9, 0, 0)).dy, lessThan(size.height - 50), reason: 'base, $kind $size');
+        }
+      }
+    });
+
+    test('arrastrar sube, baja y gira; dos dedos alejan; nunca se sale', () {
+      const size = Size(360, 560);
+      const v = SummitView(yaw: 1, level: 0.4);
+      expect(v.drag(const Offset(0, 200), size, shape).level, greaterThan(0.45));
+      expect(v.drag(const Offset(0, -200), size, shape).level, lessThan(0.35));
+      expect(v.drag(const Offset(50, 0), size, shape).yaw, greaterThan(1));
+      expect(v.drag(const Offset(0, 99999), size, shape).level, 1);
+      expect(v.drag(const Offset(0, -99999), size, shape).level, 0);
+      expect(v.pinch(0.5, size, shape).zoom, greaterThan(0.2));
+      expect(v.pinch(0.001, size, shape).zoom, 1);
+      expect(v.pinch(9, size, shape).zoom, 0);
+    });
+
+    test('cada montaña tiene su paisaje, distinto de los demás', () {
+      const server = {'huascaran': 'nevado', 'cerro_blanco': 'duna', 'misti': 'volcan', 'machu_picchu': 'selva', 'vinicunca': 'puna', 'alpamayo': 'nevado'};
+      for (final e in server.entries) {
+        final p = SummitPlace.of(e.key, e.value);
+        expect(p.key, e.key);
+        expect(p.zones.keys, containsAll(summitZoneColors.keys));
+      }
+      expect({for (final p in SummitPlace.all) p.sky.last}.length, server.length);
+      expect({for (final p in SummitPlace.all) p.ground}.length, server.length);
+      expect(SummitPlace.of('nueva', 'duna').key, 'cerro_blanco'); // sin paisaje propio, el de su tipo
+      expect(SummitPlace.of('nueva', '').key, 'huascaran');
+    });
+
+    test('las plantas y piedras no pisan el sendero', () {
+      final props = slopeProps(shape, zoneAt: (_) => 'base', plant: 'tree', plantColor: const Color(0xFF00FF00), zoneColor: (_) => const Color(0xFF888888));
+      expect(props.length, greaterThan(30));
+      for (final p in props) {
+        for (var i = 0; i <= 200; i++) {
+          expect((shape.trail(i / 200) - p.feet).length, greaterThan(0.03));
+        }
+      }
     });
   });
 
@@ -288,10 +373,13 @@ void main() {
       expect(find.byKey(const ValueKey('summitName')), findsOneWidget);
       expect(find.text('Expedición Huascarán'), findsOneWidget);
       expect(find.textContaining('QUEDAN 4 DÍAS'), findsOneWidget);
+      expect(find.text('Vas al 31 %. Te faltan 2.565 m para la cima.'), findsOneWidget);
+      expect(find.text('TÚ'), findsOneWidget);
+      await _tapKey(tester, 'summit3dAll');
       for (final id in ['me', 'ana', 'beto']) {
         expect(find.byKey(ValueKey('climber_$id')), findsOneWidget);
       }
-      expect(find.text('TÚ'), findsOneWidget);
+      await _details(tester);
       expect(find.textContaining('Hoy llevas el 50 %'), findsOneWidget);
       expect(find.byKey(const ValueKey('summitWarning_gear')), findsOneWidget);
       expect(find.textContaining('sube a la mitad'), findsWidgets);
@@ -307,8 +395,8 @@ void main() {
     testWidgets('tocar a alguien en la montaña abre su ficha y se le puede animar', (tester) async {
       final api = _FakeApi(_state());
       await _open(tester, SummitScreen(api: api, buy: (_, _) async => false));
-      await tester.tap(find.byKey(const ValueKey('climber_ana')));
-      await tester.pumpAndSettle();
+      await _tapKey(tester, 'summit3dAll');
+      await _tapKey(tester, 'climber_ana');
       expect(find.byKey(const ValueKey('climberSheetName')), findsOneWidget);
       expect(find.byKey(const ValueKey('climberChallenge')), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('climberCheer')));
@@ -317,16 +405,60 @@ void main() {
       expect(find.text('Le mandaste ánimo a Ana'), findsOneWidget);
     });
 
-    testWidgets('arrastrar gira la montaña y «Volver a mí» la deja como estaba', (tester) async {
-      await _open(tester, SummitScreen(api: _FakeApi(_state()), buy: (_, _) async => false));
+    testWidgets('abre cerca de mí; se recorre con el dedo y «Yo» me devuelve', (tester) async {
+      await _open(tester, SummitScreen(api: _FakeApi(_state()), buy: (_, _) async => false), size: const Size(390, 760));
+      bool on(String key) => tester.widget<Semantics>(find.descendant(of: find.byKey(ValueKey(key)), matching: find.byType(Semantics)).first).properties.selected!;
+      final me = find.byKey(const ValueKey('climber_me'));
+      expect(on('summit3dBack'), isTrue);
+      expect(tester.getSize(me).height, greaterThan(90)); // de cerca
       expect(find.byKey(const ValueKey('summit3dHint')), findsOneWidget);
-      await tester.drag(find.byKey(const ValueKey('summit3d')), const Offset(290, 0));
-      await tester.pump();
-      expect(find.byKey(const ValueKey('climber_me')), findsNothing);
-      await tester.tap(find.byKey(const ValueKey('summit3dBack')));
+
+      // Subir la mirada: dejo de verme y desaparece la ayuda.
+      await tester.drag(find.byKey(const ValueKey('summit3d')), const Offset(0, 330));
       await tester.pumpAndSettle();
+      expect(me, findsNothing);
+      expect(on('summit3dBack'), isFalse);
+      expect(find.byKey(const ValueKey('summit3dHint')), findsNothing);
+      await _tapKey(tester, 'summit3dBack');
+      expect(me, findsOneWidget);
+
+      // Girar.
+      await tester.drag(find.byKey(const ValueKey('summit3d')), const Offset(330, 0));
+      await tester.pumpAndSettle();
+      expect(on('summit3dBack'), isFalse);
+
+      // Toda: me veo chico, con todos.
+      await _tapKey(tester, 'summit3dAll');
+      expect(on('summit3dAll'), isTrue);
+      expect(tester.getSize(me).height, lessThan(70));
+      await _tapKey(tester, 'summit3dTop');
+      expect(on('summit3dTop'), isTrue);
+    });
+
+    testWidgets('si alguien va más arriba y no se ve, el botón lleva hasta él', (tester) async {
+      await _open(tester, SummitScreen(api: _FakeApi(_state()), buy: (_, _) async => false), size: const Size(390, 760));
+      expect(find.byKey(const ValueKey('climber_ana')), findsNothing);
+      expect(find.text('Ana, más arriba'), findsOneWidget);
+      await _tapKey(tester, 'summit3dNext');
+      expect(find.byKey(const ValueKey('climber_ana')), findsOneWidget);
+      expect(find.byKey(const ValueKey('summit3dNext')), findsNothing);
+    });
+
+    testWidgets('sin animaciones abre de frente a mí, y en pantalla ancha todo a la vista', (tester) async {
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(MediaQuery(
+        data: const MediaQueryData(size: Size(1280, 800), disableAnimations: true),
+        child: MaterialApp(home: SummitScreen(api: _FakeApi(_state()), buy: (_, _) async => false)),
+      ));
+      await tester.pump();
+      await tester.pump();
+      await tester.pump();
       expect(find.byKey(const ValueKey('climber_me')), findsOneWidget);
-      expect(find.byKey(const ValueKey('summit3dBack')), findsNothing);
+      expect(find.byKey(const ValueKey('summitStatus')), findsOneWidget); // sin hoja
+      expect(find.byKey(const ValueKey('summitDetails')), findsNothing);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('mi ficha no ofrece animarme ni retarme', (tester) async {
@@ -352,6 +484,7 @@ void main() {
           },
         ),
       );
+      await _details(tester);
       await tester.tap(find.byKey(const ValueKey('summitWarningBuy')));
       await tester.pumpAndSettle();
       expect(bought, ['gear_abrigo']);
@@ -362,6 +495,7 @@ void main() {
       final api = _FakeApi(_state(canClaim: true));
       await _open(tester, SummitScreen(api: api, buy: (_, _) async => false));
       expect(find.byKey(const ValueKey('summitRival')), findsNothing);
+      await _details(tester);
       await tester.tap(find.byKey(const ValueKey('summitClaim')));
       await tester.pumpAndSettle();
       expect(api.claims, 1);
@@ -376,6 +510,7 @@ void main() {
       await _open(tester, SummitScreen(api: api, buy: (_, _) async => false));
       expect(find.textContaining('hiciste cumbre en Alpamayo'), findsOneWidget);
       api.state = _state();
+      await _details(tester);
       await tester.tap(find.byKey(const ValueKey('summitClaimLast')));
       await tester.pumpAndSettle();
       expect((api.lastClaims, api.claims), (1, 0));
@@ -384,6 +519,7 @@ void main() {
 
     testWidgets('la cumbre se comparte como afiche', (tester) async {
       await _open(tester, SummitScreen(api: _FakeApi(_state(canClaim: true)), buy: (_, _) async => false));
+      await _details(tester);
       await tester.tap(find.byKey(const ValueKey('summitShare')));
       await tester.pumpAndSettle();
       expect(find.byType(SummitPoster), findsOneWidget);
@@ -402,15 +538,20 @@ void main() {
     });
 
     testWidgets('cabe en 320 px con letra grande', (tester) async {
-      tester.view.physicalSize = const Size(320, 3600);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      await tester.pumpWidget(MediaQuery(
-        data: const MediaQueryData(size: Size(320, 3600), textScaler: TextScaler.linear(1.6)),
-        child: MaterialApp(home: SummitScreen(api: _FakeApi(_state()), buy: (_, _) async => false)),
-      ));
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
+      for (final (size, claim) in const [(Size(320, 3600), false), (Size(320, 568), false), (Size(320, 568), true), (Size(640, 360), false)]) {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(MediaQuery(
+          key: ValueKey('$size$claim'),
+          data: MediaQueryData(size: size, textScaler: const TextScaler.linear(1.6)),
+          child: MaterialApp(home: SummitScreen(api: _FakeApi(_state(canClaim: claim)), buy: (_, _) async => false)),
+        ));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: '$size');
+        await _details(tester);
+        expect(tester.takeException(), isNull, reason: '$size');
+      }
     });
   });
 }

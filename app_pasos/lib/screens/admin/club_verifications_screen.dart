@@ -6,7 +6,7 @@ import '../../services/run_features_api.dart';
 import '../../widgets/club_picker.dart';
 import '../run_features/rf_common.dart';
 
-/// Solo administradores de la plataforma (Perfil → Cuenta → Verificar
+/// Solo administradores de la plataforma (Menú → Mi cuenta → Verificar
 /// clubes): revisa que quien creó un club de verdad representa a ese team
 /// antes de que aparezca en la lista pública. El servidor rechaza a quien no
 /// sea administrador (`/api/admin`).

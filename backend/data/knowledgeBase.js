@@ -503,7 +503,7 @@ Consejo: activa "sin restricción de batería" cuando la app lo pida para que el
     title: 'La Expedición: la montaña de la semana',
     tags: ['expedicion', 'cumbre', 'cerro', 'montana', 'competencia', 'avatar', 'equipo', 'abrigo', 'crampones', 'cuerda', 'amigos', 'escalar'],
     questions: ['que es la expedicion', 'como subo la montana', 'que es la cumbre', 'como subo el cerro', 'para que sirve el equipo', 'por que mi avatar baja', 'por que subo lento', 'donde veo a mis amigos en la expedicion'],
-    answer: `**La Expedición** (Inicio o Perfil → Comunidad) es una montaña del Perú distinta cada semana que subes **entrenando**: pasos, correr, trail, bici, natación, gimnasio y pruebas.
+    answer: `**La Expedición** (en Hoy o en Menú → Jugar y compartir) es una montaña del Perú distinta cada semana que subes **entrenando**: pasos, correr, trail, bici, natación, gimnasio y pruebas.
 - Un día sube como mucho el **20 %** de la montaña: la cumbre pide constancia (unos **5 días activos**), no un solo día enorme.
 - Cada tramo (calor, lluvia, frío, nieve, pared) pide una **pieza** que compras con pasos en la billetera. El equipo **no te hace más rápido**: sin la pieza subes **a la mitad** en ese tramo.
 - Puedes descansar **2 días**. Desde el tercero sin entrenar, tu avatar se cansa y **baja un 4 % al día**, nunca por debajo del último campamento.

@@ -36,6 +36,14 @@ class _SummitScreenState extends State<SummitScreen> {
   /// Montaña plana (dibujo 2D con todos a la vista) en vez del 3D que gira.
   bool _flat = false;
 
+  final _sheet = DraggableScrollableController();
+
+  @override
+  void dispose() {
+    _sheet.dispose();
+    super.dispose();
+  }
+
   static const _gearIcons = <String, IconData>{
     'gear_gorro': Icons.wb_sunny_outlined,
     'gear_impermeable': Icons.umbrella_outlined,
@@ -140,66 +148,134 @@ class _SummitScreenState extends State<SummitScreen> {
           ? (_error == null
               ? const Center(child: CircularProgressIndicator())
               : ListView(children: [RfEmpty(icon: Icons.cloud_off, title: 'No se pudo cargar', subtitle: _error)]))
-          : RefreshIndicator(
-              onRefresh: _load,
-              child: ListView(
-                padding: const EdgeInsets.only(bottom: 32),
-                children: [
-                  if (d.lastWeek != null) _lastWeekCard(d.lastWeek!),
-                  _header(d),
-                  Container(
-                    margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                    decoration: AppTheme.panel(),
-                    clipBehavior: Clip.antiAlias,
-                    child: _flat
-                        ? SummitMountainView(mountain: d.mountain, climbers: d.climbers, onTap: (c) => _showClimber(d, c))
-                        : SummitMountain3D(mountain: d.mountain, climbers: d.climbers, onTap: (c) => _showClimber(d, c)),
-                  ),
-                  if (d.me != null) _status(d, d.me!),
-                  for (final w in d.warnings) _warning(w),
-                  if (d.canClaim || d.claimed) _summitCard(d),
-                  if (d.rival != null) _rivalCard(d.rival!),
-                  if (d.gear.isNotEmpty) ...[
-                    const SectionLabel('Equipo para esta expedición'),
-                    RowGroup(children: [for (final g in d.gear) _gearRow(g)]),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-                      child: Text(
-                        'El equipo no te hace más fuerte: te deja pasar el tramo. Sin él igual subes, pero a la mitad.',
-                        style: AppTheme.bodySmall.copyWith(color: AppTheme.grey),
-                      ),
-                    ),
-                  ],
-                  SectionLabel('Quiénes suben · ${d.climbers.length}'),
-                  RowGroup(children: [for (final c in d.climbers) _climberRow(d, c)]),
-                  if (d.cheers.isNotEmpty) ...[
-                    const SectionLabel('Te animaron esta semana'),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      child: Text(d.cheers.toSet().join(' · '), key: const ValueKey('summitCheers'), style: AppTheme.bodyMedium),
-                    ),
-                  ],
-                  if (d.next != null) _nextWeek(d.next!),
-                ],
-              ),
-            ),
+          : LayoutBuilder(builder: (context, box) => box.maxWidth >= 900 ? _wide(d, box) : _narrow(d, box)),
     );
   }
 
+  Widget _scene(SummitState d, double height, {double bottom = 0}) => _flat
+      ? SummitMountainView(mountain: d.mountain, climbers: d.climbers, onTap: (c) => _showClimber(d, c), height: height)
+      : SummitMountain3D(mountain: d.mountain, climbers: d.climbers, onTap: (c) => _showClimber(d, c), height: height, bottom: bottom);
+
+  /// Celular: la montaña llena la pantalla y los detalles van en una hoja que
+  /// se sube con el dedo (o tocando su borde).
+  Widget _narrow(SummitState d, BoxConstraints box) {
+    final h = box.maxHeight;
+    final text = MediaQuery.textScalerOf(context).scale(16) / 16;
+    // Con un premio por cobrar se ve su botón sin subir la hoja.
+    final prize = d.lastWeek != null || d.canClaim;
+    final peek = ((prize ? 300 : 142) * text).clamp(0.0, h * (prize ? 0.55 : 0.45)) / h;
+    const under = 16.0; // la montaña sigue por debajo de las esquinas de la hoja
+    return Stack(children: [
+      Positioned(left: 0, right: 0, top: 0, height: h * (1 - peek) + under, child: _scene(d, h * (1 - peek) + under, bottom: under)),
+      DraggableScrollableSheet(
+        controller: _sheet,
+        minChildSize: peek,
+        initialChildSize: peek,
+        maxChildSize: 0.95,
+        snap: true,
+        builder: (context, scroll) => Material(
+          color: AppTheme.background,
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(borderRadius: const BorderRadius.vertical(top: Radius.circular(16)), side: BorderSide(color: AppTheme.border)),
+          child: ListView(controller: scroll, padding: const EdgeInsets.only(bottom: 32), children: [
+            Semantics(
+              button: true,
+              label: 'Ver los detalles de la expedición',
+              child: InkWell(
+                key: const ValueKey('summitDetails'),
+                onTap: () => _toggleSheet(peek),
+                child: SizedBox(
+                  height: 28,
+                  child: Center(child: Container(width: 44, height: 5, decoration: BoxDecoration(color: AppTheme.borderStrong, borderRadius: BorderRadius.circular(3)))),
+                ),
+              ),
+            ),
+            ..._details(d),
+          ]),
+        ),
+      ),
+    ]);
+  }
+
+  void _toggleSheet(double peek) {
+    if (!_sheet.isAttached) return;
+    final to = _sheet.size > peek + 0.05 ? peek : 0.95;
+    if (MediaQuery.disableAnimationsOf(context)) return _sheet.jumpTo(to);
+    _sheet.animateTo(to, duration: const Duration(milliseconds: 350), curve: Curves.easeOutCubic);
+  }
+
+  /// Pantalla ancha: la montaña a la izquierda y los detalles a la derecha.
+  Widget _wide(SummitState d, BoxConstraints box) => Row(children: [
+        Expanded(child: _scene(d, box.maxHeight)),
+        SizedBox(
+          width: 420,
+          child: RefreshIndicator(onRefresh: _load, child: ListView(padding: const EdgeInsets.only(top: 12, bottom: 32), children: _details(d))),
+        ),
+      ]);
+
+  List<Widget> _details(SummitState d) => [
+        _header(d),
+        if (d.lastWeek != null) _lastWeekCard(d.lastWeek!),
+        if (d.canClaim || d.claimed) _summitCard(d),
+        if (d.me != null) _status(d, d.me!),
+        for (final w in d.warnings) _warning(w),
+        if (d.rival != null) _rivalCard(d.rival!),
+        if (d.gear.isNotEmpty) ...[
+          const SectionLabel('Equipo para esta expedición'),
+          RowGroup(children: [for (final g in d.gear) _gearRow(g)]),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+            child: Text(
+              'El equipo no te hace más fuerte: te deja pasar el tramo. Sin él igual subes, pero a la mitad.',
+              style: AppTheme.bodySmall.copyWith(color: AppTheme.grey),
+            ),
+          ),
+        ],
+        SectionLabel(
+          'Quiénes suben · ${d.climbers.length}',
+          trailing: TextButton(key: const ValueKey('summitReload'), onPressed: _load, child: const Text('Actualizar')),
+        ),
+        RowGroup(children: [for (final c in d.climbers) _climberRow(d, c)]),
+        if (d.cheers.isNotEmpty) ...[
+          const SectionLabel('Te animaron esta semana'),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Text(d.cheers.toSet().join(' · '), key: const ValueKey('summitCheers'), style: AppTheme.bodyMedium),
+          ),
+        ],
+        if (d.next != null) _nextWeek(d.next!),
+      ];
+
+  /// Lo que se ve sin subir la hoja: qué montaña es, cuánto llevas y cuánto falta.
   Widget _header(SummitState d) {
     final m = d.mountain;
+    final me = d.me;
     final left = d.daysLeft <= 1 ? 'Último día' : 'Quedan ${d.daysLeft} días';
+    final String line;
+    if (me == null) {
+      line = 'Cumbre a ${summitMeters(m.summitM)} m';
+    } else if (me.summited) {
+      line = '¡Hiciste cumbre! ${summitMeters(m.summitM)} m';
+    } else {
+      line = 'Vas al ${(me.frac * 100).floor()} %. Te faltan ${summitMeters(m.summitM - me.altitudeM)} m para la cima.';
+    }
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('ESTA SEMANA · ${left.toUpperCase()}', style: AppTheme.labelLarge),
-        const SizedBox(height: 6),
+        Text('${m.place.toUpperCase()} · ${left.toUpperCase()}', style: AppTheme.labelLarge),
+        const SizedBox(height: 4),
         Text(m.expedition, key: const ValueKey('summitName'), style: AppTheme.headlineLarge),
-        const SizedBox(height: 2),
-        Text(
-          '${m.kindName} · ${m.place} · cumbre a ${summitMeters(m.summitM)} m',
-          style: AppTheme.bodyMedium.copyWith(color: AppTheme.grey),
-        ),
+        const SizedBox(height: 4),
+        Text(line, key: const ValueKey('summitLeft'), style: AppTheme.bodyLarge),
+        if (me != null) ...[
+          const SizedBox(height: 10),
+          TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: me.frac.clamp(0.0, 1.0)),
+            duration: Duration(milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 1400),
+            curve: Curves.easeOutCubic,
+            builder: (_, v, _) => LinearProgressIndicator(value: v, minHeight: 8, color: AppTheme.primary, borderRadius: BorderRadius.circular(AppTheme.radius)),
+          ),
+        ],
       ]),
     );
   }

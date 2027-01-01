@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../config/breakpoints.dart';
 import '../config/theme.dart';
 import '../models/app_features.dart';
 import '../models/user.dart';
 import '../widgets/desktop_side_nav.dart';
 import '../widgets/coach_fab.dart';
+import '../widgets/main_nav_bar.dart';
+import '../widgets/quick_add_sheet.dart';
 import '../providers/auth_provider.dart';
 import '../providers/challenge_provider.dart';
 import '../providers/step_provider.dart';
@@ -27,6 +30,7 @@ import 'coach/weekly_checkin_screen.dart';
 import 'panel/club_panel_screen.dart';
 import 'panel/coach_panel_screen.dart';
 import 'tracking/run_compare_screen.dart';
+import '../services/app_places.dart';
 import '../services/coach_reminders.dart';
 import '../services/workout_alerts.dart';
 import '../services/outing_reminders.dart';
@@ -47,7 +51,7 @@ class MainShell extends StatefulWidget {
   static const tabProfile = 4;
 
   /// Solo en el layout de escritorio (Panel): gestión de clubes a dos
-  /// columnas. En móvil los clubes siguen en Perfil → Comunidad.
+  /// columnas. En móvil los clubes están en Menú → Mi gente.
   static const tabClubs = 5;
 
   /// Solo en escritorio: comparar carreras (en móvil se abre desde el
@@ -59,14 +63,17 @@ class MainShell extends StatefulWidget {
   static const tabCoachPanel = 7;
 
   /// En vivo: grabar y seguir salidas con GPS y "Mis carreras en vivo" (antes
-  /// dentro de Deportes). Va junto a Gimnasio; índice al final para no mover
-  /// los demás.
+  /// dentro de Deportes). Índice al final para no mover los demás.
   static const tabLive = 8;
 
-  /// Pestañas que se muestran: Deportes y Gimnasio solo si la cuenta los usa
-  /// (Perfil → Funciones de la app); las del Panel, solo en escritorio. Los
-  /// índices no cambian: una pestaña oculta se puede seguir abriendo por
-  /// código (p. ej. al recuperar un entrenamiento a medias).
+  /// Las que viven dentro de «Entrenar», en orden.
+  static const train = [tabRun, tabGym, tabLive];
+
+  /// Pantallas que usa la cuenta: Deportes y Gimnasio solo si los tiene
+  /// activados (Menú → Mi cuenta → Funciones de la app); las del Panel, solo en
+  /// escritorio. En el celular, [train] va junto en un botón de la barra. Los
+  /// índices no cambian: una oculta se puede seguir abriendo por código (p. ej.
+  /// al recuperar un entrenamiento a medias).
   static List<int> visibleTabs(User? user, {required bool wide}) => [
         MainShell.tabHome,
         if (user?.usesSports ?? true) MainShell.tabRun,
@@ -102,13 +109,23 @@ class _MainShellState extends State<MainShell>
     with SingleTickerProviderStateMixin {
   late int _currentIndex = widget.initialTab;
 
-  // Fundido corto al cambiar de tab. Se anima el IndexedStack completo con
-  // FadeTransition (no reconstruye hijos) para conservar el estado de cada tab.
+  // Al cambiar de tab, la nueva entra desde su lado de la barra. Se anima el
+  // IndexedStack completo (no reconstruye hijos) para conservar cada tab.
   late final AnimationController _fade = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 260),
+    duration: const Duration(milliseconds: 300),
     value: 1,
   );
+
+  /// De qué lado entra: 1 = desde la derecha.
+  double _side = 1;
+
+  /// Orden de izquierda a derecha, para saber el lado.
+  static const _order = [MainShell.tabHome, MainShell.tabRun, MainShell.tabGym, MainShell.tabLive, MainShell.tabCoach, MainShell.tabProfile, MainShell.tabClubs, MainShell.tabAnalysis, MainShell.tabCoachPanel];
+
+  /// Última pantalla de «Entrenar» que usó, para volver a ella.
+  int? _lastTrain;
+  static const _trainKey = 'last_train_tab';
 
   // Tabs ya abiertos al menos una vez. Antes el IndexedStack construía los
   // 5 tabs al iniciar y cada uno pedía sus datos a la vez (~13 peticiones
@@ -122,14 +139,42 @@ class _MainShellState extends State<MainShell>
       _openCoach();
       return;
     }
+    // El Menú siempre abre con sus cuatro grupos.
+    if (index == MainShell.tabProfile) MenuScreen.open.value = null;
     if (index == _currentIndex) return;
+    _side = _order.indexOf(index) > _order.indexOf(_currentIndex) ? 1 : -1;
     setState(() {
       _currentIndex = index;
       _visited.add(index);
+      if (MainShell.train.contains(index)) _lastTrain = index;
     });
-    _fade.forward(from: 0.35);
+    if (MainShell.train.contains(index)) SharedPreferences.getInstance().then((p) => p.setInt(_trainKey, index)).ignore();
+    if (!MediaQuery.disableAnimationsOf(context)) _fade.forward(from: 0);
     // Al volver a Inicio (después de correr o del gimnasio), lo de hoy al día.
     if (index == MainShell.tabHome) TodayLive.instance.refresh();
+  }
+
+  /// «Anotar»: elige qué y lleva justo ahí.
+  Future<void> _openAdd() async {
+    final user = context.read<AuthProvider>().user;
+    final messenger = ScaffoldMessenger.of(context);
+    final id = await showQuickAdd(context, user);
+    if (id == null || !mounted) return;
+    if (id == 'water') return addWater(messenger);
+    if (id == 'coach') return _openCoach();
+    if (id == 'gym') return _goToTab(MainShell.tabGym);
+    await AppPlaces.byId(id).open(context);
+    TodayLive.instance.refresh();
+    SummitLive.instance.refresh();
+  }
+
+  /// Botón «atrás» del celular: cierra el grupo del Menú y, si no, vuelve a Hoy.
+  void _back() {
+    if (_currentIndex == MainShell.tabProfile && MenuScreen.open.value != null) {
+      MenuScreen.open.value = null;
+    } else {
+      _goToTab(MainShell.tabHome);
+    }
   }
 
   bool _coachOpen = false;
@@ -159,8 +204,14 @@ class _MainShellState extends State<MainShell>
     return Stack(children: [
       Positioned.fill(child: child),
       if (!keyboard && context.watch<AuthProvider>().user != null)
-        // En Inicio no hay otro botón flotante: va abajo, sin tapar los accesos.
-        Positioned(right: 12, bottom: _currentIndex == MainShell.tabHome ? 12 : 88, child: CoachFab(onTap: _openCoach)),
+        // En Hoy y en el Menú no hay otro botón flotante: va abajo del todo.
+        AnimatedPositioned(
+          duration: Duration(milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 300),
+          curve: Curves.easeOutCubic,
+          right: 12,
+          bottom: _currentIndex == MainShell.tabHome || _currentIndex == MainShell.tabProfile ? 12 : 88,
+          child: CoachFab(onTap: _openCoach),
+        ),
     ]);
   }
 
@@ -171,8 +222,7 @@ class _MainShellState extends State<MainShell>
     super.dispose();
   }
 
-  // Orden de las pestañas (ver visibleTabs): Inicio · Deportes · Gimnasio ·
-  // En vivo · Coach · Perfil. Esta lista va por índice (MainShell.tab*).
+  // Esta lista va por índice (MainShell.tab*).
   final List<Widget> _screens = const [
     HomeScreen(),
     SportsScreen(),
@@ -190,11 +240,11 @@ class _MainShellState extends State<MainShell>
   static const Set<int> _fullWidthTabs = {MainShell.tabClubs, MainShell.tabAnalysis, MainShell.tabCoachPanel};
 
   static const List<SideNavItem> _sideNavItems = [
-    SideNavItem(icon: Icons.home_outlined, selectedIcon: Icons.home, label: 'Inicio'),
+    SideNavItem(icon: Icons.home_outlined, selectedIcon: Icons.home, label: 'Hoy'),
     SideNavItem(icon: Icons.directions_run_outlined, selectedIcon: Icons.directions_run, label: 'Deportes'),
     SideNavItem(icon: Icons.fitness_center_outlined, selectedIcon: Icons.fitness_center, label: 'Gimnasio'),
     SideNavItem(icon: Icons.chat_bubble_outline, selectedIcon: Icons.chat_bubble, label: 'Coach'),
-    SideNavItem(icon: Icons.person_outline, selectedIcon: Icons.person, label: 'Perfil'),
+    SideNavItem(icon: Icons.grid_view_outlined, selectedIcon: Icons.grid_view_rounded, label: 'Menú'),
     SideNavItem(icon: Icons.groups_outlined, selectedIcon: Icons.groups, label: 'Clubes', section: 'Panel'),
     SideNavItem(icon: Icons.insights_outlined, selectedIcon: Icons.insights, label: 'Comparar carreras'),
     SideNavItem(icon: Icons.assignment_ind_outlined, selectedIcon: Icons.assignment_ind, label: 'Panel del coach'),
@@ -209,6 +259,7 @@ class _MainShellState extends State<MainShell>
       _onReminderTap(); // la app pudo abrirse desde una notificación
       _resumeWorkout();
     });
+    SharedPreferences.getInstance().then((p) => _lastTrain ??= p.getInt(_trainKey)).ignore();
     CoachReminders.instance.tapped.addListener(_onReminderTap);
   }
 
@@ -293,45 +344,19 @@ class _MainShellState extends State<MainShell>
     });
   }
 
-  // Barra inferior (móvil): solo las pestañas de móvil, por índice.
-  static const Map<int, NavigationDestination> _destinations = {
-    MainShell.tabHome: NavigationDestination(
-      icon: Icon(Icons.home_outlined),
-      selectedIcon: Icon(Icons.home),
-      label: 'Inicio',
-    ),
-    MainShell.tabRun: NavigationDestination(
-      key: ValueKey('bottomNavSports'),
-      icon: Icon(Icons.directions_run_outlined),
-      selectedIcon: Icon(Icons.directions_run),
-      label: 'Deportes',
-    ),
-    MainShell.tabGym: NavigationDestination(
-      icon: Icon(Icons.fitness_center_outlined),
-      selectedIcon: Icon(Icons.fitness_center),
-      label: 'Gimnasio',
-    ),
-    MainShell.tabLive: NavigationDestination(
-      key: ValueKey('bottomNavTracking'),
-      icon: Icon(Icons.sensors_outlined),
-      selectedIcon: Icon(Icons.sensors),
-      label: 'En vivo',
-    ),
-    MainShell.tabCoach: NavigationDestination(
-      icon: Icon(Icons.chat_bubble_outline),
-      selectedIcon: Icon(Icons.chat_bubble),
-      label: 'Coach',
-    ),
-    MainShell.tabProfile: NavigationDestination(
-      icon: Icon(Icons.person_outline),
-      selectedIcon: Icon(Icons.person),
-      label: 'Perfil',
-    ),
+  static const _trainOptions = <int, (Key, IconData, String)>{
+    MainShell.tabRun: (ValueKey('bottomNavSports'), Icons.directions_run, 'Deportes'),
+    MainShell.tabGym: (ValueKey('trainGym'), Icons.fitness_center, 'Gimnasio'),
+    MainShell.tabLive: (ValueKey('bottomNavTracking'), Icons.sensors, 'En vivo'),
   };
 
   Widget _tabStack({required bool wide}) {
-    return FadeTransition(
-      opacity: CurvedAnimation(parent: _fade, curve: Curves.easeOut),
+    return AnimatedBuilder(
+      animation: _fade,
+      builder: (context, child) {
+        final v = Curves.easeOutCubic.transform(_fade.value);
+        return Opacity(opacity: v.clamp(0.0, 1.0), child: FractionalTranslation(translation: Offset(0.07 * _side * (1 - v), 0), child: child));
+      },
       child: IndexedStack(
         index: _currentIndex,
         children: [
@@ -363,9 +388,15 @@ class _MainShellState extends State<MainShell>
       });
     }
     final tabs = MainShell.visibleTabs(context.watch<AuthProvider>().user, wide: wide);
-    return MainShellScope(
-      goToTab: _goToTab,
-      child: wide ? _buildWide(tabs) : _buildNarrow(tabs),
+    return PopScope(
+      canPop: _currentIndex == MainShell.tabHome,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped) _back();
+      },
+      child: MainShellScope(
+        goToTab: _goToTab,
+        child: wide ? _buildWide(tabs) : _buildNarrow(tabs),
+      ),
     );
   }
 
@@ -388,21 +419,43 @@ class _MainShellState extends State<MainShell>
     );
   }
 
-  /// Móvil: barra inferior con las pestañas que usa la cuenta (3 a 6).
+  /// Celular: Hoy, Entrenar, Anotar y Menú. Entrenar junta Deportes, Gimnasio y
+  /// En vivo, con un selector arriba (si la cuenta usa más de una).
   Widget _buildNarrow(List<int> tabs) {
-    final selected = tabs.indexOf(_currentIndex);
+    final train = [for (final t in MainShell.train) if (tabs.contains(t)) t];
+    final training = MainShell.train.contains(_currentIndex);
+    final current = train.indexOf(_currentIndex);
     return Scaffold(
       backgroundColor: AppTheme.background,
-      body: SafeArea(child: _withCoach(_tabStack(wide: false))),
-      bottomNavigationBar: DecoratedBox(
-        decoration: BoxDecoration(border: Border(top: BorderSide(color: AppTheme.border))),
-        child: NavigationBar(
-          // En una pestaña oculta (abierta por código) se marca Inicio.
-          selectedIndex: selected < 0 ? 0 : selected,
-          onDestinationSelected: (i) => _goToTab(tabs[i]),
-          animationDuration: const Duration(milliseconds: 200),
-          destinations: [for (final t in tabs) _destinations[t]!],
-        ),
+      body: SafeArea(
+        child: Column(children: [
+          if (training && train.length > 1 && current >= 0)
+            SlideSwitch(options: [for (final t in train) _trainOptions[t]!], selected: current, onSelected: (i) => _goToTab(train[i])),
+          Expanded(key: const ValueKey('tabs'), child: _withCoach(_tabStack(wide: false))),
+        ]),
+      ),
+      bottomNavigationBar: MainNavBar(
+        // Una pantalla oculta (abierta por código) marca Hoy.
+        selected: switch (_currentIndex) {
+          MainShell.tabProfile => train.isEmpty ? 2 : 3,
+          _ when training && train.isNotEmpty => 1,
+          _ => 0,
+        },
+        items: [
+          NavItem(key: const ValueKey('nav-today'), icon: Icons.home_outlined, selectedIcon: Icons.home, label: 'Hoy', onTap: () => _goToTab(MainShell.tabHome)),
+          if (train.isNotEmpty)
+            NavItem(
+              key: const ValueKey('nav-train'),
+              icon: Icons.directions_run_outlined,
+              selectedIcon: Icons.directions_run,
+              label: 'Entrenar',
+              onTap: () {
+                if (!training) _goToTab(train.contains(_lastTrain) ? _lastTrain! : train.first);
+              },
+            ),
+          NavItem(key: const ValueKey('nav-add'), icon: Icons.add, selectedIcon: Icons.add, label: 'Anotar', action: true, onTap: _openAdd),
+          NavItem(key: const ValueKey('nav-menu'), icon: Icons.grid_view_outlined, selectedIcon: Icons.grid_view_rounded, label: 'Menú', onTap: () => _goToTab(MainShell.tabProfile)),
+        ],
       ),
     );
   }

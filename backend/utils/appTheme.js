@@ -1,4 +1,4 @@
-// Temas de la app (Perfil → Temas). Mismas claves que `AppPalette` de la app
+// Temas de la app (Menú → Jugar y compartir → Temas). Mismas claves que `AppPalette` de la app
 // (lib/config/app_palette.dart): mantener sincronizadas. Los colores viven en
 // la app; aquí solo se guarda cuál eligió cada cuenta.
 const APP_THEMES = ['clasico', 'nevado', 'desierto', 'volcan', 'selva', 'arcoiris', 'noche', 'semana'];

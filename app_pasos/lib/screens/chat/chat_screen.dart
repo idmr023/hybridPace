@@ -285,7 +285,7 @@ class _ChatScreenState extends State<ChatScreen> {
     if (msg.fromCompanion) {
       return Padding(
         padding: const EdgeInsets.only(top: 6),
-        child: Text('🏠 Desde Inicio · diario del coach', style: AppTheme.bodySmall.copyWith(fontSize: 12, color: AppTheme.secondary)),
+        child: Text('🏠 Desde Hoy · diario del coach', style: AppTheme.bodySmall.copyWith(fontSize: 12, color: AppTheme.secondary)),
       );
     }
     final kb = msg.fromKnowledgeBase;

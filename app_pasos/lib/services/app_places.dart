@@ -37,7 +37,7 @@ import '../screens/wallet/wallet_screen.dart';
 import '../widgets/ui_kit.dart';
 import 'sport_choice.dart';
 
-/// Grupos del buscador, en orden.
+/// Grupos del Menú, en orden.
 enum PlaceGroup {
   train('Entrenar'),
   body('Mi cuerpo'),
@@ -50,8 +50,8 @@ enum PlaceGroup {
 }
 
 /// Un lugar de la app al que se puede ir: nombre claro, otras palabras con las
-/// que alguien lo buscaría y cómo se abre. Única lista para el buscador y para
-/// «Lo que más usas»: lo nuevo que se agregue a la app va aquí.
+/// que alguien lo buscaría y cómo se abre. Única lista para el Menú, su buscador
+/// y «Lo que más usas»: lo nuevo que se agregue a la app va aquí.
 class AppPlace {
   final String id;
   final String title;
@@ -65,7 +65,7 @@ class AppPlace {
   final IconData icon;
   final PlaceGroup group;
 
-  /// Si la cuenta lo usa (Perfil → Funciones de la app); null = siempre.
+  /// Si la cuenta lo usa (Menú → Mi cuenta → Funciones de la app); null = siempre.
   final bool Function(User? user)? when;
 
   final Widget Function()? screen;
@@ -179,11 +179,11 @@ class AppPlaces {
         hint: 'Gasta tus pasos en la tienda', words: 'tienda comprar monedas pasos saldo', screen: () => const WalletScreen()),
     AppPlace('sprint', PlaceGroup.play, Icons.sports_esports_outlined, 'Sprint',
         hint: 'Juega con tus pasos', words: 'juego jugar', screen: () => const GameHubScreen()),
+    AppPlace('themes', PlaceGroup.play, Icons.palette_outlined, 'Temas',
+        hint: 'Cambia los colores de la app', words: 'colores apariencia oscuro claro fondo', screen: () => const ThemeScreen()),
     // ── Mi cuenta ──
     AppPlace('profile', PlaceGroup.account, Icons.person_outline, 'Editar perfil',
         short: 'Perfil', hint: 'Nombre, avatar y contraseña', words: 'cuenta clave correo foto', screen: () => const ProfileScreen()),
-    AppPlace('themes', PlaceGroup.account, Icons.palette_outlined, 'Temas',
-        hint: 'Cambia los colores de la app', words: 'colores apariencia oscuro claro fondo', screen: () => const ThemeScreen()),
     AppPlace('features', PlaceGroup.account, Icons.tune, 'Funciones de la app',
         short: 'Funciones', hint: 'Muestra solo lo que usas', words: 'activar desactivar ocultar deportes ajustes configuración', screen: () => const FeaturesScreen()),
     AppPlace('runmode', PlaceGroup.account, Icons.groups_outlined, '¿Cómo corres?',
@@ -263,7 +263,7 @@ class PlaceUses {
   static Future<void> clear() async => (await SharedPreferences.getInstance()).remove(_key);
 
   /// Con qué se llena mientras no hay costumbre.
-  static const _defaults = ['duels', 'nutrition', 'posters', 'body', 'week', 'clubs', 'dashboard'];
+  static const _defaults = ['duels', 'training', 'posters', 'nutrition', 'body', 'week', 'clubs', 'dashboard'];
 
   /// Los [n] accesos de Inicio. Hace falta abrir algo 3 veces para que entre:
   /// así no cambian de sitio por curiosear. Las pestañas de la barra de abajo

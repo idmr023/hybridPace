@@ -12,7 +12,7 @@ class SportChoice extends ValueNotifier<String> {
   static const _prefKey = 'sports_hub_sport';
   bool _loaded = false;
 
-  /// Deportes que usa la cuenta (Perfil → Funciones de la app).
+  /// Deportes que usa la cuenta (Menú → Mi cuenta → Funciones de la app).
   static List<String> enabled(User? user) => [
         for (final id in runWorkoutSports.keys)
           if (user?.uses(id) ?? true) id,

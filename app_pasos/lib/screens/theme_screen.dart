@@ -5,7 +5,7 @@ import '../config/theme.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/theme_scene.dart';
 
-/// Perfil → Temas: cada persona elige cómo se ve la app. El cambio se aplica
+/// Menú → Jugar y compartir → Temas: cada persona elige cómo se ve la app. El cambio se aplica
 /// al tocar, sin botón de guardar, y queda en la cuenta.
 class ThemeScreen extends StatefulWidget {
   const ThemeScreen({super.key});

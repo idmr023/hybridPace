@@ -99,7 +99,7 @@ class _ChallengeCreateScreenState extends State<ChallengeCreateScreen> {
     Share.share(
       '¡Te reto a caminar más que yo durante ${c.duration} días en HybridPace! 👟\n'
       '${c.hasWager ? 'Apostamos ${formatPasos(c.wager)} pasos cada uno.\n' : ''}'
-      'En Inicio toca «Unirme» y escribe este código: ${c.code}'
+      'En Menú → Mi gente toca «Unirme a un reto de pasos» y escribe este código: ${c.code}'
       '${web != null ? '\n$web' : ''}',
     );
   }

@@ -21,7 +21,7 @@ import 'main_shell.dart';
 /// contacto, acceso (correo y contraseña), cuerpo, entrenamiento, cómo corres
 /// (por tu cuenta o con un team running = «modo club») y para qué vas a usar
 /// la app. Lo último decide qué funciones se ven en la cuenta ([AppFeature]);
-/// ambas cosas se cambian luego en Perfil → Cuenta.
+/// ambas cosas se cambian luego en Menú → Mi cuenta.
 ///
 /// La cuenta se crea al final, con una sola petición. Los campos de todas las
 /// pantallas siguen montados (ocultos) dentro de un único [AutofillGroup]:
@@ -196,7 +196,7 @@ class _RegisterScreenState extends State<RegisterScreen> with SingleTickerProvid
         await RunFeaturesApi.instance.post('/clubs/join', club.joinBody());
         await auth.refreshProfile();
       } catch (_) {
-        messenger.showSnackBar(SnackBar(content: Text('No pudimos unirte a ${club.name}. Hazlo desde Perfil → Clubes.')));
+        messenger.showSnackBar(SnackBar(content: Text('No pudimos unirte a ${club.name}. Hazlo desde Menú → Mi gente → Clubes.')));
       }
     }
     // El color del team (o el de la marca si corre por su cuenta).
@@ -487,7 +487,7 @@ class _RegisterScreenState extends State<RegisterScreen> with SingleTickerProvid
               ),
             const SizedBox(height: 4),
             Text(
-              'Esto activa o desactiva funciones en la app. Puedes ajustarlo luego en Perfil → Funciones de la app.',
+              'Esto activa o desactiva funciones en la app. Puedes ajustarlo luego en Menú → Mi cuenta → Funciones de la app.',
               style: AppTheme.bodySmall.copyWith(color: AppTheme.grey),
             ),
           ],

@@ -4,13 +4,13 @@ import 'package:provider/provider.dart';
 import '../config/theme.dart';
 import '../providers/auth_provider.dart';
 import '../screens/main_shell.dart';
-import '../screens/search_screen.dart';
 import '../services/app_places.dart';
 import '../services/summit_live.dart';
 import '../services/today_live.dart';
+import 'motion.dart';
 
-/// «Lo que más usas» (se llena solo, con lo que abres en este celular) y el
-/// botón para buscar todo lo demás.
+/// «Lo que más usas»: tres accesos que se llenan solos, con lo que abres en este
+/// celular. Todo lo demás está en la pestaña Menú.
 class HomePlaces extends StatefulWidget {
   const HomePlaces({super.key});
 
@@ -36,11 +36,6 @@ class _HomePlacesState extends State<HomePlaces> {
     SummitLive.instance.refresh();
   }
 
-  Future<void> _search() async {
-    final p = await Navigator.of(context).push<AppPlace>(MaterialPageRoute(builder: (_) => const SearchScreen()));
-    if (p != null && mounted) await _open(p);
-  }
-
   @override
   Widget build(BuildContext context) {
     final user = context.watch<AuthProvider?>()?.user;
@@ -51,10 +46,10 @@ class _HomePlacesState extends State<HomePlaces> {
       for (final p in AppPlaces.all) if (p.tab != null && tabs.contains(p.tab)) p.id,
     });
     final rows = MediaQuery.textScalerOf(context).scale(16) > 21 || MediaQuery.sizeOf(context).width < 340;
+    if (places.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        if (places.isNotEmpty) ...[
           Semantics(header: true, child: Text(_uses.length < 3 ? 'Accesos rápidos' : 'Lo que más usas', style: AppTheme.titleLarge)),
           const SizedBox(height: 10),
           if (rows)
@@ -63,20 +58,6 @@ class _HomePlacesState extends State<HomePlaces> {
             Row(children: [
               for (final (i, p) in places.indexed) ...[if (i > 0) const SizedBox(width: 10), Expanded(child: _tile(p))],
             ]),
-          SizedBox(height: rows ? 0 : 10),
-        ],
-        OutlinedButton.icon(
-          key: const ValueKey('home-search'),
-          style: OutlinedButton.styleFrom(
-            minimumSize: const Size.fromHeight(60),
-            alignment: Alignment.centerLeft,
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-            textStyle: const TextStyle(fontFamily: AppTheme.fontFamily, fontSize: 18, fontWeight: FontWeight.w600),
-          ),
-          onPressed: _search,
-          icon: Icon(Icons.search, size: 26, color: AppTheme.primary),
-          label: const Text('Buscar otra cosa'),
-        ),
       ]),
     );
   }
@@ -84,7 +65,7 @@ class _HomePlacesState extends State<HomePlaces> {
   Widget _tile(AppPlace p, {bool row = false}) {
     final icon = Icon(p.icon, size: 30, color: AppTheme.primary);
     const style = TextStyle(fontFamily: AppTheme.fontFamily, fontSize: 16, fontWeight: FontWeight.w600);
-    return OutlinedButton(
+    return PressScale(child: OutlinedButton(
       key: ValueKey('home-place-${p.id}'),
       style: OutlinedButton.styleFrom(
         backgroundColor: AppTheme.surface,
@@ -101,6 +82,6 @@ class _HomePlacesState extends State<HomePlaces> {
               const SizedBox(height: 10),
               FittedBox(fit: BoxFit.scaleDown, child: Text(p.short, maxLines: 1)),
             ]),
-    );
+    ));
   }
 }

@@ -19,6 +19,7 @@ import '../services/summit_live.dart';
 import '../services/today_live.dart';
 import '../utils/today_text.dart';
 import 'coach_avatar.dart';
+import 'motion.dart';
 import 'ui_kit.dart';
 
 /// Lo primero de Inicio: qué te toca hoy y un botón para empezar. Después
@@ -153,7 +154,19 @@ class _TodayCardState extends State<TodayCard> {
         if (child == null) return const SizedBox.shrink();
         return Padding(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-          child: AbsorbPointer(absorbing: _busy, child: Semantics(liveRegion: true, container: true, child: child)),
+          child: AbsorbPointer(
+            absorbing: _busy,
+            child: Semantics(
+              liveRegion: true,
+              container: true,
+              child: AnimatedSize(
+                duration: Duration(milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 260),
+                curve: Curves.easeOutCubic,
+                alignment: Alignment.topCenter,
+                child: Appear(key: ValueKey('${d == null}-$_asking-${d == null ? '' : todayView(d)}'), child: child),
+              ),
+            ),
+          ),
         );
       },
     );
@@ -211,61 +224,65 @@ class _TodayCardState extends State<TodayCard> {
     }
   }
 
+  /// Lo de hoy, tranquilo: la tarjeta es un panel y solo «Empezar» lleva color.
   Widget _startCard(Map planned, Map card) {
-    final bg = AppTheme.primary, ink = AppTheme.inkOn(bg);
     final detail = todayDetail(planned, minutes: (card['minutes'] as num?)?.toInt());
     final gym = planned['kind'] == 'run' ? routineShortName('${planned['gym'] ?? ''}') : '';
-    final secondary = OutlinedButton.styleFrom(
-      foregroundColor: ink,
-      side: BorderSide(color: ink, width: 1.5),
-      minimumSize: const Size.fromHeight(52),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-      textStyle: _buttonText(16),
+    final body = AppTheme.bodyLarge.copyWith(fontSize: 16);
+    final quiet = TextButton.styleFrom(
+      foregroundColor: AppTheme.white,
+      minimumSize: _bigText(context) ? const Size.fromHeight(48) : const Size(48, 48),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+      textStyle: _buttonText(15.5),
     );
-    final done = OutlinedButton(key: const ValueKey('today-done'), style: secondary, onPressed: () => setState(() => _asking = true), child: const Text('Ya lo hice', textAlign: TextAlign.center));
-    final cannot = OutlinedButton(key: const ValueKey('today-cannot'), style: secondary, onPressed: () => _cannot(card), child: const Text('Hoy no puedo', textAlign: TextAlign.center));
+    final done = TextButton(key: const ValueKey('today-done'), style: quiet, onPressed: () => setState(() => _asking = true), child: const Text('Ya lo hice', textAlign: TextAlign.center));
+    final cannot = TextButton(key: const ValueKey('today-cannot'), style: quiet, onPressed: () => _cannot(card), child: const Text('Hoy no puedo', textAlign: TextAlign.center));
+    final plan = planned['source'] != 'plan'
+        ? null
+        : TextButton(key: const ValueKey('home-plan'), style: quiet, onPressed: () => _go(const PlanScreen()), child: const Text('Ver mi plan', textAlign: TextAlign.center));
+    final icon = switch (planned['kind']) { 'run' => Icons.directions_run, 'gym' => Icons.fitness_center, _ => Icons.sports_score };
+    final more = [done, cannot, if (plan != null) plan];
     return Container(
       key: const ValueKey('today-start'),
-      decoration: BoxDecoration(color: bg, borderRadius: AppTheme.corners),
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+      decoration: AppTheme.panel(),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        // Con «Ver mi plan» al lado, la fila mide lo que el botón.
-        Padding(
-          padding: EdgeInsets.only(top: planned['source'] == 'plan' ? 0 : 8, bottom: planned['source'] == 'plan' ? 0 : 4),
-          child: Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 12, children: [
-            Text('Hoy te toca', style: AppTheme.titleLarge.copyWith(color: ink)),
-            if (planned['source'] == 'plan')
-              TextButton(
-                key: const ValueKey('home-plan'),
-                style: TextButton.styleFrom(foregroundColor: ink, minimumSize: const Size(48, 48), padding: EdgeInsets.zero, textStyle: _buttonText(15)),
-                onPressed: () => _go(const PlanScreen()),
-                child: const Text('Ver mi plan', style: TextStyle(decoration: TextDecoration.underline)),
-              ),
-          ]),
-        ),
-        Semantics(header: true, child: Text(todayHeadline(planned), style: AppTheme.displayMedium.copyWith(color: ink, fontSize: 34, height: 1.08))),
-        if (detail.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          Text(detail, maxLines: 4, overflow: TextOverflow.ellipsis, style: AppTheme.bodyLarge.copyWith(color: ink, fontSize: 17)),
-        ],
-        if (gym.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          Text('Después, gimnasio: $gym.', style: AppTheme.bodyLarge.copyWith(color: ink, fontSize: 17, fontWeight: FontWeight.w600)),
-        ],
-        const SizedBox(height: 18),
-        FilledButton(
-          key: const ValueKey('today-go'),
-          style: FilledButton.styleFrom(
-            backgroundColor: ink,
-            foregroundColor: AppTheme.inkOn(ink),
-            minimumSize: const Size.fromHeight(62),
-            textStyle: _buttonText(20),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          if (!_bigText(context)) ...[
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(color: AppTheme.primary.withValues(alpha: 0.14), borderRadius: AppTheme.corners),
+              child: Icon(icon, size: 26, color: AppTheme.primary),
+            ),
+            const SizedBox(width: 14),
+          ],
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Hoy te toca', style: AppTheme.bodyMedium.copyWith(color: AppTheme.grey, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 2),
+              Semantics(header: true, child: Text(todayHeadline(planned), style: AppTheme.headlineLarge.copyWith(fontSize: 22))),
+            ]),
           ),
-          onPressed: () => _start(planned),
-          child: _busy ? SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: AppTheme.inkOn(ink))) : const Text('Empezar'),
+        ]),
+        if (detail.isNotEmpty) ...[const SizedBox(height: 10), Text(detail, maxLines: 4, overflow: TextOverflow.ellipsis, style: body)],
+        if (gym.isNotEmpty) ...[const SizedBox(height: 6), Text('Después, gimnasio: $gym.', style: body.copyWith(color: AppTheme.white, fontWeight: FontWeight.w600))],
+        const SizedBox(height: 14),
+        PressScale(
+          child: FilledButton(
+            key: const ValueKey('today-go'),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppTheme.primary,
+              foregroundColor: AppTheme.inkOn(AppTheme.primary),
+              minimumSize: const Size.fromHeight(52),
+              textStyle: _buttonText(18),
+            ),
+            onPressed: () => _start(planned),
+            child: _busy ? SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: AppTheme.inkOn(AppTheme.primary))) : const Text('Empezar'),
+          ),
         ),
-        const SizedBox(height: 10),
-        if (_bigText(context)) ...[done, const SizedBox(height: 10), cannot] else Row(children: [Expanded(child: done), const SizedBox(width: 10), Expanded(child: cannot)]),
+        const SizedBox(height: 2),
+        if (_bigText(context)) ...more else Wrap(alignment: WrapAlignment.spaceBetween, children: more),
       ]),
     );
   }

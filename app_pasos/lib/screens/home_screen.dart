@@ -12,11 +12,14 @@ import '../services/today_live.dart';
 import '../widgets/club_home_card.dart';
 import '../widgets/home_challenges.dart';
 import '../widgets/home_places.dart';
+import '../widgets/motion.dart';
 import '../widgets/player_avatar.dart';
 import '../widgets/summit_home_card.dart';
 import '../widgets/theme_scene.dart';
 import '../widgets/today_card.dart';
+import '../services/app_places.dart';
 import 'main_shell.dart';
+import 'menu_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -25,8 +28,8 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-/// Inicio tiene un solo trabajo: decirte qué toca hoy y dejarte empezar. Debajo,
-/// tu club, la expedición, lo que más usas y el buscador con todo lo demás. Ver
+/// «Hoy» tiene un solo trabajo: decirte qué toca y dejarte empezar. Debajo, tu
+/// club, la expedición y lo que más usas; lo demás está en Menú. Ver
 /// docs/INICIO.md.
 class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   final _challengesKey = GlobalKey<HomeChallengesState>();
@@ -91,10 +94,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 // Lo primero: qué toca hoy.
                 const SliverToBoxAdapter(child: TodayCard()),
                 // Modo club: lo del team, enseguida.
-                if (user?.club != null) SliverToBoxAdapter(child: ClubHomeCard(club: user!.club!)),
-                const SliverToBoxAdapter(child: SummitHomeCard()),
+                if (user?.club != null) SliverToBoxAdapter(child: Appear(index: 1, child: ClubHomeCard(club: user!.club!))),
+                const SliverToBoxAdapter(child: Appear(index: 2, child: SummitHomeCard())),
                 if (friends) SliverToBoxAdapter(child: HomeChallenges(key: _challengesKey)),
-                const SliverToBoxAdapter(child: HomePlaces()),
+                const SliverToBoxAdapter(child: Appear(index: 3, child: HomePlaces())),
                 const SliverToBoxAdapter(child: SizedBox(height: 96)),
               ],
             ),
@@ -127,9 +130,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           ),
           Semantics(
             button: true,
-            label: 'Mi perfil',
+            label: 'Mi cuenta',
             child: InkResponse(
-              onTap: () => MainShellScope.of(context)?.goToTab(MainShell.tabProfile),
+              onTap: () {
+                MainShellScope.of(context)?.goToTab(MainShell.tabProfile);
+                MenuScreen.open.value = PlaceGroup.account;
+              },
               child: Padding(padding: const EdgeInsets.all(4), child: PlayerAvatar(radius: 22, avatarType: user?.avatar ?? 'runner', displayName: null)),
             ),
           ),

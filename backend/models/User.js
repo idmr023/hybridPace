@@ -60,7 +60,7 @@ const userSchema = new mongoose.Schema({
     }, { _id: false }),
     default: undefined
   },
-  // Tema de la app elegido en Perfil → Temas (utils/appTheme.js). Sin valor =
+  // Tema de la app elegido en Menú → Jugar y compartir → Temas (utils/appTheme.js). Sin valor =
   // el clásico.
   theme: { type: String, enum: APP_THEMES, default: undefined },
   xp: {

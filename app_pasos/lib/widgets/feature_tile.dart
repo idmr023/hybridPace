@@ -4,7 +4,7 @@ import '../config/theme.dart';
 import '../models/app_features.dart';
 
 /// Un uso de la app que se activa o desactiva con un toque (alta de la
-/// cuenta y Perfil → Funciones de la app).
+/// cuenta y Menú → Mi cuenta → Funciones de la app).
 class FeatureTile extends StatelessWidget {
   final AppFeature feature;
   final bool selected;
