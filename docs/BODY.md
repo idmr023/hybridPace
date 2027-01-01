@@ -1,6 +1,6 @@
 # Peso y medidas (Sprint 8, fase 5a)
 
-Perfil → Actividad → **Peso y medidas** (`lib/screens/body/body_screen.dart`).
+Menú → Mi cuerpo → **Peso y medidas** (`lib/screens/body/body_screen.dart`).
 
 ## Qué hace
 

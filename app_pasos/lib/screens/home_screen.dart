@@ -145,7 +145,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               MainShellScope.of(context)?.goToTab(MainShell.tabProfile);
               MenuScreen.open.value = PlaceGroup.account;
             },
-            child: Padding(padding: const EdgeInsets.all(4), child: PlayerAvatar(radius: 22, avatarType: user?.avatar ?? 'runner', displayName: null)),
+            child: Padding(padding: const EdgeInsets.all(4), child: DecoratedBox(
+              // El avatar es traslúcido: un fondo lo separa del cielo.
+              decoration: BoxDecoration(shape: BoxShape.circle, color: AppTheme.surface),
+              child: PlayerAvatar(radius: 22, avatarType: user?.avatar ?? 'runner', displayName: null),
+            )),
           ),
         ),
       ]),

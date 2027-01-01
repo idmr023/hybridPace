@@ -1,17 +1,17 @@
 # Duelos (repeticiones contadas con la cámara)
 
 Series de **60 s** de flexiones, sentadillas, abdominales o saltos de tijera
-contra alguien de **tu liga** (la de tu nivel, ver `docs/LEAGUES.md`). El que
+contra alguien de **tu nivel** (ver `docs/LEAGUES.md`). El que
 hace más repeticiones gana puntos de rango y el que pierde resta; un empate no
 cambia nada. Diseño propio de la app (no imita ningún juego).
 
 ## Modos
 
-- **Buscar rival (diferido)**: si hay un reto abierto de tu liga con ese
+- **Buscar rival (diferido)**: si hay un reto abierto de tu nivel con ese
   ejercicio, lo aceptas, ves la marca a batir y tienes 15 min para hacer tu
   serie (si no, pierdes). Si no hay, haces tu serie y queda abierta 24 h.
   Nadie lo acepta → vence sin puntos. Puedes retirarlo mientras esté abierto.
-- **En vivo**: si alguien de tu liga busca el mismo ejercicio en los últimos
+- **En vivo**: si alguien de tu nivel busca el mismo ejercicio en los últimos
   45 s, se emparejan y los dos empiezan a la misma hora del servidor (cuenta
   atrás de 10 s). Las marcas se ven al final. Quien no envía su serie a tiempo
   cuenta 0.

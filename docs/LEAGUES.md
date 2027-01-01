@@ -1,5 +1,11 @@
 # Rango unificado y ranking semanal
 
+> **Desde la semana `2027-W01`** (`RACE_FROM` en `leagueService.js`) el ranking del grupo es la **altura en
+> la montaña**: gana quien llega primero. En la app no hay pantalla de ligas: está en La Expedición →
+> Puestos → **De mi nivel** ([`EXPEDICION.md`](EXPEDICION.md)). «Liga» ya no se dice en pantalla: se dice
+> «tu nivel». Los grupos, el cierre de la semana y los puntos de nivel que se ganan o pierden siguen
+> igual. `/api/leagues` se mantiene para las apps sin actualizar.
+
 **Desde dic 2026 hay un solo rango** (`services/xpService.js`):
 
 - **Puntos** = actividad (pasos/10, gimnasio, Sprint y km: correr 100/km,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../config/theme.dart';
 import '../../providers/auth_provider.dart';
+import '../main_shell.dart';
 import '../../services/sport_choice.dart';
 import '../../utils/run_workout_format.dart';
 import '../../widgets/today_plan_card.dart';
@@ -126,7 +127,7 @@ class _SportsScreenState extends State<SportsScreen> {
           body: ListView(
             padding: const EdgeInsets.only(bottom: 96),
             children: [
-              const PageHeader(title: 'Deportes', subtitle: 'Correr, trail, bici y natación'),
+              if (MainShell.showsTrainTitle(context)) const PageHeader(title: 'Deportes', subtitle: 'Correr, trail, bici y natación') else const SizedBox(height: 14),
               SportChips(sports: sports),
               if (!swim) const Padding(padding: EdgeInsets.symmetric(horizontal: 16), child: WeatherCard()),
               if (running) const TodayPlanCard(),

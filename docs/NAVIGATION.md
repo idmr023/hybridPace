@@ -1,7 +1,8 @@
 # Navegación de HybridPace
 
-> Las pestañas actuales están en `AGENTS.md` y el Inicio en `INICIO.md`. Lo de
-> abajo describe Gimnasio, el chat y Perfil como eran al comienzo.
+> Lo de hoy: barra **Hoy · Entrenar · Anotar · Menú** (`DESIGN.md`), la portada
+> en `INICIO.md` y los índices de pestañas en `AGENTS.md`. Lo de abajo describe
+> Gimnasio, el chat y Perfil como eran al comienzo.
 
 Cada pestaña es parte de `MainShell` (`lib/screens/main_shell.dart`), que usa un
 `IndexedStack` para mantener el estado de cada pantalla.

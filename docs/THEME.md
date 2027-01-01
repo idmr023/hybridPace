@@ -1,6 +1,6 @@
 # Temas de la app
 
-Cada persona elige cómo se ve la app en **Perfil → Cuenta → Temas** (`ThemeScreen`). El cambio se aplica al tocar, sin reiniciar, y se guarda en la cuenta (`User.theme`), así que es el mismo en el celular y en la web.
+Cada persona elige cómo se ve la app en **Menú → Jugar y compartir → Temas** (`ThemeScreen`). El cambio se aplica al tocar, sin reiniciar, y se guarda en la cuenta (`User.theme`), así que es el mismo en el celular y en la web.
 
 ## Los temas
 

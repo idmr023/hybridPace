@@ -11,7 +11,7 @@ import 'ui_kit.dart';
 
 /// Retos en Inicio: solo los que están en curso (de cualquier tipo: flexiones,
 /// km, pasos…) y las invitaciones por responder; sin nada de eso, no ocupa
-/// sitio. Empezar uno: Duelos y Retos (Inicio → Buscar). Ver docs/FRIENDS.md.
+/// sitio. Empezar uno: Duelos y Retos (Menú → Mi gente). Ver docs/FRIENDS.md.
 class HomeChallenges extends StatefulWidget {
   final ArenaApi api;
   const HomeChallenges({super.key, this.api = const ArenaApi()});

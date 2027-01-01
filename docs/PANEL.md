@@ -10,7 +10,7 @@ datos que el celular.
 
 | Ancho | Navegación | Contenido |
 |---|---|---|
-| < 900 px (`Breakpoints.wide`) | `NavigationBar` inferior, 5 pestañas | Como siempre |
+| < 900 px (`Breakpoints.wide`) | `MainNavBar` inferior: Hoy · Entrenar · Anotar · Menú | Como siempre |
 | ≥ 900 px | `DesktopSideNav` (menú lateral de 232 px) | Pestañas móviles centradas a 760 px (`Breakpoints.content`); las del Panel a pantalla completa |
 
 - `lib/config/breakpoints.dart`: puntos de corte.

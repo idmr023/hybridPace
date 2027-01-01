@@ -1,6 +1,6 @@
 # Economía de pasos (monedero)
 
-Los pasos son la moneda de la app: se gastan en la tienda (cosméticos del Sprint, portadas
+Los pasos son la moneda de la app: se gastan en la tienda (ropa y estelas del personaje, portadas
 premium, stickers) o se apuestan en retos contra amigos. Se ganan con los pasos registrados
 en los retos **y con cada actividad** (correr, trail, montaña, caminar, bici, natación y
 gimnasio): ver *Actividades*.
@@ -93,8 +93,8 @@ Wallet.findOneAndUpdate(
 
 | Tipo | Artículos (precio en pasos) | Efecto |
 |---|---|---|
-| `skin` (equipable) | Clásica 0 (de serie), Fuego 5.000, Océano 5.000, Selva 8.000, Neón 15.000, Oro olímpico 25.000 | Colores del corredor en el Sprint |
-| `trail` (equipable) | Chispas 6.000, Fuego 9.000, Arcoíris 12.000, Cometa 15.000 | Estela detrás del corredor |
+| `skin` (equipable) | Clásica 0 (de serie), Fuego 5.000, Océano 5.000, Selva 8.000, Neón 15.000, Oro olímpico 25.000 | Ropa del personaje en La Expedición |
+| `trail` (equipable) | Chispas 6.000, Fuego 9.000, Arcoíris 12.000, Cometa 15.000 | Color del camino que ya subiste |
 | `cover` | Neón Nocturno 8.000, Atardecer 8.000, Podio 10.000, Dorsal Retro 10.000, Foto + Mapa 12.000 | Desbloquea la portada en el Estudio. **Gratis: Revista, Minimal, Polaroid** (y los 5 moldes clásicos) |
 | `stickers` | Pack Running 4.000, Pack Fiesta 4.000, Pack Pro 6.000 | Stickers extra en el editor de portadas |
 | `gear` | Gorro y cantimplora 5.000, Impermeable 5.000, Abrigo 6.000, Crampones 8.000, Cuerda 8.000 | Equipo de La Expedición: evita subir a la mitad en su tramo; no da ventaja (`docs/EXPEDICION.md`) |
@@ -102,7 +102,7 @@ Wallet.findOneAndUpdate(
 Inventario = artículos gratis + compras (derivado del diario). Equipado: `Wallet.equipped {skin, trail}`.
 Los temas de acento de la app (opcionales) no se implementaron.
 
-Cliente: el contenido visual de cada id vive en `lib/games/sprint/sprint_cosmetics.dart` (skins/estelas) y
+Cliente: el contenido visual de cada id vive en `lib/utils/shop_colors.dart` (ropa y estelas) y
 `lib/models/wallet.dart` (`premiumCoverItems`, `premiumStickerPacks`, `fallbackPrices`). Mantener los ids
 sincronizados con `CATALOG`.
 
@@ -126,7 +126,7 @@ sincronizados con `CATALOG`.
 | Borrar / abandonar un reto **ya terminado** | Primero se liquida (el ganador cobra); no hay reembolso |
 | Reto terminado con apuesta ya liquidada que vuelve a quedar "en espera" | No admite nuevas uniones con apuesta (400) |
 
-## Boost del Sprint
+## Boost del Sprint (juego retirado, ver `GAME.md`)
 
 `GET /api/game/fuel` incluye `shield: { active, stepsRequired: 8000, stepsToday }`. Con ≥ 8.000 pasos hoy
 (sin doble conteo entre retos) las **carreras oficiales** empiezan con un **escudo**: el primer choque sin
@@ -151,12 +151,12 @@ lib/services/wallet_service.dart          → HTTP /api/wallet
 lib/providers/wallet_provider.dart        → WalletProvider (registrado en main.dart)
 lib/widgets/wallet_widgets.dart           → ensureWalletLoaded, WalletBalanceChip, LockedPriceBadge, showWalletPurchaseSheet
 lib/screens/wallet/wallet_screen.dart     → WalletScreen() — saldo animado, «¿Cómo se gana?», Tienda / Inventario (equipar) / Historial
-lib/games/sprint/sprint_cosmetics.dart    → SprintSkin / SprintTrail por id
+lib/utils/shop_colors.dart                → colores de cada ropa y estela
 ```
 
 - Token: `main_shell` no inicializa el provider; cada pantalla que lo usa llama
-  `ensureWalletLoaded(context)` en un post-frame callback (como `GameHubScreen` con `GameProvider`).
-- Chip de saldo en el hub del Sprint, el Estudio y el editor de portadas.
+  `ensureWalletLoaded(context)` en un post-frame callback.
+- Chip de saldo en el Estudio y el editor de portadas.
 - Estudio: portadas premium con candado + precio en la grilla, en el selector y en el carrusel; se pueden
   previsualizar, pero Guardar/Compartir se sustituye por "Desbloquear por N pasos" (compra en línea).
 - Crear reto: selector de apuesta (sin apuesta, 1.000, 5.000, 10.000, 25.000; las que no puedes pagar se desactivan).

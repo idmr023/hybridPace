@@ -9,7 +9,7 @@ Las apuestas de pasos siguen solo en los retos de pasos de siempre
 
 Es el uso `steps` de la cuenta (`utils/signup.js` / `lib/models/app_features.dart`),
 que ahora se llama **«Retos entre amigos»**. Se elige al registrarse y se cambia en
-Perfil → Funciones de la app. Las cuentas sin lista de usos lo tienen activo.
+Menú → Mi cuenta → Funciones de la app. Las cuentas sin lista de usos lo tienen activo.
 
 Sin él: no apareces en la búsqueda, nadie te puede enviar solicitud y tú no puedes
 enviar ni aceptar.
@@ -74,11 +74,11 @@ Reglas puras en `backend/utils/arena.js` (`TYPES`).
 
 8 pruebas (`TESTS`): flexiones, sentadillas, abdominales, burpees y jumping
 jacks en 1 minuto; plancha y sentadilla en pared (aguantar, en segundos);
-dominadas seguidas. El nivel sale de la mejor marca con los colores de la liga:
+dominadas seguidas. El nivel sale de la mejor marca con los colores de cada nivel:
 **Bronce, Plata, Oro, Platino, Diamante, Leyenda** (5 umbrales por prueba). El
 nivel general es el promedio de los niveles de las pruebas hechas.
 
-- Cada intento suma **15 pts a la liga semanal** (máx. 3 por día,
+- Cada intento suma **15 puntos en La Expedición** (máx. 3 por día,
   `leagueService.computePoints`). Máximo 30 intentos en 24 h.
 - La respuesta dice si fue récord (`isRecord`) y si subiste de nivel (`levelUp`).
 - Los umbrales son una guía para adultos, sin distinguir edad ni sexo; la app
@@ -89,8 +89,7 @@ nivel general es el promedio de los niveles de las pruebas hechas.
 - Inicio, **Tus retos** (`lib/widgets/home_challenges.dart`, solo con «Retos
   entre amigos»): invitaciones y retos en curso de cualquier tipo (también los de
   pasos con apuesta). Si no hay ninguno, no aparece.
-- `lib/screens/arena/arena_screen.dart`: Perfil → Comunidad → Retos, Inicio →
-  Buscar → Retos, y «Ver todos» en Inicio. Pestañas **Con amigos** (invitaciones, en curso,
+- `lib/screens/arena/arena_screen.dart`: Menú → Mi gente → Retos, y «Ver todos» en Hoy. Pestañas **Con amigos** (invitaciones, en curso,
   terminados, unirme con código, «Nuevo reto») y **Personales** (cada prueba con
   nivel y barra hacia el siguiente).
 - `arena_create_screen.dart`: tipo, 1 vs 1 o grupo, duración, nombre e

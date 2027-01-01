@@ -25,6 +25,7 @@ import 'package:app_pasos/providers/auth_provider.dart';
 import 'package:app_pasos/utils/spectator_name.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../run_features/safety_screen.dart';
+import '../main_shell.dart';
 
 class LiveHubScreen extends StatefulWidget {
   const LiveHubScreen({super.key});
@@ -513,7 +514,7 @@ class _LiveHubScreenState extends State<LiveHubScreen> {
             padding: const EdgeInsets.only(bottom: 32),
             children: [
               PageHeader(
-                title: 'En vivo',
+                title: MainShell.showsTrainTitle(context) ? 'En vivo' : '',
                 subtitle: 'Graba tu salida y compártela en tiempo real',
                 actions: [
                   // Seguridad al salir: contactos y detección de caídas.

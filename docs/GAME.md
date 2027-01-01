@@ -1,5 +1,10 @@
 # SPRINT — Minijuego deportivo ganado con pasos
 
+> **RETIRADO (enero 2027).** El juego ya no está en la app: su lugar lo tomaron las paradas de La
+> Expedición, que se pasan moviéndose de verdad ([`EXPEDICION.md`](EXPEDICION.md)). `/api/game` y los
+> puntos por partida siguen en el servidor solo para las apps que aún no se actualizan. La ropa y las
+> estelas compradas visten ahora al personaje de la montaña. Lo de abajo queda como historia.
+
 Sustituye al diseño de `ORBITER.md` (nave + control por voz con Flame). Lo que se construyó es un
 runner de atletismo en **Flutter puro** (CustomPainter + Ticker), sin dependencias nuevas.
 

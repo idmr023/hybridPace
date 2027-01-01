@@ -28,16 +28,28 @@ Texto mínimo: 12 px; 11 px solo en gráficas, tablas y celdas estrechas (PDF, i
 `TrackingViewSwitcher` (Mapa · Satélite · 3D · Seguir) es un control segmentado
 propio: bloque oscuro, la vista activa en blanco, sin escalado de texto.
 
-## Navegación (5 pestañas, `MainShell.tab*`)
+## Navegación (celular: Hoy · Entrenar · Anotar · Menú)
 
-| Pestaña | Contenido |
+| Botón | Contenido |
 |---|---|
-| **Inicio** (`HomeScreen`) | Saludo y fecha, tarjeta de hoy (único bloque de color de la pantalla), club, expedición, retos en curso, tres accesos y Buscar. Ver `INICIO.md` |
-| **Deportes** (`SportsScreen`) | Selector de deporte, clima, plan de hoy; *Entrenar* (plan de carrera, entrenamiento, calentamiento, segmentos, zapatillas, seguridad SOS); *Correr con otros* (social runs, clubes); botón flotante **Subir** (.gpx/.fit o a mano). |
-| **En vivo** (`LiveHubScreen`) | Junto a Gimnasio. Pendientes de subir; iniciar / seguir en vivo, evento con dorsal; *Mis carreras en vivo* + papelera. |
-| **Gimnasio** (`GymScreen`) | Racha, nueva rutina, ejercicios, importar/exportar .csv, mis rutinas. |
-| **Coach** (`ChatScreen`) | Chat IA/RAG y acceso al coach de maratón (perfil, check-in del domingo, bitácora). |
-| **Perfil** (`MenuScreen`) | Identidad y nivel, liga; *Actividad* (estadísticas, progreso, rutas y portadas); *Comunidad* (amigos, clubes, retos); *Recompensas* (billetera, Sprint); *Cuenta*. |
+| **Hoy** (`HomeScreen`) | La montaña de la semana de portada y, debajo, lo que toca entrenar. Ver `INICIO.md` |
+| **Entrenar** | Selector Deportes · Gimnasio · En vivo (`SportsScreen`, `GymScreen`, `LiveHubScreen`), según lo que usa la cuenta. Recuerda la última |
+| **Anotar** (`QuickAddSheet`) | Una hoja con lo que se registra: carrera, archivo del reloj, comida, agua, peso… |
+| **Menú** (`MenuScreen`) | Cuatro grupos (Entrenar, Mi cuerpo, Mi gente, Jugar y compartir), buscador y Mi cuenta. Sale de `AppPlaces.all` |
+
+El coach es un botón flotante en todas. En escritorio (≥ 900 px) hay menú lateral y el Panel (`PANEL.md`).
+
+## Movimiento (`lib/widgets/motion.dart`)
+
+- `Appear`: lo que llega entra con un fundido corto y 12 px de subida, en orden (`index`).
+- `PressScale`: un botón grande se hunde un poco al tocarlo.
+- Las pestañas entran desde su lado de la barra; el selector de Entrenar se desliza.
+- La cámara de la montaña vuela hasta ti y, si subiste desde la última vez, sube desde donde estabas.
+- Todo dura entre 200 y 400 ms (la cámara, hasta 1,9 s) y con «reducir movimiento» no se anima nada.
+
+## Excepción: los paisajes
+
+La montaña y las paradas usan el cielo, el suelo y las plantas de su lugar (`SummitPlace`), no los colores del tema. Encima van letreros oscuros fijos y el texto usa `AppTheme.inkOn`.
 
 El visor web (`backend/public/track.html`) sigue la misma línea: grises
 neutros, acento `#FF5A1F`, esquinas de 2–4 px y la vista activa en blanco.

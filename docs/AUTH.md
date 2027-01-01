@@ -2,7 +2,7 @@
 
 ## Cambiarla (sabiendo la actual)
 
-Perfil → Editar perfil → candado (arriba a la derecha). `PUT /api/auth/password
+Menú → Mi cuenta → Editar perfil → candado (arriba a la derecha). `PUT /api/auth/password
 { currentPassword, newPassword }` (6 a 128 caracteres) devuelve un token nuevo y
 la app lo guarda: la sesión sigue abierta en este teléfono y las demás se
 cierran (`middleware/auth.js` rechaza los tokens con `iat` anterior a

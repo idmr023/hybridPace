@@ -35,7 +35,7 @@ Viaja en login/registro/perfil (`userView` en `routes/auth.js`) y en
 La web despierta el backend al abrirse (`main.js` hace `GET /api/health`), así
 cuando la persona entra a la app ya responde.
 
-La app enlaza a la web (Perfil → Cuenta → Ayuda / Privacidad) si conoce su URL:
+La app enlaza a la web (Menú → Mi cuenta → Ayuda / Privacidad) si conoce su URL:
 `--dart-define=WEB_URL=https://…/`. El build web del backend la toma de la
 variable `WEB_URL` del servicio en Render; para el APK, pásala al compilar.
 
@@ -86,7 +86,7 @@ para quien lo elige como principal. No es una app aparte.
 Google Play y App Store piden poder eliminar la cuenta dentro de la app; Google
 Play pide además un enlace web. Ese enlace es `eliminar-cuenta.html`.
 
-- **App**: Perfil → Cuenta → Eliminar cuenta (`DeleteAccountScreen`). Pide la
+- **App**: Menú → Mi cuenta → Eliminar cuenta (`DeleteAccountScreen`). Pide la
   contraseña, llama a `POST /api/auth/delete-account {password}` y limpia el
   teléfono (`lib/services/local_data_cleaner.dart`).
 - **Servidor**: `backend/services/accountDeletion.js`. `OWNED` son las

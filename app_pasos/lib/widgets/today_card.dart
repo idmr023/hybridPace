@@ -292,7 +292,7 @@ class _TodayCardState extends State<TodayCard> {
           ),
         ),
         const SizedBox(height: 2),
-        if (_bigText(context)) ...more else Wrap(alignment: WrapAlignment.spaceBetween, children: more),
+        if (_bigText(context)) ...more else Wrap(spacing: 18, alignment: plan == null ? WrapAlignment.start : WrapAlignment.spaceBetween, children: more), // a la derecha flota el coach
       ]),
     );
   }

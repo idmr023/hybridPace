@@ -12,6 +12,7 @@ Future<T?> pushScreen<T>(BuildContext context, Widget screen) =>
 
 /// Cabecera de una pestaña: título grande, bajada opcional y acciones.
 class PageHeader extends StatelessWidget {
+  /// Vacío si el selector de arriba ya dice dónde estás.
   final String title;
   final String? subtitle;
   final List<Widget> actions;
@@ -36,9 +37,9 @@ class PageHeader extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: AppTheme.displayMedium),
+                if (title.isNotEmpty) Text(title, style: AppTheme.displayMedium),
                 if (subtitle != null) ...[
-                  const SizedBox(height: 4),
+                  if (title.isNotEmpty) const SizedBox(height: 4),
                   Text(subtitle!, style: AppTheme.bodyMedium),
                 ],
               ],

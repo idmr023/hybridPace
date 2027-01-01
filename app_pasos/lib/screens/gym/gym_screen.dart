@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../config/theme.dart';
 import '../../providers/auth_provider.dart';
+import '../main_shell.dart';
 import '../../providers/gym_provider.dart';
 import '../../widgets/glass_card.dart';
 import '../../widgets/empty_state.dart';
@@ -121,8 +122,7 @@ class _GymScreenState extends State<GymScreen> {
       child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Gimnasio', style: AppTheme.displayMedium),
-            const SizedBox(height: 4),
+            if (MainShell.showsTrainTitle(context)) ...[Text('Gimnasio', style: AppTheme.displayMedium), const SizedBox(height: 4)],
             Text('Rutinas, racha y progresión de carga', style: AppTheme.bodyMedium),
           ]),
         ),
@@ -299,7 +299,7 @@ class _GymScreenState extends State<GymScreen> {
         Text(routine.name, style: AppTheme.titleLarge),
         const SizedBox(height: 2),
         Text(
-          '${ex.length} ejercicios · $sets series · ${ex.map((e) => e.exerciseName).take(3).join(', ')}${ex.length > 3 ? '…' : ''}',
+          '${ex.length} ${ex.length == 1 ? 'ejercicio' : 'ejercicios'} · $sets series · ${ex.map((e) => e.exerciseName).take(3).join(', ')}${ex.length > 3 ? '…' : ''}',
           style: AppTheme.bodySmall,
         ),
         const SizedBox(height: 12),

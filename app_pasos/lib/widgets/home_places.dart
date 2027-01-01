@@ -50,14 +50,14 @@ class _HomePlacesState extends State<HomePlaces> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Semantics(header: true, child: Text(_uses.length < 3 ? 'Accesos rápidos' : 'Lo que más usas', style: AppTheme.titleLarge)),
-          const SizedBox(height: 10),
-          if (rows)
-            for (final p in places) Padding(padding: const EdgeInsets.only(bottom: 10), child: _tile(p, row: true))
-          else
-            Row(children: [
-              for (final (i, p) in places.indexed) ...[if (i > 0) const SizedBox(width: 10), Expanded(child: _tile(p))],
-            ]),
+        Semantics(header: true, child: Text(_uses.length < 3 ? 'Accesos rápidos' : 'Lo que más usas', style: AppTheme.titleLarge)),
+        const SizedBox(height: 10),
+        if (rows)
+          for (final p in places) Padding(padding: const EdgeInsets.only(bottom: 10), child: _tile(p, row: true))
+        else
+          Row(children: [
+            for (final (i, p) in places.indexed) ...[if (i > 0) const SizedBox(width: 10), Expanded(child: _tile(p))],
+          ]),
       ]),
     );
   }

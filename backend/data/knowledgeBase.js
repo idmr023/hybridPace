@@ -520,7 +520,7 @@ Consejo: activa "sin restricción de batería" cuando la app lo pida para que el
     questions: ['como cargo una ruta gpx', 'puedo usar el mapa sin datos', 'me avisa si me salgo de la ruta'],
     answer: `- Al iniciar una carrera elige **Cargar ruta .gpx** (de Strava, Wikiloc, Komoot…).
 - Si te alejas **> 50 m** te avisa por voz y vibración; al volver, "Volviste a la ruta".
-- En **Explorar → Rutas**, abre el GPX y toca **Guardar mapa para usar sin datos** antes de salir.`,
+- En **Menú → Crear afiches → Portada de una carrera**, abre el GPX y toca **Guardar mapa para usar sin datos** antes de salir.`,
   },
   {
     id: 'app-bateria-gps',

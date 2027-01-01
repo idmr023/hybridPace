@@ -68,12 +68,16 @@ String summitLine(SummitState? s, List<SummitClimber> crew, {int gained = 0}) {
   if (me.summited) return s.next == null ? 'Tu bandera está en la cima.' : 'Tu bandera está en la cima. El lunes: ${s.next!.expedition}.';
   final place = placeWords(crew);
   if (gained >= 10) return 'Subiste ${summitMeters(gained)} m.${place.isEmpty ? '' : ' Vas $place.'}';
-  if (me.fatigued) return 'Llevas días sin entrenar y estás bajando. Muévete hoy y paras.';
+  if (me.frac <= 0) return 'Entrena hoy y empieza a subir.';
+  if (me.fatigued) {
+    // En el campamento (donde empieza su tramo) ya no se baja más.
+    final resting = s.mountain.zones.any((z) => (z.from - me.frac).abs() < 0.001);
+    return resting ? 'Llevas días sin entrenar y te quedaste en el campamento. Muévete hoy y sigues.' : 'Llevas días sin entrenar y estás bajando. Muévete hoy y paras.';
+  }
   if (me.suffering) {
     final gear = s.gear.where((g) => g.neededNow).firstOrNull;
-    return gear == null ? 'Te falta equipo: estás subiendo a la mitad.' : 'Te falta ${gear.name.toLowerCase()}: estás subiendo a la mitad.';
+    return 'Sin ${gear?.name.toLowerCase() ?? 'equipo'} subes a la mitad. Búscalo en tu mochila.';
   }
-  if (me.frac <= 0) return 'Entrena hoy y empieza a subir.';
   if (s.todayFilled >= 1) return 'Hoy ya subiste todo lo de un día. Mañana, otro tramo.';
   final i = crew.indexWhere((c) => c.isMe);
   if (i > 0) {

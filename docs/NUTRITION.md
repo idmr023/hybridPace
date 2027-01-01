@@ -1,6 +1,6 @@
 # Nutrición (Sprint 9, fase 5b)
 
-Perfil → Actividad → **Nutrición** (`lib/screens/nutrition/nutrition_screen.dart`).
+Menú → Mi cuerpo → **Nutrición** (`lib/screens/nutrition/nutrition_screen.dart`).
 
 ## Día a día
 

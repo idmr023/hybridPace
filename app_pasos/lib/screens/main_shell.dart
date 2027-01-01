@@ -88,6 +88,11 @@ class MainShell extends StatefulWidget {
         if (wide) ...[MainShell.tabClubs, MainShell.tabAnalysis, MainShell.tabCoachPanel],
       ];
 
+  /// ¿La pantalla de entrenar pone su título? En el celular ya lo dice el
+  /// selector de arriba.
+  static bool showsTrainTitle(BuildContext context) =>
+      Breakpoints.isWide(context) || visibleTabs(context.watch<AuthProvider?>()?.user, wide: false).where(train.contains).length < 2;
+
   @override
   State<MainShell> createState() => _MainShellState();
 }
