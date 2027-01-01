@@ -1,6 +1,5 @@
 import 'package:app_pasos/screens/posters/posters_screen.dart';
 import 'package:app_pasos/widgets/cover_run_picker.dart';
-import 'package:app_pasos/widgets/home_shortcuts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -10,28 +9,6 @@ Map<String, dynamic> _run(int i, {String status = 'ended', num km = 5}) =>
     {'code': 'RUN$i', 'title': 'Carrera $i', 'status': status, 'totalDistance': km, 'startedAt': '2026-12-10T12:00:00Z'};
 
 void main() {
-  testWidgets('accesos de Inicio caben en 320 px con letra al 200 %', (tester) async {
-    tester.view.physicalSize = const Size(320, 640);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(MediaQuery(
-      data: const MediaQueryData(size: Size(320, 640), textScaler: TextScaler.linear(2)),
-      child: const MaterialApp(home: Scaffold(body: SingleChildScrollView(child: HomeShortcuts()))),
-    ));
-    expect(find.text('Plan de carrera'), findsOneWidget);
-    expect(find.text('Entrenamiento'), findsOneWidget);
-    expect(find.text('Crear afiches'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('Inicio sin correr: Mi semana en vez del plan; sin deportes, sin Entrenamiento', (tester) async {
-    await tester.pumpWidget(_app(const HomeShortcuts(showPlan: false, showTraining: false)));
-    expect(find.text('Mi semana'), findsOneWidget);
-    expect(find.text('Plan de carrera'), findsNothing);
-    expect(find.text('Entrenamiento'), findsNothing);
-    expect(find.text('Crear afiches'), findsOneWidget);
-  });
-
   testWidgets('Crear afiches filtra fotos y videos', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: PostersScreen(showRewind: false)));
     expect(find.text('Portada de una carrera'), findsOneWidget);

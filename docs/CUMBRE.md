@@ -2,7 +2,7 @@
 
 Un cerro por semana que se sube **entrenando**. En el cerro salen tus amigos (y, si son pocos, tu grupo de liga), cada uno a su altura. No es de suma cero: **todos pueden hacer cumbre**.
 
-Dónde está en la app: Inicio → acceso «La Cumbre», y Perfil → Comunidad → «La Cumbre» (`SummitScreen`).
+Dónde está en la app: Inicio → tarjeta del cerro (`SummitHomeCard`), y Perfil → Comunidad → «La Cumbre» (`SummitScreen`).
 
 ## Reglas
 
@@ -78,7 +78,8 @@ lib/widgets/climber_avatar.dart      → ClimberAvatar + ClimberLookPicker
 lib/widgets/summit_mountain.dart     → SummitMountainView (tramos, sendero, campamentos, escaladores)
 lib/utils/summit_3d.dart             → cerro en 3D: cámara, mallas y reparto de la gente (pura)
 lib/widgets/summit_3d_view.dart      → SummitMountain3D (gira al arrastrar) y ClimberAvatar3D
-lib/services/summit_live.dart        → SummitLive: avance en la tarjeta de Inicio y aviso local
+lib/services/summit_live.dart        → SummitLive: avance para Inicio y aviso local
+lib/widgets/summit_home_card.dart   → tarjeta de Inicio: dónde vas, tus amigos y quién está arriba
 lib/screens/summit/summit_screen.dart → SummitScreen
 lib/screens/summit/summit_share_screen.dart → SummitPoster (afiche 1080×1920) y compartir
 ```

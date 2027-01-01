@@ -1,57 +1,10 @@
 # Navegación de HybridPace
 
-## BottomNavigationBar (4 tabs)
+> Las pestañas actuales están en `AGENTS.md` y el Inicio en `INICIO.md`. Lo de
+> abajo describe Gimnasio, el chat y Perfil como eran al comienzo.
 
-```
-┌────────────────────────────────────────────────────┐
-│  🏃 Pasos      💪 Gimnasio      🤖 Chat      👤 Perfil  │
-└────────────────────────────────────────────────────┘
-```
-
-Cada tab es parte de `MainShell` (`lib/screens/main_shell.dart`), que usa un `IndexedStack` para mantener el estado de cada pantalla.
-
----
-
-## Tab 0: Pasos (HomeScreen)
-
-Pantalla principal de retos por pasos. Contenido:
-
-```
-┌─────────────────────────────────┐
-│ Header                          │
-│ ┌─────────────────────────────┐ │
-│ │ 👤 Avatar    Nombre     🚪  │ │  ← avatar abre perfil, logout
-│ └─────────────────────────────┘ │
-│                                 │
-│ Pasos de Hoy                    │
-│ ┌─────────────────────────────┐ │
-│ │        12,450               │ │  ← AnimatedCounter
-│ │   tus pasos registrados hoy │ │
-│ └─────────────────────────────┘ │
-│                                 │
-│ [ACTIVOS │ FINALIZADOS]         │  ← TabBar para filtrar retos
-│                                 │
-│ ┌── Reto: ABC123 ──────────┐   │
-│ │ 🏆  vs Carlos  · 30d  🔥 │   │  ← tap → ChallengeRoomScreen
-│ └───────────────────────────┘   │
-│ ┌── Reto: XYZ789 ──────────┐   │
-│ │ 🏆  vs María  · 7d   ✅ │   │  ← reto finalizado
-│ └───────────────────────────┘   │
-│                                 │
-│ [+ CREAR RETO]  [UNIRME]       │  ← si no hay retos
-│                               │
-│                          [＋]   │  ← FAB (si hay retos)
-└─────────────────────────────────┘
-```
-
-### Pantallas a las que navega desde Pasos:
-
-| Acción | Pantalla | Ruta |
-|---|---|---|
-| Tap en reto activo | ChallengeRoomScreen | `/challenge-room` |
-| Tap en botón + | ChallengeCreateScreen | `/challenge-create` |
-| Tap en UNIRME | ChallengeJoinScreen | `/challenge-join` |
-| Tap en Estadísticas | AnalyticsScreen | `/analytics` |
+Cada pestaña es parte de `MainShell` (`lib/screens/main_shell.dart`), que usa un
+`IndexedStack` para mantener el estado de cada pantalla.
 
 ---
 

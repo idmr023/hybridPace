@@ -7,11 +7,15 @@ import '../providers/challenge_provider.dart';
 import '../providers/route_provider.dart';
 import '../providers/step_provider.dart';
 import '../providers/xp_provider.dart';
+import '../services/summit_live.dart';
+import '../services/today_live.dart';
 import '../widgets/club_home_card.dart';
 import '../widgets/home_challenges.dart';
-import '../widgets/home_shortcuts.dart';
+import '../widgets/home_places.dart';
 import '../widgets/player_avatar.dart';
+import '../widgets/summit_home_card.dart';
 import '../widgets/theme_scene.dart';
+import '../widgets/today_card.dart';
 import 'main_shell.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -21,13 +25,38 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-/// Inicio: Plan de carrera (o Mi semana si no corre), Entrenamiento y Crear
-/// afiches, más Retos si los usa (Perfil → Funciones de la app).
-class _HomeScreenState extends State<HomeScreen> {
+/// Inicio tiene un solo trabajo: decirte qué toca hoy y dejarte empezar. Debajo,
+/// tu club, el cerro, lo que más usas y el buscador con todo lo demás. Ver
+/// docs/INICIO.md.
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   final _challengesKey = GlobalKey<HomeChallengesState>();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// Al volver a la app (después de correr, o al día siguiente) lo de hoy se
+  /// pone al día.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && context.read<AuthProvider>().token != null) {
+      TodayLive.instance.refresh();
+      SummitLive.instance.refresh();
+    }
+  }
 
   void _refreshData() {
     _challengesKey.currentState?.reload();
+    TodayLive.instance.refresh();
+    SummitLive.instance.refresh();
     final auth = context.read<AuthProvider>();
     if (auth.token == null) return;
 
@@ -48,7 +77,6 @@ class _HomeScreenState extends State<HomeScreen> {
     final user = auth.user;
     // «Retos entre amigos» (id steps): retos, amigos y el conteo de pasos.
     final friends = user?.uses(AppFeature.steps) ?? true;
-    final runs = (user?.uses(AppFeature.run) ?? true) || (user?.uses(AppFeature.trail) ?? true);
 
     return Scaffold(
       body: Container(
@@ -60,16 +88,14 @@ class _HomeScreenState extends State<HomeScreen> {
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
                 SliverToBoxAdapter(child: _buildHeader(user)),
-                // Modo club: lo del team va primero.
+                // Lo primero: qué toca hoy.
+                const SliverToBoxAdapter(child: TodayCard()),
+                // Modo club: lo del team, enseguida.
                 if (user?.club != null) SliverToBoxAdapter(child: ClubHomeCard(club: user!.club!)),
-                // Lo principal. El coach está en el botón flotante de todas las
-                // pestañas; el Rewind y los videos, en Crear afiches; los pasos,
-                // en Retos → Pasos.
-                SliverToBoxAdapter(
-                  child: HomeShortcuts(showPlan: runs, showTraining: user?.usesSports ?? true),
-                ),
+                const SliverToBoxAdapter(child: SummitHomeCard()),
                 if (friends) SliverToBoxAdapter(child: HomeChallenges(key: _challengesKey)),
-                const SliverToBoxAdapter(child: SizedBox(height: 24)),
+                const SliverToBoxAdapter(child: HomePlaces()),
+                const SliverToBoxAdapter(child: SizedBox(height: 96)),
               ],
             ),
           ),
@@ -85,7 +111,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final scene = AppTheme.palette.scene.isNotEmpty;
     final greeting = Padding(
       // Con paisaje, el saludo va en el cielo y los cerros asoman debajo.
-      padding: EdgeInsets.fromLTRB(20, 20, 16, scene ? 84 : 4),
+      padding: EdgeInsets.fromLTRB(20, 20, 16, scene ? 64 : 4),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
@@ -99,9 +125,13 @@ class _HomeScreenState extends State<HomeScreen> {
               ],
             ),
           ),
-          GestureDetector(
-            onTap: () => MainShellScope.of(context)?.goToTab(MainShell.tabProfile),
-            child: PlayerAvatar(radius: 20, avatarType: user?.avatar ?? 'runner', displayName: null),
+          Semantics(
+            button: true,
+            label: 'Mi perfil',
+            child: InkResponse(
+              onTap: () => MainShellScope.of(context)?.goToTab(MainShell.tabProfile),
+              child: Padding(padding: const EdgeInsets.all(4), child: PlayerAvatar(radius: 22, avatarType: user?.avatar ?? 'runner', displayName: null)),
+            ),
           ),
         ],
       ),

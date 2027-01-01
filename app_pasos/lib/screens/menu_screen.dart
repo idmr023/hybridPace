@@ -5,28 +5,17 @@ import '../config/api.dart';
 import '../config/theme.dart';
 import '../providers/auth_provider.dart';
 import '../providers/xp_provider.dart';
+import '../services/app_places.dart';
 import '../widgets/league_summary_card.dart';
 import '../widgets/player_avatar.dart';
 import '../widgets/ui_kit.dart';
-import 'dashboard/dashboard_screen.dart';
-import 'body/body_screen.dart';
 import 'delete_account_screen.dart';
 import 'features_screen.dart';
-import 'posters/posters_screen.dart';
 import 'admin/club_verifications_screen.dart';
 import 'run_mode_screen.dart';
 import '../models/app_features.dart';
-import 'nutrition/nutrition_screen.dart';
-import 'games/game_hub_screen.dart';
-import 'wallet/wallet_screen.dart';
 import 'profile_screen.dart';
 import 'theme_screen.dart';
-import 'run_features/clubs_screen.dart';
-import 'run_features/feed_screen.dart';
-import 'social/friends_screen.dart';
-import 'arena/arena_screen.dart';
-import 'duels/duels_screen.dart';
-import 'summit/summit_screen.dart';
 
 /// Pestaña "Perfil": identidad y nivel, liga, y lo que no es entrenar:
 /// actividad, comunidad, recompensas y cuenta. Lo de correr vive en la
@@ -95,28 +84,28 @@ class MenuScreen extends StatelessWidget {
           const Padding(padding: EdgeInsets.fromLTRB(16, 8, 16, 0), child: LeagueSummaryCard()),
           const SectionLabel('Actividad'),
           RowGroup(children: [
-            NavRow(icon: Icons.space_dashboard_outlined, title: 'Mi panel', subtitle: 'Forma, récords, plan, músculos, comidas y recuperación', onTap: () => pushScreen(context, DashboardScreen.mine())),
+            NavRow(icon: Icons.space_dashboard_outlined, title: 'Mi panel', subtitle: 'Forma, récords, plan, músculos, comidas y recuperación', onTap: () => AppPlaces.byId('dashboard').open(context)),
             if (user?.uses(AppFeature.body) ?? true)
-              NavRow(icon: Icons.monitor_weight_outlined, title: 'Peso y medidas', subtitle: 'Tendencia, objetivo y medidas', onTap: () => pushScreen(context, const BodyScreen())),
+              NavRow(icon: Icons.monitor_weight_outlined, title: 'Peso y medidas', subtitle: 'Tendencia, objetivo y medidas', onTap: () => AppPlaces.byId('body').open(context)),
             if (user?.uses(AppFeature.nutrition) ?? true)
-              NavRow(icon: Icons.restaurant_outlined, title: 'Nutrición', subtitle: 'Comidas, agua y plan de carrera', onTap: () => pushScreen(context, const NutritionScreen())),
-            NavRow(icon: Icons.auto_awesome_outlined, title: 'Crear afiches', subtitle: 'Portadas, dibujos de ruta y videos', onTap: () => pushScreen(context, const PostersScreen())),
+              NavRow(icon: Icons.restaurant_outlined, title: 'Nutrición', subtitle: 'Comidas, agua y plan de carrera', onTap: () => AppPlaces.byId('nutrition').open(context)),
+            NavRow(icon: Icons.auto_awesome_outlined, title: 'Crear afiches', subtitle: 'Portadas, dibujos de ruta y videos', onTap: () => AppPlaces.byId('posters').open(context)),
           ]),
           const SectionLabel('Comunidad'),
           RowGroup(children: [
-            NavRow(icon: Icons.terrain_outlined, title: 'La Cumbre', subtitle: 'El cerro de la semana: súbelo entrenando, con tus amigos', onTap: () => pushScreen(context, const SummitScreen())),
+            NavRow(icon: Icons.terrain_outlined, title: 'La Cumbre', subtitle: 'El cerro de la semana: súbelo entrenando, con tus amigos', onTap: () => AppPlaces.byId('summit').open(context)),
             if (user?.uses(AppFeature.steps) ?? true)
-              NavRow(icon: Icons.person_add_alt_1_outlined, title: 'Mis amigos', subtitle: 'Agregar, solicitudes y retos', onTap: () => pushScreen(context, const FriendsScreen())),
-            NavRow(icon: Icons.people_outline, title: 'Actividad de amigos', subtitle: 'Sus carreras y reacciones', onTap: () => pushScreen(context, const FeedScreen())),
-            NavRow(icon: Icons.groups_outlined, title: 'Clubes', subtitle: 'Ranking, salidas y retos solidarios', onTap: () => pushScreen(context, const ClubsScreen())),
+              NavRow(icon: Icons.person_add_alt_1_outlined, title: 'Mis amigos', subtitle: 'Agregar, solicitudes y retos', onTap: () => AppPlaces.byId('friends').open(context)),
+            NavRow(icon: Icons.people_outline, title: 'Actividad de amigos', subtitle: 'Sus carreras y reacciones', onTap: () => AppPlaces.byId('feed').open(context)),
+            NavRow(icon: Icons.groups_outlined, title: 'Clubes', subtitle: 'Ranking, salidas y retos solidarios', onTap: () => AppPlaces.byId('clubs').open(context)),
             if (user?.uses(AppFeature.steps) ?? true)
-              NavRow(icon: Icons.sports_mma_outlined, title: 'Duelos', subtitle: 'Contra alguien de tu liga, contados con la cámara', onTap: () => pushScreen(context, const DuelsScreen())),
-              NavRow(icon: Icons.flag_outlined, title: 'Retos', subtitle: 'Con amigos y personales', onTap: () => pushScreen(context, const ArenaScreen())),
+              NavRow(icon: Icons.sports_mma_outlined, title: 'Duelos', subtitle: 'Contra alguien de tu liga, contados con la cámara', onTap: () => AppPlaces.byId('duels').open(context)),
+              NavRow(icon: Icons.flag_outlined, title: 'Retos', subtitle: 'Con amigos y personales', onTap: () => AppPlaces.byId('arena').open(context)),
           ]),
           const SectionLabel('Recompensas'),
           RowGroup(children: [
-            NavRow(icon: Icons.account_balance_wallet_outlined, title: 'Billetera', subtitle: 'Gasta tus pasos en la tienda', onTap: () => pushScreen(context, const WalletScreen())),
-            NavRow(icon: Icons.sports_esports_outlined, title: 'Sprint', subtitle: 'Juega con tus pasos', onTap: () => pushScreen(context, const GameHubScreen())),
+            NavRow(icon: Icons.account_balance_wallet_outlined, title: 'Billetera', subtitle: 'Gasta tus pasos en la tienda', onTap: () => AppPlaces.byId('wallet').open(context)),
+            NavRow(icon: Icons.sports_esports_outlined, title: 'Sprint', subtitle: 'Juega con tus pasos', onTap: () => AppPlaces.byId('sprint').open(context)),
           ]),
           const SectionLabel('Cuenta'),
           RowGroup(children: [

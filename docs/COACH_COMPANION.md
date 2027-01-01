@@ -1,4 +1,4 @@
-# Coach compañero (avatar en Inicio)
+# Coach compañero
 
 El coach no se queda esperando en el chat: aparece en **Inicio** como un avatar animado que sabe qué te toca hoy y te pregunta cómo te fue. Lo que respondes queda guardado en un **diario** y el chat lo recuerda.
 
@@ -50,12 +50,14 @@ El coach no se queda esperando en el chat: aparece en **Inicio** como un avatar 
 
 | Ruta | |
 |---|---|
-| `GET /api/coach/today?tz` | `{stage, mood, bubble, ask, quickReplies[{id,label}], actions[], followUp, planned, runs, injuries[{injuryId,label}], hasProfile, hasPlan}` |
+| `GET /api/coach/today?tz` | `{stage, mood, bubble, ask, quickReplies[{id,label}], actions[], followUp, planned, runs, card, injuries[{injuryId,label}], hasProfile, hasPlan}`. `card` es lo que necesita la tarjeta de hoy de Inicio: ver `docs/INICIO.md` |
 | `POST /api/coach/today` | `{status: done\|skipped\|rest, feeling?, rpe?, pain?{injuryId,label,level}, reason?, notes?, tzOffsetMin}` → `{check, reply, mood, …estado}` |
-| `DELETE /api/coach/today?tz` | Borra la respuesta de hoy (para cambiarla). |
+| `DELETE /api/coach/today?tz` | Borra la respuesta de hoy (para cambiarla) y desmarca la sesión del plan si la había marcado esa respuesta. |
 | `GET /api/coach/days?limit` | Diario (más reciente primero). |
 | `GET /api/coach/upcoming?days&tz` | Próximos días `[{date, kind, type, title, km, hint, done, answered, weeklyCheckin}]` para los recordatorios. |
 | `GET /api/coach/calendar?week&tz` | Semana de lunes a domingo `{weekStart, weekEnd, today, days: [{date, rest, items}], totals}` para la pantalla «Mi semana» |
+
+Decir `done` sin ninguna carrera grabada marca como hecha la sesión de hoy del plan (`DailyCheck.planSession` recuerda cuál); cambiar la respuesta la desmarca. Lo que ya estaba hecho por otra vía no se toca.
 
 Lógica pura en `backend/services/coachCompanion.js` (`companionState`, `replyToDaily`, `plannedFor`, `sanitizeAnswer`, `answerSummary`, `dailyContextText`).
 

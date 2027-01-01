@@ -10,17 +10,6 @@ import 'summit_api.dart';
 /// 5000–5999 y el descanso del gimnasio 9000–9009).
 const kSummitReminderId = 6000;
 
-/// Resumen de mi subida para la tarjeta de Inicio.
-String summitProgressText(SummitState s) {
-  final me = s.me;
-  if (me == null) return '${s.mountain.name}: súbelo entrenando, con tus amigos';
-  if (s.lastWeek != null) return 'Tienes un premio de la semana pasada por cobrar';
-  if (s.canClaim) return '¡Hiciste cumbre en ${s.mountain.name}! Cobra tu premio';
-  if (me.summited) return 'Hiciste cumbre en ${s.mountain.name}';
-  if (me.frac <= 0) return '${s.mountain.name}: entrena hoy y empieza a subir';
-  return '${s.mountain.name} · vas al ${(me.frac * 100).floor()} %';
-}
-
 /// Cuándo avisar que el avatar está por bajar: a las 18:00 del último día que
 /// evita la bajada, o null si no toca o ya pasó.
 DateTime? summitReminderAt(SummitState s, DateTime now) {

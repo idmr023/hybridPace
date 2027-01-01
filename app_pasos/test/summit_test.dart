@@ -6,7 +6,7 @@ import 'package:app_pasos/services/summit_api.dart';
 import 'package:app_pasos/services/summit_live.dart';
 import 'package:app_pasos/utils/summit_3d.dart';
 import 'package:app_pasos/utils/summit_layout.dart';
-import 'package:app_pasos/widgets/home_shortcuts.dart';
+import 'package:app_pasos/widgets/summit_home_card.dart';
 import 'package:app_pasos/widgets/climber_avatar.dart';
 import 'package:app_pasos/widgets/summit_mountain.dart';
 import 'package:flutter/material.dart';
@@ -252,11 +252,12 @@ void main() {
 
   testWidgets('la tarjeta de Inicio dice cuánto llevo subido', (tester) async {
     addTearDown(SummitLive.instance.clear);
-    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: SingleChildScrollView(child: HomeShortcuts()))));
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: SingleChildScrollView(child: SummitHomeCard()))));
     expect(find.textContaining('El cerro de la semana'), findsOneWidget);
     SummitLive.instance.update(SummitState.fromJson(_state()));
     await tester.pump();
-    expect(find.text('Huascarán · vas al 31 %'), findsOneWidget);
+    expect(find.text('Vas al 31 % del cerro'), findsOneWidget);
+    expect(find.textContaining('1152 metros más arriba'), findsOneWidget);
     SummitLive.instance.update(SummitState.fromJson(_state(canClaim: true)));
     await tester.pump();
     expect(find.textContaining('Cobra tu premio'), findsOneWidget);

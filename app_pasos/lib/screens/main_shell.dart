@@ -31,6 +31,7 @@ import '../services/coach_reminders.dart';
 import '../services/workout_alerts.dart';
 import '../services/outing_reminders.dart';
 import '../services/summit_live.dart';
+import '../services/today_live.dart';
 import 'summit/summit_screen.dart';
 import 'run_features/outings/outing_detail_screen.dart';
 
@@ -127,6 +128,8 @@ class _MainShellState extends State<MainShell>
       _visited.add(index);
     });
     _fade.forward(from: 0.35);
+    // Al volver a Inicio (después de correr o del gimnasio), lo de hoy al día.
+    if (index == MainShell.tabHome) TodayLive.instance.refresh();
   }
 
   bool _coachOpen = false;
@@ -146,6 +149,7 @@ class _MainShellState extends State<MainShell>
       ),
     );
     _coachOpen = false;
+    TodayLive.instance.refresh(); // pudo contarle cómo le fue
   }
 
   /// El contenido de las pestañas con el botón del coach a la derecha, por
@@ -155,7 +159,8 @@ class _MainShellState extends State<MainShell>
     return Stack(children: [
       Positioned.fill(child: child),
       if (!keyboard && context.watch<AuthProvider>().user != null)
-        Positioned(right: 12, bottom: 88, child: CoachFab(onTap: _openCoach)),
+        // En Inicio no hay otro botón flotante: va abajo, sin tapar los accesos.
+        Positioned(right: 12, bottom: _currentIndex == MainShell.tabHome ? 12 : 88, child: CoachFab(onTap: _openCoach)),
     ]);
   }
 
@@ -278,6 +283,8 @@ class _MainShellState extends State<MainShell>
     context.read<TrackingProvider>().uploadSavedLocations();
     // Avisos de las salidas grupales a las que dije "voy" (solo móvil).
     OutingReminders.instance.sync();
+    // Lo de hoy, para la tarjeta de Inicio.
+    TodayLive.instance.refresh();
     // El cerro: avance en Inicio y aviso antes de que el avatar baje.
     SummitLive.instance.refresh();
     // La cuenta pudo cambiar en otro aparato (tema, club principal).

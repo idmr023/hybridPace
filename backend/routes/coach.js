@@ -16,6 +16,7 @@ const { localDateStr } = require('../services/planGenerator');
 const { editRange } = require('../services/planEdit');
 const { buildWeek } = require('../services/weekCalendar');
 const { companionState, replyToDaily, plannedFor, answerSummary, sanitizeAnswer, upcomingDays } = require('../services/coachCompanion');
+const { todayCard, sessionToMark } = require('../services/todayCard');
 
 // Coach de maratón: perfil del corredor + check-in del domingo + veredicto
 // semanal (seguir / mantener / bajar / parar / no entrenar) + bitácora del
@@ -195,6 +196,15 @@ async function todayInput(user, tz, now = new Date()) {
   };
 }
 
+/** Marca (o desmarca) una sesión del plan de hoy, si no lo hizo ya una carrera. */
+async function setPlanSession(userId, sid, done) {
+  const r = await TrainingPlan.updateOne(
+    { user: userId, active: true, sessions: { $elemMatch: { _id: sid, done: { $ne: done }, sessionCode: null } } },
+    done ? { $set: { 'sessions.$.done': true } } : { $set: { 'sessions.$.done': false }, $unset: { 'sessions.$.doneKm': 1 } },
+  );
+  return r.modifiedCount > 0;
+}
+
 function painOptions(profile) {
   return (profile?.injuries || []).filter((i) => i.status !== 'resolved')
     .map((i) => ({ injuryId: String(i._id), label: `${i.zone || 'molestia'}${i.side && i.side !== 'na' ? ` ${i.side}` : ''}`.trim() }));
@@ -205,7 +215,7 @@ router.get('/today', auth, async (req, res) => {
   try {
     const input = await todayInput(req.user, tzOf(req.query.tz));
     const state = companionState(input);
-    res.json({ success: true, ...state, injuries: painOptions(input.profile), hasProfile: !!input.profile, hasPlan: !!input.plan });
+    res.json({ success: true, ...state, card: todayCard(input), injuries: painOptions(input.profile), hasProfile: !!input.profile, hasPlan: !!input.plan });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -213,6 +223,7 @@ router.get('/today', auth, async (req, res) => {
 
 // POST /api/coach/today { status, feeling?, rpe?, pain?{injuryId,label,level}, reason?, notes?, tzOffsetMin? }
 // Guarda la respuesta del día, responde el coach y lo deja en la conversación del chat.
+// «Ya entrené» sin ninguna carrera grabada marca también la sesión del plan.
 router.post('/today', auth, async (req, res) => {
   try {
     const { answer, error } = sanitizeAnswer(req.body || {});
@@ -222,7 +233,20 @@ router.post('/today', auth, async (req, res) => {
     const { mood, text } = replyToDaily(input, answer);
     const planned = plannedFor(input.today, input);
     const run = input.todayRuns[0];
+    // Lo que marcó la respuesta anterior de hoy se conserva; si ahora dice que no entrenó, se desmarca.
+    let planSession = input.todayCheck?.planSession || null;
+    const toMark = sessionToMark(input, answer);
+    if (toMark && await setPlanSession(req.user._id, toMark._id, true)) {
+      toMark.done = true;
+      planSession = String(toMark._id);
+    } else if (planSession && answer.status !== 'done') {
+      await setPlanSession(req.user._id, planSession, false);
+      const s = input.plan?.sessions?.find((x) => String(x._id) === planSession);
+      if (s) s.done = false;
+      planSession = null;
+    }
     const doc = {
+      planSession,
       user: req.user._id,
       date: input.today,
       ...answer,
@@ -248,8 +272,9 @@ router.post('/today', auth, async (req, res) => {
     } catch (err) {
       console.error('[Coach] daily → chat error:', err.message);
     }
-    const state = companionState({ ...input, todayCheck: check });
-    res.json({ success: true, check, reply: text, mood, ...state, injuries: painOptions(input.profile) });
+    const after = { ...input, todayCheck: check };
+    const state = companionState(after);
+    res.json({ success: true, check, reply: text, mood, ...state, card: todayCard(after), injuries: painOptions(input.profile), hasProfile: !!input.profile, hasPlan: !!input.plan });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -259,7 +284,8 @@ router.post('/today', auth, async (req, res) => {
 router.delete('/today', auth, async (req, res) => {
   try {
     const today = localDateStr(new Date(), tzOf(req.query.tz));
-    await DailyCheck.deleteOne({ user: req.user._id, date: today });
+    const old = await DailyCheck.findOneAndDelete({ user: req.user._id, date: today }).lean();
+    if (old?.planSession) await setPlanSession(req.user._id, old.planSession, false);
     res.json({ success: true });
   } catch (error) {
     res.status(500).json({ error: error.message });

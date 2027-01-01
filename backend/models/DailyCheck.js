@@ -24,6 +24,7 @@ const dailyCheckSchema = new mongoose.Schema({
   actual: { type: actualSchema, default: null },
   mood: { type: String, default: null },
   reply: { type: String, default: '' },
+  planSession: { type: String, default: null }, // sesión del plan que esta respuesta marcó como hecha (se desmarca al borrarla)
 }, { timestamps: true });
 
 dailyCheckSchema.index({ user: 1, date: -1 }, { unique: true });

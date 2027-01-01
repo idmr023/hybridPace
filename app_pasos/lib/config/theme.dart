@@ -113,6 +113,17 @@ class AppTheme {
   /// Segundo tono del acento (marcas del corredor, segundo dato).
   static Color get secondary => palette.secondary;
 
+  /// Tinta para escribir sobre un bloque de color: la que más contrasta.
+  static Color inkOn(Color color) {
+    double contrast(Color a, Color b) {
+      final la = a.computeLuminance(), lb = b.computeLuminance();
+      return ((la > lb ? la : lb) + 0.05) / ((la > lb ? lb : la) + 0.05);
+    }
+
+    const dark = Color(0xFF120804);
+    return contrast(dark, color) >= contrast(Colors.white, color) ? dark : Colors.white;
+  }
+
   /// Semánticos: solo con significado.
   static Color get tertiary => palette.good; // bien / hecho
   static Color get gold => palette.gold; // aviso / logro

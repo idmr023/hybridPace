@@ -32,7 +32,7 @@ propio: bloque oscuro, la vista activa en blanco, sin escalado de texto.
 
 | Pestaña | Contenido |
 |---|---|
-| **Inicio** (`HomeScreen`) | Saludo y fecha, coach compañero ("hoy toca"), accesos directos (salir a correr, social runs, crear portada: `HomeShortcuts`), pasos de hoy, pasos automáticos y retos de pasos. |
+| **Inicio** (`HomeScreen`) | Saludo y fecha, tarjeta de hoy (único bloque de color de la pantalla), club, cerro, retos en curso, tres accesos y Buscar. Ver `INICIO.md` |
 | **Deportes** (`SportsScreen`) | Selector de deporte, clima, plan de hoy; *Entrenar* (plan de carrera, entrenamiento, calentamiento, segmentos, zapatillas, seguridad SOS); *Correr con otros* (social runs, clubes); botón flotante **Subir** (.gpx/.fit o a mano). |
 | **En vivo** (`LiveHubScreen`) | Junto a Gimnasio. Pendientes de subir; iniciar / seguir en vivo, evento con dorsal; *Mis carreras en vivo* + papelera. |
 | **Gimnasio** (`GymScreen`) | Racha, nueva rutina, ejercicios, importar/exportar .csv, mis rutinas. |

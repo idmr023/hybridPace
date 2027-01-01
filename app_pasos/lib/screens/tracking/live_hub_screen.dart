@@ -29,6 +29,10 @@ import '../run_features/safety_screen.dart';
 class LiveHubScreen extends StatefulWidget {
   const LiveHubScreen({super.key});
 
+  /// Inicio pidió empezar a correr («Empezar» en la tarjeta de hoy): al
+  /// mostrarse, esta pantalla arranca sin tener que buscar el botón.
+  static final startRequest = ValueNotifier<bool>(false);
+
   @override
   State<LiveHubScreen> createState() => _LiveHubScreenState();
 }
@@ -45,11 +49,25 @@ class _LiveHubScreenState extends State<LiveHubScreen> {
     super.initState();
     _loadPastSessions();
     SportChoice.instance.load();
+    LiveHubScreen.startRequest.addListener(_onStartRequest);
     // Puntos de carreras anteriores que quedaron en el celular (la app se
     // cerró o no había señal al terminar): se suben en segundo plano.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) context.read<TrackingProvider>().uploadSavedLocations();
+      _onStartRequest();
     });
+  }
+
+  @override
+  void dispose() {
+    LiveHubScreen.startRequest.removeListener(_onStartRequest);
+    super.dispose();
+  }
+
+  void _onStartRequest() {
+    if (!LiveHubScreen.startRequest.value || !mounted) return;
+    LiveHubScreen.startRequest.value = false;
+    _startAsRunner();
   }
 
   Future<void> _loadPastSessions() async {
@@ -290,15 +308,15 @@ class _LiveHubScreenState extends State<LiveHubScreen> {
               builder:
                   (ctx) => AlertDialog(
                     backgroundColor: AppTheme.surface,
-                    title: const Text('¿Tienes la ruta en GPX?'),
+                    title: const Text('¿Empezamos?'),
                     content: const Text(
-                      'Si la cargas, tus espectadores verán el recorrido completo, cuánto llevas y cuánto falta. '
-                      'También puedes cargarla después desde la carrera.',
+                      'Grabamos tu recorrido con el GPS de este celular.\n\n'
+                      'Si ya tienes la ruta en un archivo .gpx, cárgala y quienes te sigan verán cuánto te falta.',
                     ),
                     actions: [
                       TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
-                      TextButton(onPressed: () => Navigator.pop(ctx, 'none'), child: const Text('Sin ruta')),
-                      ElevatedButton.icon(onPressed: () => Navigator.pop(ctx, 'gpx'), icon: const Icon(Icons.route), label: const Text('Cargar GPX')),
+                      TextButton(onPressed: () => Navigator.pop(ctx, 'gpx'), child: const Text('Cargar ruta')),
+                      ElevatedButton.icon(key: const ValueKey('live-go'), onPressed: () => Navigator.pop(ctx, 'none'), icon: const Icon(Icons.play_arrow), label: const Text('Empezar')),
                     ],
                   ),
             );

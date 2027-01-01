@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../models/climber_look.dart';
 import '../models/user.dart';
+import '../services/app_places.dart';
 import '../services/summit_live.dart';
+import '../services/today_live.dart';
 import '../services/auth_service.dart';
 import '../services/workout_draft.dart';
 import '../screens/rewind/rewind_screen.dart';
@@ -106,6 +108,8 @@ class AuthProvider extends ChangeNotifier {
     // El Rewind guardado en memoria es de esta cuenta.
     RewindApi.clear();
     await SummitLive.instance.clear();
+    await TodayLive.instance.clear();
+    await PlaceUses.clear();
     _token = null;
     _user = null;
     notifyListeners();

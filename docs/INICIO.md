@@ -1,0 +1,59 @@
+# Inicio: «Tu día»
+
+Inicio tiene un solo trabajo: decirte qué toca hoy y dejarte empezar con un toque. Todo lo demás de la app se encuentra desde ahí en tres toques o menos, sin saber cómo se llama.
+
+De arriba abajo (`lib/screens/home_screen.dart`):
+
+| Bloque | Widget | Cuándo sale |
+|---|---|---|
+| Saludo y avatar (abre Perfil) | `HomeScreen` | Siempre |
+| **Tarjeta de hoy** | `TodayCard` | Si la cuenta corre, monta bici o va al gimnasio, o si tiene algo planeado |
+| Tu club | `ClubHomeCard` | Si corre con un club |
+| El cerro de la semana | `SummitHomeCard` | Siempre |
+| Tus retos | `HomeChallenges` | Solo con retos en curso o invitaciones |
+| Tres accesos y **Buscar otra cosa** | `HomePlaces` → `SearchScreen` | Siempre |
+
+## Tarjeta de hoy
+
+Lee `GET /api/coach/today` (el mismo estado del coach, ver `COACH_COMPANION.md`) a través de `TodayLive`. Qué muestra lo decide `todayView()`:
+
+| Vista | Cuándo | Qué se puede hacer |
+|---|---|---|
+| `start` | Toca entrenar y no hay nada hecho | **Empezar**, Ya lo hice, Hoy no puedo, Ver mi plan |
+| `how` | Hay un entreno de hoy sin respuesta, o tocó «Ya lo hice» | Mal, Normal o Bien (`feeling` 2, 3 o 4) |
+| `done` | Ya respondió | Qué dice el coach, qué toca después, el gimnasio si era doble, «Anotar mis km» si no hay carrera grabada |
+| `skipped` | Hoy no pudo | Qué dice el coach y qué toca después |
+| `rest` | Día libre | Qué toca después, «Igual entrené» |
+| `recover` | El check-in del domingo mandó parar | Hablar con el coach |
+| `empty` | Sin plan ni semana tipo, o sin internet | Salir a correr, Ir al gimnasio, Armar mi plan |
+
+- **Empezar**: correr abre En vivo y arranca (`LiveHubScreen.startRequest`); gimnasio abre la rutina de hoy; otro deporte, la pestaña Deportes.
+- **Ya lo hice** marca la sesión del plan, pero no mueve el cerro: ese solo cuenta actividad registrada. Por eso ofrece anotar los km y nunca dice que subiste.
+- **Hoy no puedo**: «Pasarlo a mañana» solo sale si el plan es propio, mañana está libre y no es la carrera ni va después de ella (`moveTarget`). Con mañana ocupado no se ofrece: lo perdido no se acumula. El plan de un grupo lo mueve su coach.
+- **Sin internet**: `TodayLive` guarda la última respuesta y la muestra si es de hoy. Si no hay, se puede empezar a entrenar igual.
+- Se pone al día al abrir la app, al volver a ella, al volver a la pestaña Inicio, al cerrar el coach y al deslizar hacia abajo.
+
+Del servidor viene `card` (`backend/services/todayCard.js`, puro): `{sessionId, minutes, moveTo, gymDone, status, next}`. `minutes` sale de los ritmos del perfil o de la mediana de las últimas 5 carreras de la bitácora; sin datos es `null` y no se muestra.
+
+### Palabras
+
+`lib/utils/today_text.dart` traduce el plan a frases que entiende cualquiera: «Correr 8 km, suave» y no «Rodaje suave · 8 km». Reglas: sin siglas ni inglés, sin género («Siento cansancio», no «Estoy cansado»), coma decimal, y «unos» si los km son aproximados. Si el plan trae su propia descripción, se muestra esa.
+
+## Accesos y buscador
+
+`lib/services/app_places.dart` es la **única lista** de lugares de la app. Cada `AppPlace` tiene título, nombre corto, una frase de para qué sirve, otras palabras con las que alguien lo buscaría («kilos» → Peso y medidas, «dieta» → Nutrición) y cuándo se muestra según las funciones de la cuenta. **Una pantalla nueva que alguien quiera encontrar va aquí.**
+
+- **Buscar**: sin tildes ni mayúsculas, desde el comienzo de la palabra. Vacío, enseña todo en cinco grupos. Sin resultados, ofrece preguntarle al coach. `SearchScreen` devuelve el lugar elegido y lo abre quien la llamó, que sí está dentro de las pestañas.
+- **Lo que más usas**: cuenta las últimas 40 aperturas en ese celular (`PlaceUses`). Hace falta abrir algo 3 veces para que entre, y se calcula una vez por apertura: los botones no cambian de sitio mientras se usan. No repite lo que ya está en la barra de abajo.
+- Todo se borra al cerrar sesión.
+
+## Para todas las edades
+
+- Botones de 48 px o más (Empezar mide 62), con texto: ningún icono solo.
+- Texto de 16 px o más. Con la letra del celular grande o pantalla angosta, lo que iba en fila pasa a columna; probado en 320 px con la letra al 200 %.
+- El texto sobre el color del tema usa `AppTheme.inkOn(color)`, que elige la tinta con más contraste (4,5:1 o más en todos los temas y colores de club).
+- Los cambios de la tarjeta se anuncian a los lectores de pantalla, y las animaciones respetan «reducir movimiento».
+
+## Pruebas
+
+`backend/tests/todayCard.test.js`, `backend/tests/todayCard.db.test.js` (con `TEST_MONGODB_URI`) y `app_pasos/test/home_today_test.dart`.

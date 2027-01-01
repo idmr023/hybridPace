@@ -10,20 +10,12 @@ class _Api extends ArenaApi {
   const _Api(this.active);
   @override
   Future<Map<String, dynamic>> list() async => {'active': active, 'invites': [], 'finished': []};
-  @override
-  Future<Map<String, dynamic>> types() async => {
-        'types': [
-          {'key': 'pushups', 'label': 'Flexiones', 'emoji': '💪'},
-          {'key': 'km', 'label': 'Kilómetros', 'emoji': '🏃'},
-        ],
-        'durations': [1, 3, 7],
-      };
 }
 
 Routine _r(String name, {bool warmup = false}) => Routine(id: name, name: name, exercises: const [], isWarmup: warmup);
 
 void main() {
-  testWidgets('Retos: tus retos activos de cualquier tipo y los que puedes elegir', (t) async {
+  testWidgets('Retos: tus retos en curso, de cualquier tipo', (t) async {
     await t.pumpWidget(MaterialApp(
       home: Scaffold(
         body: ListView(children: [
@@ -34,20 +26,16 @@ void main() {
       ),
     ));
     await t.pumpAndSettle();
-    expect(find.text('RETOS'), findsOneWidget);
-    expect(find.text('RETOS DE PASOS'), findsNothing);
+    expect(find.text('Tus retos'), findsOneWidget);
     expect(find.text('💪 Flexiones · 7 días'), findsOneWidget);
     expect(find.text('Vas 1.º de 3 · 120 flexiones'), findsOneWidget);
-    expect(find.text('Kilómetros'), findsOneWidget);
-    expect(find.text('Pasos con apuesta'), findsOneWidget);
-    expect(find.text('Pruebas personales'), findsOneWidget);
   });
 
-  testWidgets('sin retos invita a elegir uno', (t) async {
+  testWidgets('sin retos en curso no ocupa sitio', (t) async {
     await t.pumpWidget(const MaterialApp(home: Scaffold(body: HomeChallenges(api: _Api([])))));
     await t.pumpAndSettle();
-    expect(find.text('Elige un reto y reta a tus amigos'), findsOneWidget);
-    expect(find.text('Flexiones'), findsOneWidget);
+    expect(find.text('Tus retos'), findsNothing);
+    expect(t.getSize(find.byType(HomeChallenges)).height, 0);
   });
 
   test('rutinas en el orden de la semana y la de hoy', () {
