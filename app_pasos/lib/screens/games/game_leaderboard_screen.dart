@@ -43,7 +43,7 @@ class _GameLeaderboardScreenState extends State<GameLeaderboardScreen> {
                     const Center(child: CircularProgressIndicator())
                   else
                     Column(children: [
-                      const Icon(Icons.emoji_events_outlined, size: 56, color: AppTheme.darkGrey),
+                      Icon(Icons.emoji_events_outlined, size: 56, color: AppTheme.darkGrey),
                       const SizedBox(height: 12),
                       Text('Aún no hay carreras registradas', style: AppTheme.titleMedium),
                       const SizedBox(height: 4),
@@ -84,7 +84,7 @@ class GameLeaderboardTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const medals = [AppTheme.gold, Color(0xFFCBD5E1), Color(0xFFD97706)];
+    final medals = [AppTheme.gold, Color(0xFFCBD5E1), Color(0xFFD97706)];
     final medal = entry.rank <= 3 ? medals[entry.rank - 1] : null;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -100,7 +100,7 @@ class GameLeaderboardTile extends StatelessWidget {
             child: medal != null
                 ? Icon(Icons.emoji_events_rounded, color: medal, size: 24)
                 : Text('#${entry.rank}',
-                    style: const TextStyle(color: AppTheme.grey, fontWeight: FontWeight.w700)),
+                    style: TextStyle(color: AppTheme.grey, fontWeight: FontWeight.w700)),
           ),
           const SizedBox(width: 8),
           Expanded(
@@ -111,11 +111,11 @@ class GameLeaderboardTile extends StatelessWidget {
                   entry.isMe ? '${entry.username} (tú)' : entry.username,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: AppTheme.white, fontWeight: FontWeight.w700),
+                  style: TextStyle(color: AppTheme.white, fontWeight: FontWeight.w700),
                 ),
                 Text(
                   'Nivel ${entry.level}${entry.distance > 0 ? ' · ${formatGameNumber(entry.distance)} m' : ''}',
-                  style: const TextStyle(color: AppTheme.grey, fontSize: 12),
+                  style: TextStyle(color: AppTheme.grey, fontSize: 12),
                 ),
               ],
             ),

@@ -14,7 +14,7 @@ class RouteDesignEditorScreen extends StatefulWidget {
   State<RouteDesignEditorScreen> createState() => _RouteDesignEditorScreenState();
 }
 
-class _RouteDesignEditorScreenState extends State<RouteDesignEditorScreen> {
+class _RouteDesignEditorScreenState extends State<RouteDesignEditorScreen> with AlwaysDark {
   late String _routeColor;
   late String _backgroundColor;
   late String _fontFamily;
@@ -85,12 +85,12 @@ class _RouteDesignEditorScreenState extends State<RouteDesignEditorScreen> {
       if (!mounted) return;
       if (success) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('¡Diseño guardado exitosamente!'), backgroundColor: AppTheme.secondary),
+          SnackBar(content: Text('¡Diseño guardado exitosamente!'), backgroundColor: AppTheme.secondary),
         );
         Navigator.pop(context);
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Error al guardar diseño'), backgroundColor: AppTheme.error),
+          SnackBar(content: Text('Error al guardar diseño'), backgroundColor: AppTheme.error),
         );
       }
     } finally {
@@ -114,7 +114,7 @@ class _RouteDesignEditorScreenState extends State<RouteDesignEditorScreen> {
         ],
       ),
       body: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: AppTheme.background,
         ),
         child: SafeArea(
@@ -168,7 +168,7 @@ class _RouteDesignEditorScreenState extends State<RouteDesignEditorScreen> {
                                      ),
                                      if (_showElevation) ...[
                                        const SizedBox(height: 4),
-                                       const Text('Desnivel activo', style: TextStyle(color: AppTheme.secondary, fontSize: 11)),
+                                       Text('Desnivel activo', style: TextStyle(color: AppTheme.secondary, fontSize: 11)),
                                      ],
                                    ],
                                  ),

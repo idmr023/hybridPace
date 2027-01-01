@@ -29,7 +29,7 @@ class DesktopSideNav extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: Breakpoints.sideNav,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppTheme.background,
         border: Border(right: BorderSide(color: AppTheme.border)),
       ),

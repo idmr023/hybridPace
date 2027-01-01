@@ -231,7 +231,7 @@ class CoachCompanionCardState extends State<CoachCompanionCard> with WidgetsBind
                 CoachAvatar(size: 40, mood: CoachMood.calm, style: _style),
                 const SizedBox(width: 10),
                 Expanded(child: Text('${_style.name}: te pregunto más tarde ⏰', style: AppTheme.bodySmall)),
-                const Icon(Icons.expand_more, color: AppTheme.grey),
+                Icon(Icons.expand_more, color: AppTheme.grey),
               ]),
             ),
           ),
@@ -275,14 +275,14 @@ class CoachCompanionCardState extends State<CoachCompanionCard> with WidgetsBind
               IconButton(
                 tooltip: 'Personalizar avatar',
                 visualDensity: VisualDensity.compact,
-                icon: const Icon(Icons.tune, size: 18, color: AppTheme.grey),
+                icon: Icon(Icons.tune, size: 18, color: AppTheme.grey),
                 onPressed: _customize,
               ),
               if (CoachReminders.supported)
                 IconButton(
                   tooltip: 'Recordatorios',
                   visualDensity: VisualDensity.compact,
-                  icon: const Icon(Icons.notifications_none, size: 18, color: AppTheme.grey),
+                  icon: Icon(Icons.notifications_none, size: 18, color: AppTheme.grey),
                   onPressed: _openReminders,
                 ),
             ]),

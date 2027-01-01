@@ -174,7 +174,7 @@ class _EventManageScreenState extends State<EventManageScreen> {
               TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Volver')),
               TextButton(
                 onPressed: () => Navigator.pop(d, true),
-                child: const Text('Cancelar evento', style: TextStyle(color: AppTheme.error)),
+                child: Text('Cancelar evento', style: TextStyle(color: AppTheme.error)),
               ),
             ],
           ),
@@ -235,7 +235,7 @@ class _EventManageScreenState extends State<EventManageScreen> {
                 PopupMenuItem(value: 'publish', child: Text(status == 'draft' ? 'Publicar' : 'Reabrir inscripciones')),
               if (status == 'published') const PopupMenuItem(value: 'close', child: Text('Cerrar inscripciones')),
               if (status != 'cancelled')
-                const PopupMenuItem(value: 'cancel', child: Text('Cancelar evento', style: TextStyle(color: AppTheme.error))),
+                PopupMenuItem(value: 'cancel', child: Text('Cancelar evento', style: TextStyle(color: AppTheme.error))),
             ],
       ),
     ];
@@ -280,7 +280,7 @@ class _EventManageScreenState extends State<EventManageScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               SizedBox(width: 360, child: ListView(padding: const EdgeInsets.all(16), children: side)),
-              const VerticalDivider(width: 1, color: AppTheme.border),
+              VerticalDivider(width: 1, color: AppTheme.border),
               Expanded(child: Column(children: [_toolbar(), if (_busy || _loading) const LinearProgressIndicator(minHeight: 2), Expanded(child: _list(wide: true))])),
             ],
           );
@@ -513,7 +513,7 @@ class _EventManageScreenState extends State<EventManageScreen> {
     final title = Row(
       children: [
         Flexible(child: Text(data['fullName'].toString(), style: AppTheme.titleMedium, overflow: TextOverflow.ellipsis)),
-        if (checked) ...[const SizedBox(width: 6), const Icon(Icons.verified, size: 16, color: AppTheme.tertiary)],
+        if (checked) ...[const SizedBox(width: 6), Icon(Icons.verified, size: 16, color: AppTheme.tertiary)],
       ],
     );
     final sub = '${r['categoryName']} · ${data['docType']} ${data['docNumber']} · ${r['code']}';
@@ -756,7 +756,7 @@ class _RegistrationDialogState extends State<RegistrationDialog> {
         if (status != 'cancelled')
           TextButton(
             onPressed: () => widget.onAction({'status': 'cancelled'}),
-            child: const Text('Anular', style: TextStyle(color: AppTheme.error)),
+            child: Text('Anular', style: TextStyle(color: AppTheme.error)),
           ),
         if ((status == 'cancelled' || status == 'rejected') && ((r['amount'] as num?) ?? 0) > 0)
           TextButton(onPressed: () => widget.onAction({'status': 'pending_payment'}), child: const Text('Reactivar')),

@@ -79,11 +79,15 @@ class RfCard extends StatelessWidget {
   final VoidCallback? onTap;
   final Gradient? gradient;
 
+  /// Tarjeta principal de la pantalla (tu meta): borde del acento.
+  final bool highlight;
+
   const RfCard({
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(16),
     this.color,
+    this.highlight = false,
     this.onTap,
     this.gradient,
   });
@@ -100,7 +104,7 @@ class RfCard extends StatelessWidget {
             color: gradient == null ? (color ?? AppTheme.surface) : null,
             gradient: gradient,
             borderRadius: BorderRadius.circular(4),
-            border: Border.all(color: AppTheme.border),
+            border: Border.all(color: highlight ? AppTheme.primary : AppTheme.border, width: highlight ? 1.5 : 1),
           ),
           child: Padding(padding: padding, child: child),
         ),
@@ -218,8 +222,10 @@ class RfSectionTitle extends StatelessWidget {
 /// Barra de progreso con etiqueta.
 class RfProgressBar extends StatelessWidget {
   final double percent; // 0–100
-  final Color color;
-  const RfProgressBar({super.key, required this.percent, this.color = AppTheme.tertiary});
+
+  /// Por defecto, [AppTheme.tertiary].
+  final Color? color;
+  const RfProgressBar({super.key, required this.percent, this.color});
 
   @override
   Widget build(BuildContext context) {
@@ -229,7 +235,7 @@ class RfProgressBar extends StatelessWidget {
         value: (percent / 100).clamp(0, 1).toDouble(),
         minHeight: 10,
         backgroundColor: AppTheme.surfaceAlt,
-        valueColor: AlwaysStoppedAnimation(color),
+        valueColor: AlwaysStoppedAnimation(color ?? AppTheme.tertiary),
       ),
     );
   }

@@ -253,7 +253,7 @@ class _VideoCoverSheetState extends State<VideoCoverSheet> {
                       label: const Text('Descargar'),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: Colors.white,
-                        side: const BorderSide(color: AppTheme.border),
+                        side: BorderSide(color: AppTheme.border),
                         padding: const EdgeInsets.symmetric(vertical: 13),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
                       ),

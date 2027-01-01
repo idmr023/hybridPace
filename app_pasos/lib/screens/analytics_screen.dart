@@ -67,7 +67,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: AppTheme.background,
         ),
         child: SafeArea(
@@ -112,14 +112,14 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
       child: Row(
         children: [
           IconButton(tooltip: 'Volver',
-            icon: const Icon(Icons.arrow_back, color: Colors.white70),
+            icon: Icon(Icons.arrow_back, color: AppTheme.grey),
             onPressed: () => Navigator.pop(context),
           ),
           Expanded(
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
               decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.7),
+                color: AppTheme.surface,
                 borderRadius: BorderRadius.circular(4),
                 border: Border.all(color: AppTheme.primary.withValues(alpha: 0.3), width: 1),
               ),
@@ -128,7 +128,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 textAlign: TextAlign.center,
                 style: AppTheme.titleLarge.copyWith(
                   letterSpacing: 0.4,
-                  color: Colors.white,
+                  color: AppTheme.white,
                 ),
               ),
             ),
@@ -190,7 +190,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(Icons.bar_chart, size: 64, color: AppTheme.darkGrey),
+          Icon(Icons.bar_chart, size: 64, color: AppTheme.darkGrey),
           const SizedBox(height: 16),
           Text('Sin datos en este período', style: AppTheme.bodyMedium),
           const SizedBox(height: 8),
@@ -316,7 +316,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                       show: true,
                       horizontalInterval: (maxSteps / 4).ceilToDouble(),
                       getDrawingHorizontalLine: (value) => FlLine(
-                        color: Colors.white.withValues(alpha: 0.04),
+                        color: AppTheme.white.withValues(alpha: 0.04),
                         strokeWidth: 1,
                       ),
                       drawVerticalLine: false,
@@ -367,7 +367,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                       margin: const EdgeInsets.only(right: 8),
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.6),
+                        color: AppTheme.surface,
                         borderRadius: BorderRadius.circular(4),
                         border: Border.all(color: AppTheme.primary.withValues(alpha: 0.3), width: 1),
                         
@@ -394,8 +394,8 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                           const SizedBox(height: 8),
                           Text(
                             '42.2 km',
-                            style: const TextStyle(
-                              color: Colors.white,
+                            style: TextStyle(
+                              color: AppTheme.white,
                               fontSize: 24,
                               fontWeight: FontWeight.bold,
                               fontFamily: 'monospace',
@@ -411,7 +411,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                       margin: const EdgeInsets.symmetric(horizontal: 4),
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.6),
+                        color: AppTheme.surface,
                         borderRadius: BorderRadius.circular(4),
                         border: Border.all(color: AppTheme.tertiary.withValues(alpha: 0.3), width: 1),
                         
@@ -438,8 +438,8 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                           const SizedBox(height: 8),
                           Text(
                             '5:12 /km',
-                            style: const TextStyle(
-                              color: Colors.white,
+                            style: TextStyle(
+                              color: AppTheme.white,
                               fontSize: 20,
                               fontWeight: FontWeight.bold,
                               fontFamily: 'monospace',
@@ -455,7 +455,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                       margin: const EdgeInsets.only(left: 8),
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.6),
+                        color: AppTheme.surface,
                         borderRadius: BorderRadius.circular(4),
                         border: Border.all(color: AppTheme.secondary.withValues(alpha: 0.3), width: 1),
                         
@@ -482,8 +482,8 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                           const SizedBox(height: 8),
                           Text(
                             '+324 m',
-                            style: const TextStyle(
-                              color: Colors.white,
+                            style: TextStyle(
+                              color: AppTheme.white,
                               fontSize: 22,
                               fontWeight: FontWeight.bold,
                               fontFamily: 'monospace',

@@ -438,7 +438,7 @@ class _ExplodedRouteViewState extends State<ExplodedRouteView> with TickerProvid
         IgnorePointer(
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: AppTheme.surfaceAlt,
+              color: AppPalette.classic.surfaceAlt,
               borderRadius: BorderRadius.circular(4),
               border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
             ),
@@ -474,7 +474,7 @@ class _ExplodedRouteViewState extends State<ExplodedRouteView> with TickerProvid
           IgnorePointer(
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: AppTheme.surface,
+                color: AppPalette.classic.surface,
                 borderRadius: BorderRadius.circular(4),
                 border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
               ),
@@ -591,7 +591,7 @@ class _ExplodedRouteViewState extends State<ExplodedRouteView> with TickerProvid
   }
 
   Widget _positionedPin(Offset at, String label, {bool highlighted = false, bool pulse = false, bool scrub = false}) {
-    final dotColor = scrub ? AppTheme.secondary : (highlighted ? AppTheme.secondary : Colors.white);
+    final dotColor = scrub ? AppTheme.onScene : (highlighted ? AppTheme.onScene : Colors.white);
     return Positioned(
       left: at.dx,
       top: at.dy,
@@ -606,9 +606,9 @@ class _ExplodedRouteViewState extends State<ExplodedRouteView> with TickerProvid
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                   decoration: BoxDecoration(
-                    color: scrub ? AppTheme.secondary : Colors.white,
+                    color: scrub ? AppTheme.onScene : Colors.white,
                     borderRadius: BorderRadius.circular(4),
-                    border: highlighted ? Border.all(color: AppTheme.secondary, width: 2) : null,
+                    border: highlighted ? Border.all(color: AppTheme.onScene, width: 2) : null,
                     
                   ),
                   child: Text(
@@ -641,7 +641,7 @@ class _ExplodedRouteViewState extends State<ExplodedRouteView> with TickerProvid
                                 height: 8 + 26 * v,
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
-                                  border: Border.all(color: AppTheme.secondary.withValues(alpha: 1 - v), width: 2),
+                                  border: Border.all(color: AppTheme.onScene.withValues(alpha: 1 - v), width: 2),
                                 ),
                               ),
                             );
@@ -651,7 +651,7 @@ class _ExplodedRouteViewState extends State<ExplodedRouteView> with TickerProvid
                         width: 8,
                         height: 8,
                         decoration: BoxDecoration(
-                          color: pulse ? AppTheme.secondary : dotColor,
+                          color: pulse ? AppTheme.onScene : dotColor,
                           shape: BoxShape.circle,
                           border: Border.all(color: const Color(0xFF0B1022), width: 1.5),
                         ),
@@ -754,7 +754,7 @@ class _ExplodedRouteViewState extends State<ExplodedRouteView> with TickerProvid
 
   Widget _liveBadge() => Container(
         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-        decoration: BoxDecoration(color: AppTheme.error, borderRadius: BorderRadius.circular(4)),
+        decoration: BoxDecoration(color: AppPalette.classic.error, borderRadius: BorderRadius.circular(4)),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -783,7 +783,7 @@ class _ExplodedRouteViewState extends State<ExplodedRouteView> with TickerProvid
           Text(_scrubLabel,
               maxLines: 1,
               style: TextStyle(
-                color: _scrub == null ? Colors.white38 : AppTheme.secondary,
+                color: _scrub == null ? Colors.white38 : AppTheme.onScene,
                 fontSize: 10.5,
                 fontWeight: FontWeight.w700,
               )),
@@ -827,7 +827,7 @@ class _ExplodedRouteViewState extends State<ExplodedRouteView> with TickerProvid
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(4),
-                    color: _highlight == j ? AppTheme.secondary.withValues(alpha: 0.15) : null,
+                    color: _highlight == j ? AppTheme.onScene.withValues(alpha: 0.15) : null,
                   ),
                   child: Row(
                     children: [
@@ -835,7 +835,7 @@ class _ExplodedRouteViewState extends State<ExplodedRouteView> with TickerProvid
                         width: 22,
                         height: 22,
                         alignment: Alignment.center,
-                        decoration: const BoxDecoration(color: AppTheme.secondary, shape: BoxShape.circle),
+                        decoration: BoxDecoration(color: AppTheme.onScene, shape: BoxShape.circle),
                         child: Text(pins[j].letter,
                             style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 11)),
                       ),
@@ -881,7 +881,7 @@ class _ExplodedRouteViewState extends State<ExplodedRouteView> with TickerProvid
       );
 
   Widget _smallButton(String label, IconData icon, VoidCallback onTap) => Material(
-        color: AppTheme.surface.withValues(alpha: 0.92),
+        color: AppPalette.classic.surface.withValues(alpha: 0.92),
         borderRadius: BorderRadius.circular(4),
         child: InkWell(
           borderRadius: BorderRadius.circular(4),
@@ -906,8 +906,8 @@ class _ExplodedRouteViewState extends State<ExplodedRouteView> with TickerProvid
       top: false,
       child: Container(
         padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-        decoration: const BoxDecoration(
-          color: AppTheme.surface,
+        decoration: BoxDecoration(
+          color: AppPalette.classic.surface,
           borderRadius: BorderRadius.vertical(top: Radius.circular(4)),
         ),
         child: Column(
@@ -916,7 +916,7 @@ class _ExplodedRouteViewState extends State<ExplodedRouteView> with TickerProvid
             Row(
               children: [
                 FilledButton.icon(
-                  style: FilledButton.styleFrom(backgroundColor: AppTheme.secondary),
+                  style: FilledButton.styleFrom(backgroundColor: AppTheme.onScene),
                   onPressed: () => _setExploded(!exploded),
                   icon: Icon(exploded ? Icons.layers_clear_outlined : Icons.layers_outlined),
                   label: Text(exploded ? 'Armar' : 'Desarmar'),
@@ -926,7 +926,7 @@ class _ExplodedRouteViewState extends State<ExplodedRouteView> with TickerProvid
                 Expanded(
                   child: Slider(
                     value: _tT.clamp(0.0, 1.0),
-                    activeColor: AppTheme.secondary,
+                    activeColor: AppTheme.onScene,
                     onChanged: _setSeparation,
                   ),
                 ),
@@ -1054,7 +1054,7 @@ class _ProfilePainter extends CustomPainter {
       ..lineTo(pt(n - 1).dx, size.height)
       ..lineTo(pt(0).dx, size.height)
       ..close();
-    canvas.drawPath(area, Paint()..color = AppTheme.secondary.withValues(alpha: 0.18));
+    canvas.drawPath(area, Paint()..color = AppTheme.onScene.withValues(alpha: 0.18));
     canvas.drawPath(
       line,
       Paint()
@@ -1075,8 +1075,8 @@ class _ProfilePainter extends CustomPainter {
     final s = scrub;
     if (s != null && s < n) {
       final p = pt(s);
-      canvas.drawLine(Offset(p.dx, 0), Offset(p.dx, size.height), Paint()..color = AppTheme.secondary..strokeWidth = 1.2);
-      canvas.drawCircle(p, 3.5, Paint()..color = AppTheme.secondary);
+      canvas.drawLine(Offset(p.dx, 0), Offset(p.dx, size.height), Paint()..color = AppTheme.onScene..strokeWidth = 1.2);
+      canvas.drawCircle(p, 3.5, Paint()..color = AppTheme.onScene);
     }
   }
 

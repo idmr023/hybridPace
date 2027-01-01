@@ -230,7 +230,7 @@ class _GpxUploadScreenState extends State<GpxUploadScreen> {
         color: AppTheme.primary.withValues(alpha: 0.25),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            const Icon(Icons.check_circle, color: AppTheme.tertiary),
+            Icon(Icons.check_circle, color: AppTheme.tertiary),
             const SizedBox(width: 8),
             Expanded(child: Text(s['title']?.toString() ?? 'Sesión', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18))),
           ]),
@@ -255,7 +255,7 @@ class _GpxUploadScreenState extends State<GpxUploadScreen> {
             const SizedBox(height: 8),
             Text(
               plan['marked'] == true ? '✅ Sumado a tu plan y marcada la sesión del día' : '📒 Sumado a la bitácora de tu plan',
-              style: const TextStyle(color: AppTheme.tertiary),
+              style: TextStyle(color: AppTheme.tertiary),
             ),
           ],
         ]),

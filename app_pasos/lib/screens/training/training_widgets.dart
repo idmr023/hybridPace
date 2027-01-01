@@ -7,11 +7,11 @@ const Color stravaOrange = Color(0xFFFC4C02);
 Color sessionTypeColor(String type) {
   switch (type) {
     case 'recovery':
-      return const Color(0xFF64B5F6);
+      return AppTheme.info;
     case 'easy':
       return AppTheme.tertiary;
     case 'long':
-      return const Color(0xFF8B5CF6);
+      return AppTheme.special;
     case 'tempo':
       return AppTheme.gold;
     case 'intervals':
@@ -134,8 +134,8 @@ class ZoneBars extends StatelessWidget {
   final List<int> percent;
   const ZoneBars(this.percent, {super.key});
 
-  static const _colors = [
-    Color(0xFF64B5F6),
+  static List<Color> get _colors => [
+    AppTheme.info,
     AppTheme.tertiary,
     AppTheme.gold,
     AppTheme.secondary,

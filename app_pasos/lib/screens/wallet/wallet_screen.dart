@@ -86,7 +86,7 @@ class _WalletScreenState extends State<WalletScreen> {
           backgroundColor: AppTheme.surface,
           foregroundColor: AppTheme.white,
           elevation: 0,
-          bottom: const TabBar(
+          bottom: TabBar(
             indicatorColor: AppTheme.gold,
             labelColor: AppTheme.gold,
             unselectedLabelColor: AppTheme.grey,
@@ -103,7 +103,7 @@ class _WalletScreenState extends State<WalletScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
               child: Row(children: [
-                const Icon(Icons.wifi_off_rounded, color: AppTheme.error, size: 18),
+                Icon(Icons.wifi_off_rounded, color: AppTheme.error, size: 18),
                 const SizedBox(width: 8),
                 Expanded(child: Text(wallet.error!, style: AppTheme.bodySmall)),
                 TextButton(onPressed: _reload, child: const Text('Reintentar')),
@@ -133,7 +133,7 @@ class _WalletScreenState extends State<WalletScreen> {
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          const Icon(Icons.directions_walk_rounded, color: AppTheme.gold),
+          Icon(Icons.directions_walk_rounded, color: AppTheme.gold),
           const SizedBox(width: 6),
           Text('SALDO DE PASOS', style: AppTheme.labelLarge.copyWith(color: AppTheme.gold, letterSpacing: 0.4)),
           const Spacer(),
@@ -197,7 +197,7 @@ class _WalletScreenState extends State<WalletScreen> {
                 ]),
               ),
             if (notes.isNotEmpty) ...[
-              const Divider(height: 24, color: AppTheme.border),
+              Divider(height: 24, color: AppTheme.border),
               Text(notes.join('\n'), style: AppTheme.bodySmall.copyWith(color: AppTheme.grey)),
             ],
           ]),
@@ -274,7 +274,7 @@ class _WalletScreenState extends State<WalletScreen> {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
               itemCount: txs.length,
-              separatorBuilder: (_, __) => const Divider(height: 1, color: AppTheme.border),
+              separatorBuilder: (_, __) => Divider(height: 1, color: AppTheme.border),
               itemBuilder: (context, i) {
                 final t = txs[i];
                 final positive = t.amount >= 0;
@@ -357,7 +357,7 @@ class _WalletScreenState extends State<WalletScreen> {
               if (busy)
                 const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
               else if (item.equipped)
-                const Icon(Icons.check_circle_rounded, color: AppTheme.tertiary, size: 20)
+                Icon(Icons.check_circle_rounded, color: AppTheme.tertiary, size: 20)
               else if (!item.owned)
                 LockedPriceBadge(price: item.price),
             ]),

@@ -187,7 +187,7 @@ class _PowerUpButton extends StatelessWidget {
               type.label,
               style: TextStyle(
                 fontSize: 11,
-                color: ready ? Colors.white70 : Colors.white30,
+                color: ready ? AppTheme.grey : AppTheme.border,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -217,7 +217,7 @@ class _CooldownRingPainter extends CustomPainter {
         ..color =
             ready
                 ? color.withValues(alpha: 0.22)
-                : Colors.white.withValues(alpha: 0.06),
+                : AppTheme.white.withValues(alpha: 0.06),
     );
     final ring =
         Paint()
@@ -227,7 +227,7 @@ class _CooldownRingPainter extends CustomPainter {
     canvas.drawCircle(
       center,
       radius,
-      ring..color = Colors.white.withValues(alpha: 0.12),
+      ring..color = AppTheme.white.withValues(alpha: 0.12),
     );
     canvas.drawArc(
       Rect.fromCircle(center: center, radius: radius),
@@ -291,8 +291,8 @@ class CrowdEnergyChip extends StatelessWidget {
                 key: const ValueKey('crowdEnergyText'),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: Colors.white,
+                style: TextStyle(
+                  color: AppTheme.white,
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                 ),
@@ -335,9 +335,9 @@ class _VoiceCheerDialogState extends State<_VoiceCheerDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'El corredor lo escuchará en voz alta.',
-            style: TextStyle(color: Colors.white60, fontSize: 13),
+            style: TextStyle(color: AppTheme.grey, fontSize: 13),
           ),
           const SizedBox(height: 12),
           TextField(

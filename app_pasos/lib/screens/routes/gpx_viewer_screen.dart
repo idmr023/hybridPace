@@ -196,8 +196,8 @@ class _GpxViewerScreenState extends State<GpxViewerScreen> {
         ),
         PolylineLayer(polylines: [Polyline(points: pts, strokeWidth: 5, color: AppTheme.secondary)]),
         MarkerLayer(markers: [
-          Marker(point: pts.first, width: 30, height: 30, child: const Icon(Icons.play_circle_fill, color: AppTheme.tertiary, size: 28)),
-          Marker(point: pts.last, width: 32, height: 32, child: const Icon(Icons.sports_score, color: AppTheme.error, size: 30)),
+          Marker(point: pts.first, width: 30, height: 30, child: Icon(Icons.play_circle_fill, color: AppTheme.tertiary, size: 28)),
+          Marker(point: pts.last, width: 32, height: 32, child: Icon(Icons.sports_score, color: AppTheme.error, size: 30)),
         ]),
         RichAttributionWidget(attributions: [TextSourceAttribution(MapTileCache.attribution)]),
       ],
@@ -284,7 +284,7 @@ class _GpxViewerScreenState extends State<GpxViewerScreen> {
                     getTooltipItems: (items) => items
                         .map((it) => LineTooltipItem(
                               'km ${it.x.toStringAsFixed(1)}\n${it.y.round()} m',
-                              const TextStyle(color: Colors.white, fontSize: 12),
+                              TextStyle(color: AppTheme.white, fontSize: 12),
                             ))
                         .toList(),
                   ),
@@ -296,14 +296,14 @@ class _GpxViewerScreenState extends State<GpxViewerScreen> {
                     sideTitles: SideTitles(
                       showTitles: true,
                       reservedSize: 40,
-                      getTitlesWidget: (v, meta) => Text('${v.round()}', style: const TextStyle(color: AppTheme.darkGrey, fontSize: 11)),
+                      getTitlesWidget: (v, meta) => Text('${v.round()}', style: TextStyle(color: AppTheme.darkGrey, fontSize: 11)),
                     ),
                   ),
                   bottomTitles: AxisTitles(
                     sideTitles: SideTitles(
                       showTitles: true,
                       reservedSize: 20,
-                      getTitlesWidget: (v, meta) => Text('${v.round()}', style: const TextStyle(color: AppTheme.darkGrey, fontSize: 11)),
+                      getTitlesWidget: (v, meta) => Text('${v.round()}', style: TextStyle(color: AppTheme.darkGrey, fontSize: 11)),
                     ),
                   ),
                 ),

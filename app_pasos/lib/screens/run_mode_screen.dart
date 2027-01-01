@@ -12,7 +12,7 @@ import 'run_features/rf_common.dart';
 
 /// Perfil → Cuenta → ¿Cómo corres?: por mi cuenta (la app con el color de
 /// HybridPace) o con uno de mis clubes como principal («modo club»: la app
-/// toma su color y pone lo del club primero en Inicio).
+/// toma su color, si usa el tema de serie, y pone lo del club primero en Inicio).
 class RunModeScreen extends StatefulWidget {
   const RunModeScreen({super.key});
 
@@ -45,8 +45,14 @@ class _RunModeScreenState extends State<RunModeScreen> {
       return;
     }
     final club = auth.user?.club;
-    AppTheme.setAccent(club?.accent);
-    messenger.showSnackBar(SnackBar(content: Text(club == null ? 'Ahora corres por tu cuenta' : 'Modo club: ${club.name}')));
+    AppTheme.apply(theme: auth.user?.theme, clubAccent: club?.accent);
+    // Un tema elegido a propósito no se pierde por cambiar de club.
+    final ownTheme = club != null && (auth.user?.theme ?? AppPalette.classic.key) != AppPalette.classic.key;
+    messenger.showSnackBar(SnackBar(
+      content: Text(club == null
+          ? 'Ahora corres por tu cuenta'
+          : 'Modo club: ${club.name}${ownTheme ? '. Sigues con tu tema; para ver el color del club elige «HybridPace» en Temas' : ''}'),
+    ));
     navigator.pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const MainShell()), (_) => false);
   }
 

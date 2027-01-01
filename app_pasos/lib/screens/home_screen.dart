@@ -11,6 +11,7 @@ import '../widgets/club_home_card.dart';
 import '../widgets/home_challenges.dart';
 import '../widgets/home_shortcuts.dart';
 import '../widgets/player_avatar.dart';
+import '../widgets/theme_scene.dart';
 import 'main_shell.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -51,7 +52,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Scaffold(
       body: Container(
-        decoration: const BoxDecoration(color: AppTheme.background),
+        decoration: BoxDecoration(color: AppTheme.background),
         child: SafeArea(
           child: RefreshIndicator(
             onRefresh: () async => _refreshData(),
@@ -81,8 +82,10 @@ class _HomeScreenState extends State<HomeScreen> {
     const days = ['LUNES', 'MARTES', 'MIÉRCOLES', 'JUEVES', 'VIERNES', 'SÁBADO', 'DOMINGO'];
     const months = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC'];
     final now = DateTime.now();
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 20, 16, 4),
+    final scene = AppTheme.palette.scene.isNotEmpty;
+    final greeting = Padding(
+      // Con paisaje, el saludo va en el cielo y los cerros asoman debajo.
+      padding: EdgeInsets.fromLTRB(20, 20, 16, scene ? 84 : 4),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
@@ -103,5 +106,10 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
       ),
     );
+    if (!scene) return greeting;
+    return Stack(children: [
+      Positioned.fill(top: 40, child: ThemeScene(palette: AppTheme.palette)),
+      greeting,
+    ]);
   }
 }

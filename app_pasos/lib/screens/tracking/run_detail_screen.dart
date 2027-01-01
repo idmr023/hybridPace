@@ -340,13 +340,13 @@ class _RunDetailScreenState extends State<RunDetailScreen> {
             point: pts.first,
             width: 30,
             height: 30,
-            child: const Icon(Icons.play_circle_fill, color: AppTheme.tertiary, size: 28),
+            child: Icon(Icons.play_circle_fill, color: AppTheme.tertiary, size: 28),
           ),
           Marker(
             point: pts.last,
             width: 32,
             height: 32,
-            child: const Icon(Icons.sports_score, color: AppTheme.error, size: 30),
+            child: Icon(Icons.sports_score, color: AppTheme.error, size: 30),
           ),
         ]),
         RichAttributionWidget(attributions: [TextSourceAttribution(MapTileCache.attribution)]),
@@ -447,7 +447,7 @@ class _RunDetailScreenState extends State<RunDetailScreen> {
                       child: LinearProgressIndicator(
                         value: (1 / s.pace) / maxSpeed,
                         minHeight: 10,
-                        backgroundColor: Colors.white.withValues(alpha: 0.05),
+                        backgroundColor: AppTheme.white.withValues(alpha: 0.05),
                         color: _paceColor(run, s.pace),
                       ),
                     ),
@@ -512,7 +512,7 @@ class _RunDetailScreenState extends State<RunDetailScreen> {
                     getTooltipItems: (items) => items
                         .map((it) => LineTooltipItem(
                               'km ${it.x.toStringAsFixed(1)}\n${label(sign * it.y)}',
-                              const TextStyle(color: Colors.white, fontSize: 12),
+                              TextStyle(color: AppTheme.white, fontSize: 12),
                             ))
                         .toList(),
                   ),

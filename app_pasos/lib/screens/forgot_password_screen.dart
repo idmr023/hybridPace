@@ -101,7 +101,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         return;
       }
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Listo: entra con tu contraseña nueva'), backgroundColor: AppTheme.tertiary),
+        SnackBar(content: Text('Listo: entra con tu contraseña nueva'), backgroundColor: AppTheme.tertiary),
       );
       Navigator.pop(context);
     } catch (_) {
@@ -113,7 +113,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: Container(
-        decoration: const BoxDecoration(color: AppTheme.background),
+        decoration: BoxDecoration(color: AppTheme.background),
         child: Center(
           // En escritorio el formulario no se estira de lado a lado.
           child: ConstrainedBox(
@@ -126,7 +126,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   children: [
                     IconButton(
                       tooltip: 'Volver',
-                      icon: const Icon(Icons.arrow_back, color: Colors.white70),
+                      icon: Icon(Icons.arrow_back, color: AppTheme.grey),
                       onPressed: () => Navigator.pop(context),
                     ),
                     const SizedBox(height: 24),
@@ -153,7 +153,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                           decoration: BoxDecoration(
                             color: AppTheme.surface.withValues(alpha: 0.4),
                             borderRadius: BorderRadius.circular(4),
-                            border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+                            border: Border.all(color: AppTheme.white.withValues(alpha: 0.06)),
                           ),
                           child: Text(_info!, style: AppTheme.bodyMedium),
                         ),
@@ -212,7 +212,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.06),
+        color: AppTheme.white.withValues(alpha: 0.06),
         borderRadius: BorderRadius.circular(4),
       ),
       child: TextField(
@@ -221,7 +221,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         keyboardType: keyboard,
         maxLength: maxLength,
         autocorrect: false,
-        style: const TextStyle(color: Colors.white),
+        style: TextStyle(color: AppTheme.white),
         decoration: InputDecoration(
           labelText: label,
           labelStyle: TextStyle(color: AppTheme.darkGrey),
@@ -235,7 +235,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   Widget _buildError() {
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
-      child: Text(_error!, style: const TextStyle(color: AppTheme.error, fontSize: 14)),
+      child: Text(_error!, style: TextStyle(color: AppTheme.error, fontSize: 14)),
     );
   }
 }

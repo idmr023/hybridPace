@@ -95,7 +95,7 @@ class _SportsScreenState extends State<SportsScreen> {
             ),
             ListTile(
               key: const ValueKey('uploadManual'),
-              leading: const Icon(Icons.edit_note, color: AppTheme.secondary),
+              leading: Icon(Icons.edit_note, color: AppTheme.secondary),
               title: const Text('Registrar a mano'),
               subtitle: const Text('Tiempo, distancia y sensación'),
               onTap: () => go(TrainingLogScreen(sport: sport)),

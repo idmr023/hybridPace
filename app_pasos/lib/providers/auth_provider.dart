@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../models/climber_look.dart';
 import '../models/user.dart';
+import '../services/summit_live.dart';
 import '../services/auth_service.dart';
 import '../services/workout_draft.dart';
 import '../screens/rewind/rewind_screen.dart';
@@ -104,6 +105,7 @@ class AuthProvider extends ChangeNotifier {
     await WorkoutDraftStore.clear();
     // El Rewind guardado en memoria es de esta cuenta.
     RewindApi.clear();
+    await SummitLive.instance.clear();
     _token = null;
     _user = null;
     notifyListeners();
@@ -137,6 +139,21 @@ class AuthProvider extends ChangeNotifier {
     if (token == null) return 'Inicia sesión de nuevo';
     try {
       _user = await _authService.putProfile(token, {'primaryClub': clubId});
+      notifyListeners();
+      return null;
+    } catch (e) {
+      return e.toString().replaceFirst('Exception: ', '');
+    }
+  }
+
+  /// Tema de la app (clave de `AppPalette`, o «semana»). Se guarda en la cuenta
+  /// para que sea el mismo en el celular y en la web. Devuelve null si salió
+  /// bien o el mensaje de error.
+  Future<String?> setTheme(String theme) async {
+    final token = _token;
+    if (token == null) return 'Inicia sesión de nuevo';
+    try {
+      _user = await _authService.putProfile(token, {'theme': theme});
       notifyListeners();
       return null;
     } catch (e) {

@@ -153,7 +153,7 @@ class _GameHubScreenState extends State<GameHubScreen> {
       child: _card(
         borderColor: AppTheme.error.withValues(alpha: 0.6),
         child: Row(children: [
-          const Icon(Icons.wifi_off_rounded, color: AppTheme.error),
+          Icon(Icons.wifi_off_rounded, color: AppTheme.error),
           const SizedBox(width: 12),
           Expanded(child: Text(game.error!, style: AppTheme.bodyMedium)),
           TextButton(onPressed: _load, child: const Text('Reintentar')),
@@ -172,7 +172,7 @@ class _GameHubScreenState extends State<GameHubScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
-            const Icon(Icons.local_fire_department_rounded, color: AppTheme.secondary),
+            Icon(Icons.local_fire_department_rounded, color: AppTheme.secondary),
             const SizedBox(width: 8),
             Text('Intentos de hoy', style: AppTheme.titleLarge),
             const Spacer(),
@@ -213,7 +213,7 @@ class _GameHubScreenState extends State<GameHubScreen> {
               value: progress,
               minHeight: 6,
               backgroundColor: AppTheme.surfaceAlt,
-              valueColor: const AlwaysStoppedAnimation(AppTheme.tertiary),
+              valueColor: AlwaysStoppedAnimation(AppTheme.tertiary),
             ),
           ),
           const SizedBox(height: 6),

@@ -10,7 +10,7 @@ Future<void> _open(WidgetTester tester, Future<void> Function(BuildContext) show
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(MaterialApp(
-    theme: AppTheme.darkTheme,
+    theme: AppTheme.themeData,
     locale: appLocale,
     supportedLocales: const [appLocale],
     localizationsDelegates: appLocalizationsDelegates,

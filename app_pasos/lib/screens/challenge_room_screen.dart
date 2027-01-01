@@ -72,7 +72,7 @@ class _ChallengeRoomScreenState extends State<ChallengeRoomScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: AppTheme.background,
         ),
         child: SafeArea(
@@ -151,20 +151,20 @@ class _ChallengeRoomScreenState extends State<ChallengeRoomScreen> {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         IconButton(tooltip: 'Volver',
-          icon: const Icon(Icons.arrow_back, color: Colors.white70),
+          icon: Icon(Icons.arrow_back, color: AppTheme.grey),
           onPressed: () => Navigator.pop(context),
         ),
         Row(
           children: [
             IconButton(
-              icon: const Icon(Icons.share, size: 20, color: AppTheme.darkGrey),
+              icon: Icon(Icons.share, size: 20, color: AppTheme.darkGrey),
               tooltip: 'Compartir resultado',
               onPressed: () => _shareResult(challengeProv),
             ),
             TextButton.icon(
               onPressed: () => Navigator.pushNamed(context, '/analytics', arguments: _challengeId),
-              icon: const Icon(Icons.bar_chart, size: 18, color: AppTheme.secondary),
-              label: const Text('ESTADÍSTICAS', style: TextStyle(color: AppTheme.secondary, fontSize: 11, fontWeight: FontWeight.w700)),
+              icon: Icon(Icons.bar_chart, size: 18, color: AppTheme.secondary),
+              label: Text('ESTADÍSTICAS', style: TextStyle(color: AppTheme.secondary, fontSize: 11, fontWeight: FontWeight.w700)),
             ),
             const SizedBox(width: 4),
             IconButton(
@@ -290,7 +290,7 @@ class _ChallengeRoomScreenState extends State<ChallengeRoomScreen> {
           Row(
             children: [
               Expanded(child: _buildPlayerTotal(creator['displayName'] ?? '', creatorTotal, opponentTotal >= creatorTotal, AppTheme.primary)),
-              Container(height: 40, width: 1, color: Colors.white.withValues(alpha: 0.06)),
+              Container(height: 40, width: 1, color: AppTheme.white.withValues(alpha: 0.06)),
               Expanded(child: _buildPlayerTotal(opponent['displayName'] ?? '', opponentTotal, creatorTotal >= opponentTotal, AppTheme.tertiary)),
             ],
           ),
@@ -329,12 +329,12 @@ class _ChallengeRoomScreenState extends State<ChallengeRoomScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               IconButton(tooltip: 'Mes anterior',
-                icon: const Icon(Icons.chevron_left, color: Colors.white70),
+                icon: Icon(Icons.chevron_left, color: AppTheme.grey),
                 onPressed: _prevMonth,
               ),
               Text(_getMonthName(_selectedMonth.month), style: AppTheme.titleLarge),
               IconButton(tooltip: 'Mes siguiente',
-                icon: const Icon(Icons.chevron_right, color: Colors.white70),
+                icon: Icon(Icons.chevron_right, color: AppTheme.grey),
                 onPressed: _nextMonth,
               ),
             ],
@@ -400,7 +400,7 @@ class _ChallengeRoomScreenState extends State<ChallengeRoomScreen> {
                         Text(
                           '$dayNum',
                           style: TextStyle(
-                            color: isToday ? AppTheme.primary : Colors.white70,
+                            color: isToday ? AppTheme.primary : AppTheme.grey,
                             fontWeight: isToday ? FontWeight.w700 : FontWeight.normal,
                             fontSize: 12,
                           ),

@@ -152,7 +152,7 @@ class _TrackingTrashScreenState extends State<TrackingTrashScreen> {
           decoration: BoxDecoration(
             color: AppTheme.surface,
             borderRadius: BorderRadius.circular(4),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+            border: Border.all(color: AppTheme.white.withValues(alpha: 0.06)),
           ),
           child: Row(
             children: [

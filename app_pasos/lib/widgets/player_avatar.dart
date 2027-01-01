@@ -85,7 +85,7 @@ class PlayerAvatar extends StatelessWidget {
           Text(
             displayName!,
             style: TextStyle(
-              color: Colors.white,
+              color: AppTheme.white,
               fontWeight: FontWeight.w700,
               fontSize: radius * 0.4,
             ),

@@ -83,7 +83,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.only(top: 2, right: 10),
                       child: Icon(Icons.remove, size: 16, color: AppTheme.error),
                     ),

@@ -175,7 +175,7 @@ class _ArenaCreateScreenState extends State<ArenaCreateScreen> {
                 ),
                 RfSectionTitle(_mode == 'duel' ? 'Invitar a un amigo' : 'Invitar amigos'),
                 if (_friends.isEmpty)
-                  const Text('Aún no tienes amigos agregados: crea el reto y pásale el código a quien quieras.',
+                  Text('Aún no tienes amigos agregados: crea el reto y pásale el código a quien quieras.',
                       style: TextStyle(color: AppTheme.grey)),
                 for (final f in _friends)
                   CheckboxListTile(

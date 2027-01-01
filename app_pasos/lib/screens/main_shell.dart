@@ -30,6 +30,8 @@ import 'tracking/run_compare_screen.dart';
 import '../services/coach_reminders.dart';
 import '../services/workout_alerts.dart';
 import '../services/outing_reminders.dart';
+import '../services/summit_live.dart';
+import 'summit/summit_screen.dart';
 import 'run_features/outings/outing_detail_screen.dart';
 
 class MainShell extends StatefulWidget {
@@ -224,6 +226,10 @@ class _MainShellState extends State<MainShell>
       }
       return;
     }
+    if (payload == SummitLive.payload) {
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SummitScreen()));
+      return;
+    }
     _goToTab(MainShell.tabHome);
     if (payload == 'weekly') {
       Navigator.of(context).push(MaterialPageRoute(builder: (_) => const WeeklyCheckinScreen()));
@@ -272,6 +278,12 @@ class _MainShellState extends State<MainShell>
     context.read<TrackingProvider>().uploadSavedLocations();
     // Avisos de las salidas grupales a las que dije "voy" (solo móvil).
     OutingReminders.instance.sync();
+    // El cerro: avance en Inicio y aviso antes de que el avatar baje.
+    SummitLive.instance.refresh();
+    // La cuenta pudo cambiar en otro aparato (tema, club principal).
+    auth.refreshProfile().then((_) {
+      AppTheme.apply(theme: auth.user?.theme, clubAccent: auth.user?.club?.accent);
+    });
   }
 
   // Barra inferior (móvil): solo las pestañas de móvil, por índice.
@@ -376,7 +388,7 @@ class _MainShellState extends State<MainShell>
       backgroundColor: AppTheme.background,
       body: SafeArea(child: _withCoach(_tabStack(wide: false))),
       bottomNavigationBar: DecoratedBox(
-        decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppTheme.border))),
+        decoration: BoxDecoration(border: Border(top: BorderSide(color: AppTheme.border))),
         child: NavigationBar(
           // En una pestaña oculta (abierta por código) se marca Inicio.
           selectedIndex: selected < 0 ? 0 : selected,

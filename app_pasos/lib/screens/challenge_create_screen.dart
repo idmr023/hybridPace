@@ -72,7 +72,7 @@ class _ChallengeCreateScreenState extends State<ChallengeCreateScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: AppTheme.background,
         ),
         child: SafeArea(
@@ -118,7 +118,7 @@ class _ChallengeCreateScreenState extends State<ChallengeCreateScreen> {
                 shape: BoxShape.circle,
                 color: AppTheme.gold.withValues(alpha: 0.1),
               ),
-              child: const Icon(Icons.emoji_events, size: 64, color: AppTheme.gold),
+              child: Icon(Icons.emoji_events, size: 64, color: AppTheme.gold),
             ),
             const SizedBox(height: 24),
             Text('RETO CREADO', style: AppTheme.headlineLarge.copyWith(letterSpacing: 0.4)),
@@ -143,11 +143,11 @@ class _ChallengeCreateScreenState extends State<ChallengeCreateScreen> {
                     onPressed: () {
                       Clipboard.setData(ClipboardData(text: challenge.code));
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Código copiado'), backgroundColor: AppTheme.secondary),
+                        SnackBar(content: Text('Código copiado'), backgroundColor: AppTheme.secondary),
                       );
                     },
-                    icon: const Icon(Icons.copy, color: AppTheme.darkGrey),
-                    label: const Text('Copiar código', style: TextStyle(color: AppTheme.darkGrey)),
+                    icon: Icon(Icons.copy, color: AppTheme.darkGrey),
+                    label: Text('Copiar código', style: TextStyle(color: AppTheme.darkGrey)),
                   ),
                 ],
               ),
@@ -206,10 +206,10 @@ class _ChallengeCreateScreenState extends State<ChallengeCreateScreen> {
                       margin: const EdgeInsets.symmetric(horizontal: 4),
                       padding: const EdgeInsets.symmetric(vertical: 16),
                       decoration: BoxDecoration(
-                        color: isSelected ? AppTheme.primary.withValues(alpha: 0.2) : Colors.white.withValues(alpha: 0.04),
+                        color: isSelected ? AppTheme.primary.withValues(alpha: 0.2) : AppTheme.white.withValues(alpha: 0.04),
                         borderRadius: BorderRadius.circular(4),
                         border: Border.all(
-                          color: isSelected ? AppTheme.primary : Colors.white.withValues(alpha: 0.08),
+                          color: isSelected ? AppTheme.primary : AppTheme.white.withValues(alpha: 0.08),
                           width: isSelected ? 2 : 1,
                         ),
                       ),

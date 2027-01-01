@@ -6,6 +6,7 @@ const User = require('../models/User');
 const Club = require('../models/Club');
 const { clubBrand } = require('../utils/clubBranding');
 const { normalizeLook, lookOf } = require('../utils/climberLook');
+const { cleanTheme } = require('../utils/appTheme');
 const auth = require('../middleware/auth');
 const { deleteAccount, blockingEvents } = require('../services/accountDeletion');
 const { sendEmail, isEmailEnabled } = require('../services/mailer');
@@ -67,6 +68,7 @@ function userView(user, club = null) {
     accountType: user.accountType || 'athlete',
     avatar: user.avatar,
     look: lookOf(user),
+    theme: user.theme || null,
     xp: user.xp,
     level: user.level,
     title: user.title,
@@ -298,6 +300,12 @@ router.put('/profile', auth, async (req, res) => {
         return res.status(400).json({ error: 'Aspecto del avatar inválido' });
       }
       req.user.look = look;
+    }
+
+    if (req.body.theme !== undefined) {
+      const theme = cleanTheme(req.body.theme);
+      if (!theme) return res.status(400).json({ error: 'Ese tema no existe' });
+      req.user.theme = theme;
     }
 
     if (req.body.features !== undefined) {

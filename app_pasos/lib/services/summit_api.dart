@@ -8,8 +8,10 @@ class SummitApi {
 
   Future<SummitState> current() async => SummitState.fromJson(await _api.get('/summit'));
 
-  /// Cobra el premio por hacer cumbre esta semana. Devuelve los pasos ganados.
-  Future<int> claim() async => ((await _api.post('/summit/claim'))['reward'] as num?)?.toInt() ?? 0;
+  /// Cobra el premio por hacer cumbre esta semana o, con [lastWeek], el que
+  /// quedó pendiente de la pasada. Devuelve los pasos ganados.
+  Future<int> claim({bool lastWeek = false}) async =>
+      ((await _api.post('/summit/claim', {if (lastWeek) 'week': 'last'}))['reward'] as num?)?.toInt() ?? 0;
 
   /// Anima a alguien de mi cerro (una vez al día por persona).
   Future<void> cheer(String userId) => _api.post('/summit/cheer', {'userId': userId});

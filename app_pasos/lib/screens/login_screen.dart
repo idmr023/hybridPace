@@ -50,7 +50,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
       // llavero de iCloud). Debe ir antes de salir de la pantalla.
       TextInput.finishAutofillContext();
       // Modo club: el color del club principal de esta cuenta (o el de la marca).
-      AppTheme.setAccent(auth.user?.club?.accent);
+      AppTheme.apply(theme: auth.user?.theme, clubAccent: auth.user?.club?.accent);
       if (widget.coach) {
         await auth.becomeCoach();
         if (mounted) openCoachHome(context);
@@ -64,7 +64,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
   Widget build(BuildContext context) {
     return Scaffold(
       body: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: AppTheme.background,
         ),
         child: Center(
@@ -103,7 +103,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                               autocorrect: false,
                               enableSuggestions: false,
                               decoration: const InputDecoration(labelText: 'Correo o usuario', prefixIcon: Icon(Icons.person_outline)),
-                              style: const TextStyle(color: Colors.white),
+                              style: TextStyle(color: AppTheme.white),
                               validator: (value) {
                                 if (value == null || value.trim().isEmpty) return 'Ingresa tu correo o usuario';
                                 return null;
@@ -124,7 +124,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                                   onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
                                 ),
                               ),
-                              style: const TextStyle(color: Colors.white),
+                              style: TextStyle(color: AppTheme.white),
                               validator: (value) {
                                 if (value == null || value.isEmpty) return 'Ingresa tu contraseña';
                                 return null;
@@ -136,7 +136,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                                 if (auth.error != null) {
                                   return Padding(
                                     padding: const EdgeInsets.only(bottom: 8),
-                                    child: Text(auth.error!, style: const TextStyle(color: AppTheme.error, fontSize: 13)),
+                                    child: Text(auth.error!, style: TextStyle(color: AppTheme.error, fontSize: 13)),
                                   );
                                 }
                                 return const SizedBox.shrink();

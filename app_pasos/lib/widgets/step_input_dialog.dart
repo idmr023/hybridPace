@@ -45,9 +45,9 @@ class _StepInputDialogState extends State<StepInputDialog>
           child: Container(
             padding: const EdgeInsets.all(28),
             decoration: BoxDecoration(
-              color: const Color(0xFF1A1A2E).withValues(alpha: 0.7),
+              color: AppTheme.surface,
               borderRadius: BorderRadius.circular(4),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+              border: Border.all(color: AppTheme.white.withValues(alpha: 0.06)),
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -70,9 +70,9 @@ class _StepInputDialogState extends State<StepInputDialog>
                   style: AppTheme.counterLarge.copyWith(fontSize: 48),
                   decoration: InputDecoration(
                     hintText: '0',
-                    hintStyle: AppTheme.counterLarge.copyWith(fontSize: 48, color: Colors.white.withValues(alpha: 0.08)),
+                    hintStyle: AppTheme.counterLarge.copyWith(fontSize: 48, color: AppTheme.white.withValues(alpha: 0.08)),
                     filled: true,
-                    fillColor: Colors.white.withValues(alpha: 0.04),
+                    fillColor: AppTheme.white.withValues(alpha: 0.04),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(4),
                       borderSide: BorderSide.none,
@@ -102,12 +102,12 @@ class _StepInputDialogState extends State<StepInputDialog>
                         duration: const Duration(milliseconds: 200),
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                         decoration: BoxDecoration(
-                          color: isSelected ? AppTheme.primary : Colors.white.withValues(alpha: 0.04),
+                          color: isSelected ? AppTheme.primary : AppTheme.white.withValues(alpha: 0.04),
                           borderRadius: BorderRadius.circular(4),
                           border: Border.all(
                             color: isSelected
                                 ? AppTheme.primary
-                                : Colors.white.withValues(alpha: 0.06),
+                                : AppTheme.white.withValues(alpha: 0.06),
                           ),
                         ),
                         child: Row(

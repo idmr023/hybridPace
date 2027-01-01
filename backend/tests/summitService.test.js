@@ -136,6 +136,56 @@ test('el premio de la cumbre se cobra una vez y solo al llegar', async (t) => {
   await assert.rejects(() => summit.claim(me, sunday), /cumbre/);
 });
 
+test('la cumbre del domingo se puede cobrar la semana siguiente, una sola vez', async (t) => {
+  const me = id();
+  const allGear = Object.keys(S.GEAR).map((g) => ({ t: 'purchase', r: g, at: new Date('2026-12-01T12:00:00Z') }));
+  const steps = [6, 7, 8, 9, 10].map((d) => ({ _id: { u: me, d: stepDate(d) }, steps: 15000 })); // llega el domingo 10
+  const monday = new Date('2027-01-11T15:00:00Z');
+  const calls = setup(t, { users: [{ _id: me, displayName: 'Yo' }], steps, wallets: [{ user: me, ops: allGear }] });
+
+  const data = await summit.getCurrent(me, monday);
+  const before = S.mountainForWeek(leagues.weekInfo(new Date('2027-01-10T15:00:00Z')).start);
+  assert.equal(data.me.canClaim, false, 'el cerro nuevo empieza de cero');
+  assert.deepEqual(data.lastWeek, { key: '2027-W01', mountain: { key: before.key, name: before.name }, reward: S.SUMMIT_REWARD });
+  await assert.rejects(() => summit.claim(me, monday), /Todavía no llegas/);
+  const res = await summit.claim(me, monday, 'last');
+  assert.equal(res.mountain, before.name);
+  assert.deepEqual(calls.ops, [{ key: 'summit:2027-W01', amount: S.SUMMIT_REWARD, type: 'summit_reward', ref: before.key }]);
+
+  Wallet.find = () => chain([{ user: me, ops: [...allGear, { t: 'summit_reward', k: 'summit:2027-W01' }] }]);
+  assert.equal((await summit.getCurrent(me, monday)).lastWeek, null);
+  await assert.rejects(() => summit.claim(me, monday, 'last'), /pendiente/);
+  // Dos semanas después ya no se ofrece.
+  Wallet.find = () => chain([{ user: me, ops: allGear }]);
+  assert.equal((await summit.getCurrent(me, new Date('2027-01-18T15:00:00Z'))).lastWeek, null);
+});
+
+test('se avisa hasta qué día entrenar para no bajar', async (t) => {
+  const me = id();
+  const day = (d) => ({ _id: { u: me, d: stepDate(d) }, steps: 15000 });
+  setup(t, { users: [{ _id: me, displayName: 'Yo' }], steps: [day(4), day(5)] });
+  const at = (iso) => summit.getCurrent(me, new Date(iso));
+  assert.equal((await at('2027-01-06T20:00:00Z')).lastWeek, null);
+  // Entrenó el martes 5; descansa miércoles y jueves: el viernes 8 es el último día.
+  for (const iso of ['2027-01-05T20:00:00Z', '2027-01-06T20:00:00Z', '2027-01-08T15:00:00Z']) {
+    assert.equal((await at(iso)).me.trainBy, '2027-01-08', iso);
+  }
+  const friday = await at('2027-01-08T15:00:00Z');
+  assert.match(friday.me.warnings.find((w) => w.kind === 'rest').text, /si hoy no entrenas, mañana/);
+  const saturday = await at('2027-01-09T15:00:00Z');
+  assert.equal(saturday.me.fatigued, true);
+  assert.ok(saturday.me.frac < friday.me.frac, 'bajó de verdad al día siguiente');
+  assert.equal(saturday.me.trainBy, null);
+  // Si el último día cae en domingo no se avisa: el lunes cambia el cerro.
+  StepEntry.aggregate = async () => [day(4), day(5), day(7)];
+  assert.equal((await at('2027-01-08T15:00:00Z')).me.trainBy, null);
+  // Sin altura que perder, tampoco.
+  StepEntry.aggregate = async () => [];
+  const idle = await at('2027-01-06T20:00:00Z');
+  assert.equal(idle.me.trainBy, null);
+  assert.ok(!idle.me.warnings.some((w) => w.kind === 'rest'));
+});
+
 test('animar: solo a quien sube en mi cerro, y una vez al día', async (t) => {
   const me = id();
   const ana = id();

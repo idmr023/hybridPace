@@ -122,7 +122,7 @@ class HomeChallengesState extends State<HomeChallenges> {
                         style: AppTheme.bodySmall.copyWith(color: AppTheme.grey)),
                   ]),
                 ),
-                const Icon(Icons.chevron_right, color: AppTheme.darkGrey),
+                Icon(Icons.chevron_right, color: AppTheme.darkGrey),
               ]),
             ),
           ),
@@ -183,7 +183,7 @@ class _TypeCard extends StatelessWidget {
       padding: const EdgeInsets.only(right: 8),
       child: Material(
         color: AppTheme.surface,
-        shape: RoundedRectangleBorder(borderRadius: AppTheme.corners, side: const BorderSide(color: AppTheme.border)),
+        shape: RoundedRectangleBorder(borderRadius: AppTheme.corners, side: BorderSide(color: AppTheme.border)),
         child: InkWell(
           borderRadius: AppTheme.corners,
           onTap: onTap,

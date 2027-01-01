@@ -89,7 +89,7 @@ class _TrainingSessionScreenState extends State<TrainingSessionScreen> {
         content: const Text('Se borrará del módulo Entrenamiento (no de Strava).'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Eliminar', style: TextStyle(color: AppTheme.error))),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text('Eliminar', style: TextStyle(color: AppTheme.error))),
         ],
       ),
     );
@@ -281,7 +281,7 @@ class _TrainingSessionScreenState extends State<TrainingSessionScreen> {
                             if (splits.length > 15 && i % 2 == 1) return const SizedBox.shrink();
                             return Padding(
                               padding: const EdgeInsets.only(top: 4),
-                              child: Text('${splits[i].index}', style: const TextStyle(color: AppTheme.darkGrey, fontSize: 11)),
+                              child: Text('${splits[i].index}', style: TextStyle(color: AppTheme.darkGrey, fontSize: 11)),
                             );
                           },
                         ),
@@ -294,7 +294,7 @@ class _TrainingSessionScreenState extends State<TrainingSessionScreen> {
                           final sp = splits[group.x];
                           return BarTooltipItem(
                             'Km ${sp.index}\n${formatPace(sp.pace)}${sp.averageHeartRate > 0 ? '\n${sp.averageHeartRate} ppm' : ''}',
-                            const TextStyle(color: Colors.white, fontSize: 12),
+                            TextStyle(color: AppTheme.white, fontSize: 12),
                           );
                         },
                       ),
@@ -315,7 +315,7 @@ class _TrainingSessionScreenState extends State<TrainingSessionScreen> {
               ),
               const SizedBox(height: 8),
               Text('Verde = más rápido que tu media (${formatPace(avg)})', style: AppTheme.bodySmall),
-              const Divider(color: AppTheme.border, height: 20),
+              Divider(color: AppTheme.border, height: 20),
               ...splits.map((sp) => Padding(
                     padding: const EdgeInsets.symmetric(vertical: 3),
                     child: Row(
@@ -443,7 +443,7 @@ class _TrainingSessionScreenState extends State<TrainingSessionScreen> {
                 controller: _notes,
                 maxLines: 4,
                 maxLength: 1000,
-                style: const TextStyle(color: Colors.white),
+                style: TextStyle(color: AppTheme.white),
                 decoration: const InputDecoration(
                   labelText: 'Notas (sueño, molestias, clima, sensaciones…)',
                   border: OutlineInputBorder(),

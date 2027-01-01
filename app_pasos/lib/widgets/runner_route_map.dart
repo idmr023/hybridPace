@@ -147,7 +147,7 @@ class _RunnerRouteMapState extends State<RunnerRouteMap> {
                       point: planned.first,
                       width: 26,
                       height: 26,
-                      child: const Icon(Icons.play_circle_fill,
+                      child: Icon(Icons.play_circle_fill,
                           color: AppTheme.tertiary, size: 24),
                     ),
                   if (planned.length > 1)
@@ -155,7 +155,7 @@ class _RunnerRouteMapState extends State<RunnerRouteMap> {
                       point: planned.last,
                       width: 32,
                       height: 32,
-                      child: const Icon(Icons.sports_score,
+                      child: Icon(Icons.sports_score,
                           color: AppTheme.error, size: 30),
                     ),
                 ],
@@ -282,7 +282,7 @@ class _MapButton extends StatelessWidget {
         color: active ? AppTheme.primary : AppTheme.surface.withValues(alpha: 0.9),
         shape: const CircleBorder(),
         child: IconButton(
-          icon: Icon(icon, size: 20, color: Colors.white),
+          icon: Icon(icon, size: 20, color: active ? Colors.white : AppTheme.white),
           tooltip: tooltip,
           visualDensity: VisualDensity.compact,
           onPressed: onTap,
@@ -300,6 +300,8 @@ class _Pill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Sobre la superficie del tema, su tinta; sobre un color de aviso, blanco.
+    final ink = color == AppTheme.surface ? AppTheme.white : Colors.white;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
@@ -309,14 +311,14 @@ class _Pill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 16, color: Colors.white),
+          Icon(icon, size: 16, color: ink),
           const SizedBox(width: 6),
           Flexible(
             child: Text(
               text,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: Colors.white,
+              style: TextStyle(
+                color: ink,
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
               ),
@@ -346,7 +348,7 @@ class _DownloadStatus extends StatelessWidget {
     final r = p.mapDownloadResult;
     if (r == null) return const SizedBox.shrink();
     if (r.complete) {
-      return const _Pill(
+      return _Pill(
         color: AppTheme.surface,
         icon: Icons.offline_pin,
         text: 'Mapa disponible sin datos',

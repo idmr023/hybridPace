@@ -411,7 +411,7 @@ class _PlanView extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
       children: [
         RfCard(
-          color: Color(0xFF3B82F6),
+          highlight: true,
           child: Row(
             children: [
               Expanded(

@@ -83,7 +83,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final name = _nameController.text.trim();
     if (name.length < 2) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('El nombre debe tener al menos 2 caracteres'), backgroundColor: AppTheme.error),
+        SnackBar(content: Text('El nombre debe tener al menos 2 caracteres'), backgroundColor: AppTheme.error),
       );
       return;
     }
@@ -95,14 +95,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     if (weightText.isNotEmpty && (weight == null || weight < 20 || weight > 500)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Ingresa un peso válido (20-500 kg)'), backgroundColor: AppTheme.error),
+        SnackBar(content: Text('Ingresa un peso válido (20-500 kg)'), backgroundColor: AppTheme.error),
       );
       return;
     }
 
     if (heightText.isNotEmpty && (height == null || height < 50 || height > 300)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Ingresa una altura válida (50-300 cm)'), backgroundColor: AppTheme.error),
+        SnackBar(content: Text('Ingresa una altura válida (50-300 cm)'), backgroundColor: AppTheme.error),
       );
       return;
     }
@@ -114,7 +114,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final emailChanged = email.isNotEmpty && email != (auth.user?.email ?? '');
     if (emailChanged && !RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]{2,}$').hasMatch(email)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Escribe un correo válido'), backgroundColor: AppTheme.error),
+        SnackBar(content: Text('Escribe un correo válido'), backgroundColor: AppTheme.error),
       );
       return;
     }
@@ -136,7 +136,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     if (success) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Perfil actualizado'), backgroundColor: AppTheme.secondary),
+        SnackBar(content: Text('Perfil actualizado'), backgroundColor: AppTheme.secondary),
       );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -153,7 +153,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       await authProv.refreshXp();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Recompensa reclamada'), backgroundColor: AppTheme.secondary),
+        SnackBar(content: Text('Recompensa reclamada'), backgroundColor: AppTheme.secondary),
       );
     }
   }
@@ -171,7 +171,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           return AlertDialog(
             backgroundColor: AppTheme.surface,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
-            title: const Text('Cambiar contraseña', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+            title: Text('Cambiar contraseña', style: TextStyle(color: AppTheme.white, fontWeight: FontWeight.w700)),
             content: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -206,7 +206,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  const Text(
+                  Text(
                     'Mínimo 6 caracteres. Al cambiarla, las demás sesiones quedarán cerradas.',
                     style: TextStyle(color: AppTheme.darkGrey, fontSize: 12),
                     textAlign: TextAlign.center,
@@ -217,7 +217,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(dialogContext),
-                child: const Text('Cancelar', style: TextStyle(color: AppTheme.darkGrey)),
+                child: Text('Cancelar', style: TextStyle(color: AppTheme.darkGrey)),
               ),
               ElevatedButton(
                 onPressed: saving
@@ -229,13 +229,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                         if (newPass.length < 6) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('La contraseña debe tener al menos 6 caracteres'), backgroundColor: AppTheme.error),
+                            SnackBar(content: Text('La contraseña debe tener al menos 6 caracteres'), backgroundColor: AppTheme.error),
                           );
                           return;
                         }
                         if (newPass != confirm) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Las contraseñas no coinciden'), backgroundColor: AppTheme.error),
+                            SnackBar(content: Text('Las contraseñas no coinciden'), backgroundColor: AppTheme.error),
                           );
                           return;
                         }
@@ -249,7 +249,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         if (ok) {
                           Navigator.pop(dialogContext);
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Contraseña actualizada'), backgroundColor: AppTheme.secondary),
+                            SnackBar(content: Text('Contraseña actualizada'), backgroundColor: AppTheme.secondary),
                           );
                         } else {
                           ScaffoldMessenger.of(context).showSnackBar(
@@ -330,9 +330,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
           if (hasStrava) ...[
             Row(
               children: [
-                const Icon(Icons.check_circle, color: AppTheme.secondary, size: 20),
+                Icon(Icons.check_circle, color: AppTheme.secondary, size: 20),
                 const SizedBox(width: 8),
-                const Text('Conectado a Strava', style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600)),
+                Text('Conectado a Strava', style: TextStyle(color: AppTheme.white, fontSize: 14, fontWeight: FontWeight.w600)),
               ],
             ),
             const SizedBox(height: 12),
@@ -340,8 +340,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
               width: double.infinity,
               child: OutlinedButton.icon(
                 onPressed: _disconnectStrava,
-                icon: const Icon(Icons.link_off, color: AppTheme.error),
-                label: const Text('Desconectar Strava', style: TextStyle(color: AppTheme.error)),
+                icon: Icon(Icons.link_off, color: AppTheme.error),
+                label: Text('Desconectar Strava', style: TextStyle(color: AppTheme.error)),
                 style: OutlinedButton.styleFrom(
                   side: BorderSide(color: AppTheme.error.withValues(alpha: 0.5)),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
@@ -350,7 +350,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
             ),
           ] else ...[
-            const Text('Administra tu conexión con Strava para importar actividades automáticamente.', style: TextStyle(color: Colors.white70, fontSize: 13)),
+            Text('Administra tu conexión con Strava para importar actividades automáticamente.', style: TextStyle(color: AppTheme.grey, fontSize: 13)),
             const SizedBox(height: 12),
             SizedBox(
               width: double.infinity,
@@ -403,7 +403,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         Expanded(child: Text('Editar perfil', style: AppTheme.titleLarge)),
         IconButton(
           tooltip: 'Cambiar contraseña',
-          icon: const Icon(Icons.lock_outline, color: AppTheme.darkGrey),
+          icon: Icon(Icons.lock_outline, color: AppTheme.darkGrey),
           onPressed: _showChangePasswordDialog,
         ),
       ],
@@ -418,7 +418,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           padding: const EdgeInsets.all(24),
           child: Column(
             children: [
-              const Icon(Icons.error_outline, size: 48, color: AppTheme.error),
+              Icon(Icons.error_outline, size: 48, color: AppTheme.error),
               const SizedBox(height: 12),
               Text('Error al cargar nivel', style: AppTheme.bodyMedium),
               const SizedBox(height: 4),
@@ -482,7 +482,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             borderRadius: BorderRadius.circular(4),
             child: LinearProgressIndicator(
               value: needed > 0 ? (earned / needed).clamp(0.0, 1.0) : 1.0,
-              backgroundColor: Colors.white.withValues(alpha: 0.08),
+              backgroundColor: AppTheme.white.withValues(alpha: 0.08),
               valueColor: AlwaysStoppedAnimation<Color>(AppTheme.primary),
               minHeight: 8,
             ),
@@ -506,7 +506,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       builder: (_) => AlertDialog(
         backgroundColor: AppTheme.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
-        title: const Text('Sistema de Experiencia', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+        title: Text('Sistema de Experiencia', style: TextStyle(color: AppTheme.white, fontWeight: FontWeight.w700)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -537,7 +537,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         Icon(icon, size: 20, color: AppTheme.primary),
         const SizedBox(width: 12),
         Expanded(
-          child: Text(text, style: const TextStyle(color: Colors.white70, fontSize: 14)),
+          child: Text(text, style: TextStyle(color: AppTheme.grey, fontSize: 14)),
         ),
       ],
     );
@@ -567,12 +567,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
               decoration: BoxDecoration(
                 color: (unlocked && !claimed)
                     ? AppTheme.primary.withValues(alpha: 0.1)
-                    : Colors.white.withValues(alpha: 0.03),
+                    : AppTheme.white.withValues(alpha: 0.03),
                 borderRadius: BorderRadius.circular(4),
                 border: Border.all(
                   color: (unlocked && !claimed)
                       ? AppTheme.primary.withValues(alpha: 0.3)
-                      : Colors.white.withValues(alpha: 0.06),
+                      : AppTheme.white.withValues(alpha: 0.06),
                 ),
               ),
               child: Row(
@@ -588,7 +588,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text('Nivel $level: $title', style: TextStyle(
-                          color: unlocked ? Colors.white : AppTheme.darkGrey,
+                          color: unlocked ? AppTheme.white : AppTheme.darkGrey,
                           fontWeight: FontWeight.w600,
                           fontSize: 14,
                         )),
@@ -610,7 +610,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                     ),
                   if (claimed)
-                    const Icon(Icons.check, color: AppTheme.secondary, size: 20),
+                    Icon(Icons.check, color: AppTheme.secondary, size: 20),
                 ],
               ),
             );
@@ -649,12 +649,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
               decoration: BoxDecoration(
                 color: unlocked
                     ? AppTheme.gold.withValues(alpha: 0.1)
-                    : Colors.white.withValues(alpha: 0.03),
+                    : AppTheme.white.withValues(alpha: 0.03),
                 borderRadius: BorderRadius.circular(4),
                 border: Border.all(
                   color: unlocked
                       ? AppTheme.gold.withValues(alpha: 0.3)
-                      : Colors.white.withValues(alpha: 0.06),
+                      : AppTheme.white.withValues(alpha: 0.06),
                 ),
               ),
               child: Row(
@@ -670,7 +670,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text('$minKg kg: $title', style: TextStyle(
-                          color: unlocked ? Colors.white : AppTheme.darkGrey,
+                          color: unlocked ? AppTheme.white : AppTheme.darkGrey,
                           fontWeight: FontWeight.w600,
                           fontSize: 14,
                         )),
@@ -679,7 +679,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ),
                   if (unlocked)
-                    const Icon(Icons.check_circle, color: AppTheme.gold, size: 20),
+                    Icon(Icons.check_circle, color: AppTheme.gold, size: 20),
                 ],
               ),
             );
@@ -713,7 +713,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     hintText: 'Tu nombre',
                     prefixIcon: Icon(Icons.person, color: AppTheme.primary, size: 20),
                     filled: true,
-                    fillColor: Colors.white.withValues(alpha: 0.06),
+                    fillColor: AppTheme.white.withValues(alpha: 0.06),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(4),
                       borderSide: BorderSide.none,
@@ -740,7 +740,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               helperText: 'Para entrar y para recuperar tu contraseña si la olvidas',
               prefixIcon: Icon(Icons.mail_outline, color: AppTheme.primary, size: 20),
               filled: true,
-              fillColor: Colors.white.withValues(alpha: 0.06),
+              fillColor: AppTheme.white.withValues(alpha: 0.06),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(4),
                 borderSide: BorderSide.none,
@@ -768,7 +768,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         suffixText: 'kg',
                         prefixIcon: Icon(Icons.monitor_weight, color: AppTheme.primary, size: 20),
                         filled: true,
-                        fillColor: Colors.white.withValues(alpha: 0.06),
+                        fillColor: AppTheme.white.withValues(alpha: 0.06),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(4),
                           borderSide: BorderSide.none,
@@ -795,7 +795,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         suffixText: 'cm',
                         prefixIcon: Icon(Icons.height, color: AppTheme.primary, size: 20),
                         filled: true,
-                        fillColor: Colors.white.withValues(alpha: 0.06),
+                        fillColor: AppTheme.white.withValues(alpha: 0.06),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(4),
                           borderSide: BorderSide.none,
@@ -814,7 +814,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.06),
+              color: AppTheme.white.withValues(alpha: 0.06),
               borderRadius: BorderRadius.circular(4),
             ),
             child: DropdownButtonHideUnderline(

@@ -21,7 +21,7 @@ class RouteImageCardScreen extends StatefulWidget {
   State<RouteImageCardScreen> createState() => _RouteImageCardScreenState();
 }
 
-class _RouteImageCardScreenState extends State<RouteImageCardScreen> {
+class _RouteImageCardScreenState extends State<RouteImageCardScreen> with AlwaysDark {
   final GlobalKey _repaintKey = GlobalKey();
   final ImagePicker _picker = ImagePicker();
 
@@ -86,7 +86,7 @@ class _RouteImageCardScreenState extends State<RouteImageCardScreen> {
       await Gal.putImageBytes(bytes, album: 'HybridPace');
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text('Imagen guardada en la galería'),
           backgroundColor: AppTheme.secondary,
         ),
@@ -94,7 +94,7 @@ class _RouteImageCardScreenState extends State<RouteImageCardScreen> {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text('No se pudo guardar (disponible en Android/iOS)'),
           backgroundColor: AppTheme.error,
         ),

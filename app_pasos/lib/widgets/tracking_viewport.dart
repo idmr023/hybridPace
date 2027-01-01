@@ -138,7 +138,7 @@ class _TrackingViewportState extends State<TrackingViewport> {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (spinner) ...[
-              const SizedBox(width: 26, height: 26, child: CircularProgressIndicator(color: AppTheme.secondary, strokeWidth: 2.5)),
+              SizedBox(width: 26, height: 26, child: CircularProgressIndicator(color: AppTheme.onScene, strokeWidth: 2.5)),
               const SizedBox(height: 10),
             ],
             Text(text, style: const TextStyle(color: Colors.white70, fontSize: 13)),

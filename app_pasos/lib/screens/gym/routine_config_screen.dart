@@ -51,7 +51,7 @@ class _RoutineConfigScreenState extends State<RoutineConfigScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: AppTheme.background,
         ),
         child: SafeArea(
@@ -113,7 +113,7 @@ class _RoutineConfigScreenState extends State<RoutineConfigScreen> {
             child: Center(
               child: done
                   ? const Icon(Icons.check, size: 18, color: Colors.white)
-                  : Text('$number', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                  : Text('$number', style: TextStyle(color: AppTheme.white, fontWeight: FontWeight.w700)),
             ),
           ),
           const SizedBox(height: 4),
@@ -220,12 +220,12 @@ class _RoutineConfigScreenState extends State<RoutineConfigScreen> {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.06),
+        color: AppTheme.white.withValues(alpha: 0.06),
         borderRadius: BorderRadius.circular(4),
       ),
       child: Column(
         children: [
-          Text(label, style: const TextStyle(fontSize: 12, color: AppTheme.darkGrey, fontWeight: FontWeight.w600)),
+          Text(label, style: TextStyle(fontSize: 12, color: AppTheme.darkGrey, fontWeight: FontWeight.w600)),
           const SizedBox(height: 8),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -246,9 +246,9 @@ class _RoutineConfigScreenState extends State<RoutineConfigScreen> {
                 fit: BoxFit.scaleDown,
                 child: Text(
                   '$value',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 22,
-                    color: Colors.white,
+                    color: AppTheme.white,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -276,12 +276,12 @@ class _RoutineConfigScreenState extends State<RoutineConfigScreen> {
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.06),
+        color: AppTheme.white.withValues(alpha: 0.06),
         borderRadius: BorderRadius.circular(4),
       ),
       child: Column(
         children: [
-          const Text('Reps', style: TextStyle(fontSize: 12, color: AppTheme.darkGrey, fontWeight: FontWeight.w600)),
+          Text('Reps', style: TextStyle(fontSize: 12, color: AppTheme.darkGrey, fontWeight: FontWeight.w600)),
           const SizedBox(height: 4),
           DropdownButtonHideUnderline(
             child: DropdownButton<String>(
@@ -289,7 +289,7 @@ class _RoutineConfigScreenState extends State<RoutineConfigScreen> {
               isExpanded: true,
               isDense: true,
               dropdownColor: AppTheme.surface,
-              style: const TextStyle(fontSize: 14, color: Colors.white, fontWeight: FontWeight.w700),
+              style: TextStyle(fontSize: 14, color: AppTheme.white, fontWeight: FontWeight.w700),
               items: _repsOptions.map((o) => DropdownMenuItem(value: o, child: Text(o))).toList(),
               onChanged: (v) {
                 if (v != null) setState(() => _reps = v);
@@ -325,7 +325,7 @@ class _RoutineConfigScreenState extends State<RoutineConfigScreen> {
                 Container(
                   width: 4,
                   height: 4,
-                  decoration: const BoxDecoration(shape: BoxShape.circle, color: AppTheme.grey),
+                  decoration: BoxDecoration(shape: BoxShape.circle, color: AppTheme.grey),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -348,7 +348,7 @@ class _RoutineConfigScreenState extends State<RoutineConfigScreen> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         border: Border(
-          top: BorderSide(color: Colors.white.withValues(alpha: 0.06)),
+          top: BorderSide(color: AppTheme.white.withValues(alpha: 0.06)),
         ),
       ),
       child: SafeArea(
@@ -359,7 +359,7 @@ class _RoutineConfigScreenState extends State<RoutineConfigScreen> {
               final name = _nameController.text.trim();
               if (name.isEmpty) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Ingresa un nombre para la rutina'), backgroundColor: AppTheme.error),
+                  SnackBar(content: Text('Ingresa un nombre para la rutina'), backgroundColor: AppTheme.error),
                 );
                 return;
               }

@@ -152,7 +152,7 @@ Widget _segmentMap(List<LatLng> pts, {List<LatLng> around = const []}) {
           ]),
           if (pts.isNotEmpty)
             MarkerLayer(markers: [
-              Marker(point: pts.first, width: 18, height: 18, child: const Icon(Icons.circle, color: AppTheme.tertiary, size: 16)),
+              Marker(point: pts.first, width: 18, height: 18, child: Icon(Icons.circle, color: AppTheme.tertiary, size: 16)),
               Marker(point: pts.last, width: 22, height: 22, child: const Icon(Icons.flag, color: Colors.white, size: 20)),
             ]),
         ],

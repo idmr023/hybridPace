@@ -160,7 +160,7 @@ class _ShareAuraScreenState extends State<ShareAuraScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.error_outline, size: 32, color: AppTheme.error),
+            Icon(Icons.error_outline, size: 32, color: AppTheme.error),
             const SizedBox(height: 14),
             Text('No se pudo cargar la ruta', style: AppTheme.titleMedium),
             const SizedBox(height: 6),
@@ -173,7 +173,7 @@ class _ShareAuraScreenState extends State<ShareAuraScreen> {
               label: const Text('Reintentar'),
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppTheme.white,
-                side: const BorderSide(color: AppTheme.border),
+                side: BorderSide(color: AppTheme.border),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
               ),
             ),

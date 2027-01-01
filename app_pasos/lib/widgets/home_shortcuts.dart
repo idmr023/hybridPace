@@ -6,6 +6,7 @@ import '../screens/run_features/plan_screen.dart';
 import '../screens/run_features/week_calendar_screen.dart';
 import '../screens/summit/summit_screen.dart';
 import '../screens/training/training_hub_screen.dart';
+import '../services/summit_live.dart';
 import 'ui_kit.dart';
 
 /// Lo principal de Inicio: Plan de carrera, Entrenamiento y Crear afiches.
@@ -51,12 +52,17 @@ class HomeShortcuts extends StatelessWidget {
               subtitle: 'Lo que ya hiciste: carga, ritmos y sesiones',
               onTap: () => pushScreen(context, const TrainingHubScreen()),
             ),
-          _MainCard(
-            key: const ValueKey('home-summit'),
-            icon: Icons.terrain_outlined,
-            title: 'La Cumbre',
-            subtitle: 'El cerro de la semana: súbelo entrenando, con tus amigos',
-            onTap: () => pushScreen(context, const SummitScreen()),
+          // Con el avance de esta semana en cuanto se conoce.
+          ValueListenableBuilder(
+            valueListenable: SummitLive.instance.state,
+            builder: (context, summit, _) => _MainCard(
+              key: const ValueKey('home-summit'),
+              icon: Icons.terrain_outlined,
+              title: 'La Cumbre',
+              subtitle: summit == null ? 'El cerro de la semana: súbelo entrenando, con tus amigos' : summitProgressText(summit),
+              progress: summit?.me?.frac,
+              onTap: () => pushScreen(context, const SummitScreen()),
+            ),
           ),
           _MainCard(
             key: const ValueKey('home-posters'),
@@ -76,7 +82,10 @@ class _MainCard extends StatelessWidget {
   final String title;
   final String subtitle;
   final VoidCallback onTap;
-  const _MainCard({super.key, required this.icon, required this.title, required this.subtitle, required this.onTap});
+
+  /// 0..1: barra de avance bajo el texto.
+  final double? progress;
+  const _MainCard({super.key, required this.icon, required this.title, required this.subtitle, required this.onTap, this.progress});
 
   @override
   Widget build(BuildContext context) {
@@ -84,7 +93,7 @@ class _MainCard extends StatelessWidget {
       button: true,
       child: Material(
         color: AppTheme.surface,
-        shape: RoundedRectangleBorder(borderRadius: AppTheme.corners, side: const BorderSide(color: AppTheme.border)),
+        shape: RoundedRectangleBorder(borderRadius: AppTheme.corners, side: BorderSide(color: AppTheme.border)),
         child: InkWell(
           borderRadius: AppTheme.corners,
           onTap: onTap,
@@ -106,10 +115,20 @@ class _MainCard extends StatelessWidget {
                       Text(title, style: AppTheme.titleMedium),
                       const SizedBox(height: 2),
                       Text(subtitle, style: AppTheme.bodySmall),
+                      if (progress != null) ...[
+                        const SizedBox(height: 8),
+                        // El texto ya dice el avance: la barra no se lee aparte.
+                        ExcludeSemantics(
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(AppTheme.radiusSmall),
+                            child: LinearProgressIndicator(value: progress, minHeight: 5, backgroundColor: AppTheme.border, color: AppTheme.primary),
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
-                const Icon(Icons.chevron_right, color: AppTheme.darkGrey),
+                Icon(Icons.chevron_right, color: AppTheme.darkGrey),
               ],
             ),
           ),

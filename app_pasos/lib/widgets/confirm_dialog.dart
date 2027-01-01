@@ -15,10 +15,10 @@ class ConfirmDialog {
       builder: (ctx) => AlertDialog(
         backgroundColor: AppTheme.surface,
         surfaceTintColor: Colors.transparent,
-        title: Text(title, style: const TextStyle(color: Colors.white)),
+        title: Text(title, style: TextStyle(color: AppTheme.white)),
         content: Text(
           message,
-          style: const TextStyle(color: Colors.white70),
+          style: TextStyle(color: AppTheme.grey),
         ),
         actions: [
           TextButton(

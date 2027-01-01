@@ -20,6 +20,7 @@ import 'nutrition/nutrition_screen.dart';
 import 'games/game_hub_screen.dart';
 import 'wallet/wallet_screen.dart';
 import 'profile_screen.dart';
+import 'theme_screen.dart';
 import 'run_features/clubs_screen.dart';
 import 'run_features/feed_screen.dart';
 import 'social/friends_screen.dart';
@@ -85,7 +86,7 @@ class MenuScreen extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    const Icon(Icons.chevron_right, color: AppTheme.darkGrey),
+                    Icon(Icons.chevron_right, color: AppTheme.darkGrey),
                   ],
                 ),
               ),
@@ -119,6 +120,13 @@ class MenuScreen extends StatelessWidget {
           ]),
           const SectionLabel('Cuenta'),
           RowGroup(children: [
+            NavRow(
+              key: const ValueKey('menu-themes'),
+              icon: Icons.palette_outlined,
+              title: 'Temas',
+              subtitle: 'Cambia los colores de la app · ahora: ${user?.theme == AppPalette.weekly ? 'cambia solo' : AppPalette.byKey(user?.theme).name}',
+              onTap: () => pushScreen(context, const ThemeScreen()),
+            ),
             NavRow(icon: Icons.person_outline, title: 'Editar perfil', subtitle: 'Nombre, avatar y contraseña', onTap: () => pushScreen(context, const ProfileScreen())),
             NavRow(
               icon: Icons.groups_outlined,

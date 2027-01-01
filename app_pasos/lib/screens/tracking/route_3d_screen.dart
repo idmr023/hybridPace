@@ -79,7 +79,7 @@ class Route3DScreen extends StatefulWidget {
   State<Route3DScreen> createState() => _Route3DScreenState();
 }
 
-class _Route3DScreenState extends State<Route3DScreen> with SingleTickerProviderStateMixin {
+class _Route3DScreenState extends State<Route3DScreen> with AlwaysDark, SingleTickerProviderStateMixin {
   Terrain3D? _terrain;
   Scene3D? _scene;
   String? _error;
@@ -426,7 +426,7 @@ class _Route3DScreenState extends State<Route3DScreen> with SingleTickerProvider
     );
   }
 
-  Widget _loading() => const Center(
+  Widget _loading() => Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -553,7 +553,7 @@ class _Route3DScreenState extends State<Route3DScreen> with SingleTickerProvider
       top: false,
       child: Container(
         padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: AppTheme.surface,
           borderRadius: BorderRadius.vertical(top: Radius.circular(4)),
         ),

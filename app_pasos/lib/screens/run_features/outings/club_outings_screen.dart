@@ -66,7 +66,7 @@ class OutingTile extends StatelessWidget {
                       ),
                       if (o['recurring'] == true) ...[
                         const SizedBox(width: 6),
-                        const Icon(Icons.repeat, size: 14, color: AppTheme.grey),
+                        Icon(Icons.repeat, size: 14, color: AppTheme.grey),
                       ],
                     ],
                   ),
@@ -93,7 +93,7 @@ class OutingTile extends StatelessWidget {
               ),
             ),
             if (!cancelled && o['checkedIn'] == true)
-              const Icon(Icons.verified, color: AppTheme.tertiary)
+              Icon(Icons.verified, color: AppTheme.tertiary)
             else if (!cancelled && o['going'] == true)
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -104,7 +104,7 @@ class OutingTile extends StatelessWidget {
                 ),
               )
             else
-              const Icon(Icons.chevron_right, color: AppTheme.darkGrey),
+              Icon(Icons.chevron_right, color: AppTheme.darkGrey),
           ],
         ),
       ),

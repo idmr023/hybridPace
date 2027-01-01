@@ -90,7 +90,7 @@ class WorkoutSummaryScreen extends StatelessWidget {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
               children: [
-                const Icon(Icons.emoji_events, size: 48, color: AppTheme.gold),
+                Icon(Icons.emoji_events, size: 48, color: AppTheme.gold),
                 const SizedBox(height: 12),
                 Text('Entrenamiento completado', style: AppTheme.headlineMedium),
                 Text(routineName, style: AppTheme.bodyMedium),
@@ -125,7 +125,7 @@ class WorkoutSummaryScreen extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.only(bottom: 6),
                       child: Row(children: [
-                        const Icon(Icons.emoji_events, size: 16, color: AppTheme.gold),
+                        Icon(Icons.emoji_events, size: 16, color: AppTheme.gold),
                         const SizedBox(width: 8),
                         Expanded(child: Text(r['exerciseName']?.toString() ?? '', style: AppTheme.bodyLarge)),
                         Text('${formatKg((r['weightKg'] as num?)?.toDouble() ?? 0)} kg',

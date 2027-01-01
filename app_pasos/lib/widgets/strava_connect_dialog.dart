@@ -17,7 +17,7 @@ class StravaConnectDialog {
 
     if (result == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Error al iniciar conexión con Strava'), backgroundColor: AppTheme.error),
+        SnackBar(content: Text('Error al iniciar conexión con Strava'), backgroundColor: AppTheme.error),
       );
       return false;
     }
@@ -117,7 +117,7 @@ class _StravaDialogState extends State<_StravaDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       backgroundColor: AppTheme.surface,
-      title: const Text('Conectar con Strava', style: TextStyle(color: Colors.white)),
+      title: Text('Conectar con Strava', style: TextStyle(color: AppTheme.white)),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -125,27 +125,27 @@ class _StravaDialogState extends State<_StravaDialog> {
             const Icon(Icons.bolt, size: 48, color: _stravaOrange),
             const SizedBox(height: 16),
             if (_capacity) ...[
-              const Text(
+              Text(
                 'Strava está lleno por ahora: HybridPace llegó al máximo de cuentas que Strava le deja conectar.\n\n'
                 'Mientras tanto, sube tu actividad como .gpx o .fit (Deportes › botón de subir, abajo a la derecha). '
                 'En strava.com, abre la actividad › ⋯ › Exportar GPX.',
-                style: TextStyle(color: Colors.white70, fontSize: 14),
+                style: TextStyle(color: AppTheme.grey, fontSize: 14),
                 textAlign: TextAlign.center,
               ),
             ] else if (_timedOut) ...[
-              const Icon(Icons.timer_off, size: 40, color: AppTheme.error),
+              Icon(Icons.timer_off, size: 40, color: AppTheme.error),
               const SizedBox(height: 12),
-              const Text(
+              Text(
                 'Tiempo de espera agotado.\nVuelve a intentarlo.',
-                style: TextStyle(color: Colors.white70, fontSize: 14),
+                style: TextStyle(color: AppTheme.grey, fontSize: 14),
                 textAlign: TextAlign.center,
               ),
             ] else ...[
-              const Text('1. Toca el botón para abrir Strava', style: TextStyle(color: Colors.white70, fontSize: 14), textAlign: TextAlign.center),
+              Text('1. Toca el botón para abrir Strava', style: TextStyle(color: AppTheme.grey, fontSize: 14), textAlign: TextAlign.center),
               const SizedBox(height: 8),
-              const Text('2. Autoriza la aplicación', style: TextStyle(color: Colors.white70, fontSize: 14), textAlign: TextAlign.center),
+              Text('2. Autoriza la aplicación', style: TextStyle(color: AppTheme.grey, fontSize: 14), textAlign: TextAlign.center),
               const SizedBox(height: 8),
-              const Text('3. Vuelve a la app automáticamente', style: TextStyle(color: Colors.white70, fontSize: 14), textAlign: TextAlign.center),
+              Text('3. Vuelve a la app automáticamente', style: TextStyle(color: AppTheme.grey, fontSize: 14), textAlign: TextAlign.center),
             ],
             const SizedBox(height: 24),
             if (_capacity)
@@ -167,7 +167,7 @@ class _StravaDialogState extends State<_StravaDialog> {
             else ...[
               const CircularProgressIndicator(color: _stravaOrange),
               const SizedBox(height: 12),
-              const Text('Esperando autorización...', style: TextStyle(color: Colors.white70, fontSize: 13), textAlign: TextAlign.center),
+              Text('Esperando autorización...', style: TextStyle(color: AppTheme.grey, fontSize: 13), textAlign: TextAlign.center),
             ],
           ],
         ),

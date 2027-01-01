@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { APP_THEMES } = require('../utils/appTheme');
 
 const userSchema = new mongoose.Schema({
   username: {
@@ -59,6 +60,9 @@ const userSchema = new mongoose.Schema({
     }, { _id: false }),
     default: undefined
   },
+  // Tema de la app elegido en Perfil → Temas (utils/appTheme.js). Sin valor =
+  // el clásico.
+  theme: { type: String, enum: APP_THEMES, default: undefined },
   xp: {
     type: Number,
     default: 0

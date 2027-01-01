@@ -222,7 +222,7 @@ FlTitlesData _titles({required Widget Function(double, TitleMeta) bottom, bool l
         sideTitles: SideTitles(
           showTitles: left,
           reservedSize: 34,
-          getTitlesWidget: (v, m) => Text(m.formattedValue, style: const TextStyle(fontSize: 11, color: AppTheme.grey)),
+          getTitlesWidget: (v, m) => Text(m.formattedValue, style: TextStyle(fontSize: 11, color: AppTheme.grey)),
         ),
       ),
       bottomTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 22, getTitlesWidget: bottom)),
@@ -230,7 +230,7 @@ FlTitlesData _titles({required Widget Function(double, TitleMeta) bottom, bool l
 
 Widget _small(String s) => Padding(
       padding: const EdgeInsets.only(top: 4),
-      child: Text(s, style: const TextStyle(fontSize: 11, color: AppTheme.grey)),
+      child: Text(s, style: TextStyle(fontSize: 11, color: AppTheme.grey)),
     );
 
 class _WeeklyChart extends StatelessWidget {
@@ -301,13 +301,13 @@ class _PaceChart extends StatelessWidget {
                 sideTitles: SideTitles(
                   showTitles: true,
                   reservedSize: 40,
-                  getTitlesWidget: (v, _) => Text(fmtSec(v * 60), style: const TextStyle(fontSize: 11, color: AppTheme.grey)),
+                  getTitlesWidget: (v, _) => Text(fmtSec(v * 60), style: TextStyle(fontSize: 11, color: AppTheme.grey)),
                 ),
               ),
             ),
             lineTouchData: LineTouchData(
               touchTooltipData: LineTouchTooltipData(
-                getTooltipItems: (items) => items.map((s) => LineTooltipItem(fmtPaceMin(s.y), const TextStyle(color: Colors.white))).toList(),
+                getTooltipItems: (items) => items.map((s) => LineTooltipItem(fmtPaceMin(s.y), TextStyle(color: AppTheme.white))).toList(),
               ),
             ),
             lineBarsData: [
@@ -342,7 +342,7 @@ class _MonthChart extends StatelessWidget {
                   BarChartRodData(
                     toY: (byMonth[i]['km'] as num).toDouble(),
                     width: 14,
-                    color: const Color(0xFF7F00FF),
+                    color: AppTheme.special,
                     borderRadius: BorderRadius.circular(4),
                   ),
                 ]),

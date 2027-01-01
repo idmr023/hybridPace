@@ -516,7 +516,7 @@ class _ClubDetailScreenState extends State<ClubDetailScreen> {
                                     decoration: BoxDecoration(
                                       color: e.value,
                                       borderRadius: AppTheme.corners,
-                                      border: Border.all(color: accent == e.key ? Colors.white : Colors.transparent, width: 2),
+                                      border: Border.all(color: accent == e.key ? AppTheme.white : Colors.transparent, width: 2),
                                     ),
                                     child: accent == e.key ? const Icon(Icons.check, size: 20, color: Colors.white) : null,
                                   ),

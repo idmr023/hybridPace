@@ -143,7 +143,7 @@ class _WorkoutTimerState extends State<WorkoutTimer> {
                 child: CircularProgressIndicator(
                   value: progress,
                   strokeWidth: 6,
-                  backgroundColor: Colors.white.withValues(alpha: 0.06),
+                  backgroundColor: AppTheme.white.withValues(alpha: 0.06),
                   valueColor: AlwaysStoppedAnimation<Color>(
                     _remaining <= 5 ? AppTheme.error : AppTheme.primary,
                   ),
@@ -156,7 +156,7 @@ class _WorkoutTimerState extends State<WorkoutTimer> {
                     '$minutes:$seconds',
                     style: AppTheme.displayMedium.copyWith(
                       fontSize: 42,
-                      color: _remaining <= 5 ? AppTheme.error : Colors.white,
+                      color: _remaining <= 5 ? AppTheme.error : AppTheme.white,
                     ),
                   ),
                   Text(
@@ -214,7 +214,7 @@ class _WorkoutTimerState extends State<WorkoutTimer> {
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
-                      children: const [
+                      children: [
                         Icon(Icons.play_arrow, color: AppTheme.secondary, size: 18),
                         SizedBox(width: 4),
                         Text('REANUDAR', style: TextStyle(color: AppTheme.secondary, fontSize: 11, fontWeight: FontWeight.w700)),
@@ -228,7 +228,7 @@ class _WorkoutTimerState extends State<WorkoutTimer> {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.06),
+                    color: AppTheme.white.withValues(alpha: 0.06),
                     borderRadius: BorderRadius.circular(4),
                   ),
                   child: Row(

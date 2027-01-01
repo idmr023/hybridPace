@@ -117,7 +117,7 @@ class _ClimberPainter extends CustomPainter {
     for (final side in [-1.0, 1.0]) {
       final x = cx + side * (wa - leg / 2 - 0.5).clamp(leg / 2, 20);
       canvas.drawRect(Rect.fromLTWH(x - leg / 2, 63, leg, 31), _fill(_trousers));
-      canvas.drawRect(Rect.fromLTWH(x - leg / 2 - (side < 0 ? 2 : 0), 94, leg + 2, 4), _fill(AppTheme.white));
+      canvas.drawRect(Rect.fromLTWH(x - leg / 2 - (side < 0 ? 2 : 0), 94, leg + 2, 4), _fill(AppPalette.classic.text));
       if (gear.contains('gear_crampones')) {
         final spikes = Path();
         for (var i = 0; i < 3; i++) {
@@ -128,7 +128,7 @@ class _ClimberPainter extends CustomPainter {
             ..lineTo(sx + 2.8, 98)
             ..close();
         }
-        canvas.drawPath(spikes, _fill(AppTheme.grey));
+        canvas.drawPath(spikes, _fill(AppPalette.classic.textSoft));
       }
     }
 
@@ -139,7 +139,7 @@ class _ClimberPainter extends CustomPainter {
     if (flag) {
       canvas.drawLine(Offset(cx + sh - arm / 2, 39), Offset(cx + sh + 5, 24), armPaint);
       canvas.drawCircle(Offset(cx + sh + 5.5, 22.5), arm / 2 + 0.4, _fill(look.skinColor));
-      canvas.drawLine(Offset(cx + sh + 6, 30), Offset(cx + sh + 6, 2), _line(AppTheme.white, 1.4));
+      canvas.drawLine(Offset(cx + sh + 6, 30), Offset(cx + sh + 6, 2), _line(AppPalette.classic.text, 1.4));
       canvas.drawPath(
         Path()
           ..moveTo(cx + sh + 6.6, 2.5)
@@ -165,12 +165,12 @@ class _ClimberPainter extends CustomPainter {
     if (coat) {
       // Cierre del abrigo y bufanda.
       canvas.drawLine(Offset(cx, 40), Offset(cx, 65), _line(_ink, 1.2));
-      canvas.drawRect(Rect.fromLTWH(cx - 7, 32.5, 14, 5), _fill(AppTheme.white));
-      canvas.drawRect(Rect.fromLTWH(cx + 2, 36, 4.5, 9), _fill(AppTheme.white));
+      canvas.drawRect(Rect.fromLTWH(cx - 7, 32.5, 14, 5), _fill(AppPalette.classic.text));
+      canvas.drawRect(Rect.fromLTWH(cx + 2, 36, 4.5, 9), _fill(AppPalette.classic.text));
     }
     if (gear.contains('gear_cuerda')) {
       // Cuerda terciada.
-      final rope = _line(AppTheme.gold, 2);
+      final rope = _line(AppPalette.classic.gold, 2);
       canvas.drawLine(Offset(cx - sh + 2, 37), Offset(cx + wa - 2, 62), rope);
       canvas.drawLine(Offset(cx - sh + 5.5, 37), Offset(cx + wa + 0.5, 59), rope);
     }
@@ -222,8 +222,8 @@ class _ClimberPainter extends CustomPainter {
 
     // Gorro con visera (va sobre el pelo).
     if (gear.contains('gear_gorro')) {
-      canvas.drawArc(cap, math.pi * 1.04, math.pi * 0.92, false, _fill(AppTheme.white));
-      canvas.drawRect(Rect.fromLTWH(cx - r - 1, cy - 5.2, 2 * r + 7, 2.4), _fill(AppTheme.white));
+      canvas.drawArc(cap, math.pi * 1.04, math.pi * 0.92, false, _fill(AppPalette.classic.text));
+      canvas.drawRect(Rect.fromLTWH(cx - r - 1, cy - 5.2, 2 * r + 7, 2.4), _fill(AppPalette.classic.text));
     }
 
     _face(canvas, cx, cy);
@@ -292,7 +292,7 @@ class _ClimberPainter extends CustomPainter {
   /// Señales alrededor: tiritona o resbalón si sufre, sudor si está cansado.
   void _marks(Canvas canvas, double cx) {
     if (mood == ClimberMood.suffering) {
-      final p = _line(AppTheme.gold, 1.4);
+      final p = _line(AppPalette.classic.gold, 1.4);
       for (final side in [-1.0, 1.0]) {
         final x = cx + side * 27;
         canvas.drawLine(Offset(x, 40), Offset(x + side * 2.5, 44), p);

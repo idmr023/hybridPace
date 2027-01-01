@@ -199,6 +199,13 @@ class SummitRival {
   const SummitRival({required this.id, required this.name, this.gapM = 0});
 }
 
+/// Cumbre de la semana pasada sin cobrar.
+class SummitPending {
+  final String mountain;
+  final int reward;
+  const SummitPending({required this.mountain, this.reward = 0});
+}
+
 /// Todo lo que pinta la pantalla del cerro de la semana.
 class SummitState {
   final String weekKey;
@@ -212,6 +219,10 @@ class SummitState {
   final int reward;
   final bool canClaim;
   final bool claimed;
+
+  /// Último día para entrenar antes de que el avatar empiece a bajar.
+  final DateTime? trainBy;
+  final SummitPending? lastWeek;
   final List<SummitClimber> climbers;
   final List<SummitGear> gear;
   final SummitRival? rival;
@@ -230,6 +241,8 @@ class SummitState {
     this.reward = 0,
     this.canClaim = false,
     this.claimed = false,
+    this.trainBy,
+    this.lastWeek,
     this.climbers = const [],
     this.gear = const [],
     this.rival,
@@ -240,6 +253,7 @@ class SummitState {
   factory SummitState.fromJson(Map<String, dynamic> j) {
     final week = Map<String, dynamic>.from((j['week'] as Map?) ?? const {});
     final me = j['me'] is Map ? Map<String, dynamic>.from(j['me']) : null;
+    final last = j['lastWeek'] is Map ? Map<String, dynamic>.from(j['lastWeek']) : null;
     final rival = j['rival'] is Map ? Map<String, dynamic>.from(j['rival']) : null;
     return SummitState(
       weekKey: week['key'] ?? '',
@@ -253,6 +267,8 @@ class SummitState {
       reward: _i(me?['reward']),
       canClaim: me?['canClaim'] == true,
       claimed: me?['claimed'] == true,
+      trainBy: DateTime.tryParse(me?['trainBy']?.toString() ?? ''),
+      lastWeek: last == null ? null : SummitPending(mountain: ((last['mountain'] as Map?)?['name'] ?? '').toString(), reward: _i(last['reward'])),
       climbers: _maps(j['climbers']).map(SummitClimber.fromJson).toList(),
       gear: _maps(j['gear']).map(SummitGear.fromJson).toList(),
       rival: rival == null ? null : SummitRival(id: rival['id'] ?? '', name: rival['name'] ?? '', gapM: _i(rival['gapM'])),

@@ -18,8 +18,8 @@ import '../tracking/tracking_spectator_screen.dart';
 const List<Color> kRunnerColors = [
   AppTheme.brand,
   Color(0xFF4EA8DE),
-  AppTheme.tertiary,
-  AppTheme.gold,
+  Color(0xFF2FBF71),
+  Color(0xFFE8B021),
   Color(0xFFB57EDC),
   Color(0xFFE86FA0),
   Color(0xFF3CC8C8),
@@ -205,10 +205,10 @@ class _ClubLiveMapScreenState extends State<ClubLiveMapScreen> {
           if (wide) {
             return Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [Expanded(child: map), const VerticalDivider(width: 1, color: AppTheme.border), SizedBox(width: 340, child: list)],
+              children: [Expanded(child: map), VerticalDivider(width: 1, color: AppTheme.border), SizedBox(width: 340, child: list)],
             );
           }
-          return Column(children: [Expanded(flex: 3, child: map), const Divider(height: 1, color: AppTheme.border), Expanded(flex: 2, child: list)]);
+          return Column(children: [Expanded(flex: 3, child: map), Divider(height: 1, color: AppTheme.border), Expanded(flex: 2, child: list)]);
         },
       ),
     );
@@ -272,7 +272,7 @@ class _ClubLiveMapScreenState extends State<ClubLiveMapScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.directions_run, color: AppTheme.darkGrey, size: 36),
+                  Icon(Icons.directions_run, color: AppTheme.darkGrey, size: 36),
                   const SizedBox(height: 8),
                   Text('Nadie del club está corriendo ahora', style: AppTheme.titleMedium),
                   const SizedBox(height: 4),
@@ -336,7 +336,7 @@ class _ClubLiveMapScreenState extends State<ClubLiveMapScreen> {
       children: [
         Row(
           children: [
-            Container(width: 8, height: 8, decoration: const BoxDecoration(color: AppTheme.error, shape: BoxShape.circle)),
+            Container(width: 8, height: 8, decoration: BoxDecoration(color: AppTheme.error, shape: BoxShape.circle)),
             const SizedBox(width: 8),
             Expanded(
               child: Text(

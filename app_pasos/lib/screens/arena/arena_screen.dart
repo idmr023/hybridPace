@@ -148,7 +148,7 @@ class _ArenaScreenState extends State<ArenaScreen> {
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
         children: [
           if (_data!['enabled'] == false)
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(bottom: 8),
               child: Text('Activa «Retos entre amigos» en Perfil → Funciones de la app para crear o unirte a retos.',
                   style: TextStyle(color: AppTheme.grey)),
@@ -165,7 +165,7 @@ class _ArenaScreenState extends State<ArenaScreen> {
           ],
           RfSectionTitle('En curso (${active.length})'),
           if (active.isEmpty)
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(bottom: 8),
               child: Text('Crea un reto de flexiones, sentadillas, km o pasos e invita a tus amigos, o pásales el código.',
                   style: TextStyle(color: AppTheme.grey)),

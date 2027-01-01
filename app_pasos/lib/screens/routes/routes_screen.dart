@@ -87,8 +87,8 @@ class _RoutesScreenState extends State<RoutesScreen> {
                               }
                             },
                             icon: const Icon(Icons.sync, size: 16, color: Color(0xFFFC4C02)),
-                            label: const Text('Sincronizar', style: TextStyle(color: Colors.white, fontSize: 12)),
-                            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF242424)),
+                            label: Text('Sincronizar', style: TextStyle(color: AppTheme.white, fontSize: 12)),
+                            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.surfaceAlt),
                           ),
                       ],
                     ),
@@ -105,9 +105,9 @@ class _RoutesScreenState extends State<RoutesScreen> {
                               children: [
                                 const Icon(Icons.bolt, size: 48, color: Color(0xFFFC4C02)),
                                 const SizedBox(height: 12),
-                                const Text('Conecta con Strava', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+                                Text('Conecta con Strava', style: TextStyle(color: AppTheme.white, fontSize: 18, fontWeight: FontWeight.bold)),
                                 const SizedBox(height: 8),
-                                const Text('Sincroniza tus carreras y rutas GPS automáticamente.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white70, fontSize: 13)),
+                                Text('Sincroniza tus carreras y rutas GPS automáticamente.', textAlign: TextAlign.center, style: TextStyle(color: AppTheme.grey, fontSize: 13)),
                                 const SizedBox(height: 16),
                                 ElevatedButton.icon(
                                   onPressed: () => _connectStrava(context),
@@ -196,12 +196,12 @@ class _RoutesScreenState extends State<RoutesScreen> {
                 const SizedBox(height: 2),
                 Text(
                   'Desnivel: ${route.elevationGain}m • ${route.calories} kcal',
-                  style: const TextStyle(color: Colors.white70, fontSize: 12),
+                  style: TextStyle(color: AppTheme.grey, fontSize: 12),
                 ),
               ],
             ),
           ),
-          const Icon(Icons.chevron_right, color: AppTheme.darkGrey),
+          Icon(Icons.chevron_right, color: AppTheme.darkGrey),
         ],
       ),
     );

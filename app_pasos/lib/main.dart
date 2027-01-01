@@ -65,13 +65,13 @@ class HybridPaceApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => LeagueProvider()),
         ChangeNotifierProvider(create: (_) => TrainingProvider()),
       ],
-      // El tema se rehace cuando cambia el acento (modo club, AppTheme.setAccent).
+      // El tema se rehace cuando cambia el acento o el tema (AppTheme.apply).
       child: ValueListenableBuilder<String>(
-        valueListenable: AppTheme.accent,
+        valueListenable: AppTheme.active,
         builder: (context, _, _) => MaterialApp(
         title: 'HybridPace',
         debugShowCheckedModeBanner: false,
-        theme: AppTheme.darkTheme,
+        theme: AppTheme.themeData,
         locale: appLocale,
         supportedLocales: const [appLocale],
         localizationsDelegates: appLocalizationsDelegates,

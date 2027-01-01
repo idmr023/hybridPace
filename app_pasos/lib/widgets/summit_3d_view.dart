@@ -40,7 +40,7 @@ class _ScenePainter extends CustomPainter {
     canvas.clipRect(Offset.zero & size);
     _tris(canvas, back);
     final line = Paint()
-      ..color = AppTheme.white.withValues(alpha: 0.55)
+      ..color = Colors.white.withValues(alpha: 0.55)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.4
       ..strokeCap = StrokeCap.round;
@@ -58,12 +58,16 @@ class _ScenePainter extends CustomPainter {
 
 /// El cerro de la semana en 3D: polígonos planos, tramos de colores, sendero
 /// en espiral, campamentos y todos los que suben, cada uno a su altura y
-/// repartidos alrededor. Arrastrar gira el cerro; doble toque vuelve a ti.
+/// repartidos alrededor. Arrastrar gira el cerro y «Volver a mí» lo
+/// deja como al abrir.
 class SummitMountain3D extends StatefulWidget {
   final SummitMountain mountain;
   final List<SummitClimber> climbers;
   final ValueChanged<SummitClimber> onTap;
   final double height;
+
+  /// Imagen quieta para compartir: sin giro, sin ayuda y sin la etiqueta «TÚ».
+  final bool still;
 
   const SummitMountain3D({
     super.key,
@@ -71,6 +75,7 @@ class SummitMountain3D extends StatefulWidget {
     required this.climbers,
     required this.onTap,
     this.height = 480,
+    this.still = false,
   });
 
   @override
@@ -106,7 +111,8 @@ class _SummitMountain3DState extends State<SummitMountain3D> {
     final m = widget.mountain;
     _shape = MountainShape.of(m.kind, m.key);
     _mountain = mountainFaces(_shape, [for (final z in m.zones) ZoneBand(z.to, summitZoneColor(z.kind))]);
-    _angles = climberAngles(_shape, [for (final c in widget.climbers) c.frac]);
+    final me = widget.climbers.indexWhere((c) => c.isMe);
+    _angles = climberAngles(_shape, [for (final c in widget.climbers) c.frac], me: me < 0 ? null : me);
     final needed = {for (final z in m.zones) if (z.gear != null) z.gear!.id};
     _feet = [];
     _people = [];
@@ -124,6 +130,9 @@ class _SummitMountain3DState extends State<SummitMountain3D> {
     }
     if (recenter) _yaw = _myAngle;
   }
+
+  /// El suelo y las letras van con el tema; el afiche, siempre con el clásico.
+  AppPalette get _palette => widget.still ? AppPalette.classic : AppTheme.palette;
 
   double get _myAngle {
     final i = widget.climbers.indexWhere((c) => c.isMe);
@@ -144,20 +153,22 @@ class _SummitMountain3DState extends State<SummitMountain3D> {
     const s = 0.028;
     final top = c + const V3(0, 0.05, 0);
     final base = [for (var k = 0; k < 4; k++) c + V3(s * math.cos(k * math.pi / 2 + angle), 0, s * math.sin(k * math.pi / 2 + angle))];
-    return [for (var k = 0; k < 4; k++) Face3([base[k], top, base[(k + 1) % 4]], AppTheme.white)];
+    return [for (var k = 0; k < 4; k++) Face3([base[k], top, base[(k + 1) % 4]], const Color(0xFFF2F2F2))];
   }
 
   /// Bandera de la cumbre.
   List<Face3> _flag() {
     final peak = V3(0, _shape.height + _shape.topRadius * 0.25, 0);
     return [
-      ...box(peak + const V3(-0.005, 0, -0.005), peak + const V3(0.005, 0.13, 0.005), AppTheme.white),
+      ...box(peak + const V3(-0.005, 0, -0.005), peak + const V3(0.005, 0.13, 0.005), _palette.text),
       Face3([peak + const V3(0.005, 0.13, 0), peak + const V3(0.005, 0.075, 0), peak + const V3(0.085, 0.1, 0)], AppTheme.brand, twoSided: true, flat: true),
     ];
   }
 
   @override
   Widget build(BuildContext context) {
+    final palette = _palette;
+    final ground = groundFaces(palette.isLight ? palette.border : palette.surfaceAlt);
     return SizedBox(
       height: widget.height,
       child: LayoutBuilder(builder: (context, box) {
@@ -193,17 +204,17 @@ class _SummitMountain3DState extends State<SummitMountain3D> {
         }
         groups.sort((a, b) => b.$1.compareTo(a.$1));
         final hidden = climbers.length - visible.length;
+        final turned = math.cos(_yaw - _myAngle) < 0.85;
 
         return GestureDetector(
           key: const ValueKey('summit3d'),
           behavior: HitTestBehavior.opaque,
-          onHorizontalDragUpdate: (d) => setState(() => _yaw += d.delta.dx * 0.011),
-          onDoubleTap: () => setState(() => _yaw = _myAngle),
+          onHorizontalDragUpdate: widget.still ? null : (d) => setState(() => _yaw += d.delta.dx * 0.011),
           child: Stack(clipBehavior: Clip.hardEdge, children: [
             Positioned.fill(
               child: CustomPaint(
                 painter: _ScenePainter(
-                  back: renderFaces(_mountain, cam),
+                  back: [...renderFaces(ground, cam), ...renderFaces(_mountain, cam)],
                   lines: lines,
                   front: [for (final g in groups) ...renderFaces(g.$2, cam)],
                 ),
@@ -213,27 +224,45 @@ class _SummitMountain3DState extends State<SummitMountain3D> {
               Positioned(
                 left: 8,
                 top: (cam.project(V3(0, z.to * _shape.height, 0)).dy + 3).clamp(4.0, size.height - 16),
-                child: Text(z.label.toUpperCase(), style: AppTheme.mono(size: 9, color: AppTheme.grey)),
+                child: Text(z.label.toUpperCase(), style: AppTheme.mono(size: 9, color: palette.textSoft)),
               ),
             for (final z in widget.mountain.zones)
               Positioned(
                 right: 8,
                 top: (cam.project(V3(0, z.to * _shape.height, 0)).dy + 3).clamp(4.0, size.height - 16),
-                child: Text('${summitMeters(z.toM)} m', style: AppTheme.mono(size: 9, color: AppTheme.grey)),
+                child: Text('${summitMeters(z.toM)} m', style: AppTheme.mono(size: 9, color: palette.textSoft)),
               ),
             // Zonas de toque (y la etiqueta «TÚ») sobre cada escalador visible.
-            for (final i in visible) _target(cam, climbers[i], _feet[i]),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 6,
-              child: Text(
-                hidden > 0 ? 'Arrastra para girar · $hidden al otro lado' : 'Arrastra para girar',
-                key: const ValueKey('summit3dHint'),
-                textAlign: TextAlign.center,
-                style: AppTheme.mono(size: 10, color: AppTheme.darkGrey),
+            if (!widget.still)
+              for (final i in visible) _target(cam, climbers[i], _feet[i]),
+            if (!widget.still)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 8,
+                // Con fondo: detrás está la ladera, oscura en todos los temas.
+                child: Center(
+                  child: Material(
+                    color: palette.surface,
+                    shape: RoundedRectangleBorder(borderRadius: AppTheme.corners, side: BorderSide(color: palette.border)),
+                    child: turned
+                        ? TextButton.icon(
+                            key: const ValueKey('summit3dBack'),
+                            onPressed: () => setState(() => _yaw = _myAngle),
+                            icon: const Icon(Icons.my_location, size: 18),
+                            label: const Text('Volver a mí'),
+                          )
+                        : Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            child: Text(
+                              hidden > 0 ? 'Arrastra para girar · $hidden al otro lado' : 'Arrastra para girar',
+                              key: const ValueKey('summit3dHint'),
+                              style: AppTheme.mono(size: 10, color: palette.textSoft),
+                            ),
+                          ),
+                  ),
+                ),
               ),
-            ),
           ]),
         );
       }),
@@ -265,7 +294,7 @@ class _SummitMountain3DState extends State<SummitMountain3D> {
                     padding: const EdgeInsets.symmetric(horizontal: 4),
                     alignment: Alignment.center,
                     decoration: BoxDecoration(color: AppTheme.primary, borderRadius: BorderRadius.circular(AppTheme.radiusSmall)),
-                    child: Text('TÚ', style: AppTheme.mono(size: 8, color: Colors.black).copyWith(fontWeight: FontWeight.w700, height: 1)),
+                    child: Text('TÚ', style: AppTheme.mono(size: 8, color: AppTheme.palette.isLight ? Colors.white : Colors.black).copyWith(fontWeight: FontWeight.w700, height: 1)),
                   ),
                 )
               : const SizedBox.expand(),

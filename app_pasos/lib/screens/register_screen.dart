@@ -200,7 +200,7 @@ class _RegisterScreenState extends State<RegisterScreen> with SingleTickerProvid
       }
     }
     // El color del team (o el de la marca si corre por su cuenta).
-    AppTheme.setAccent(auth.user?.club?.accent);
+    AppTheme.apply(theme: auth.user?.theme, clubAccent: auth.user?.club?.accent);
     try {
       final sport = AppFeature.sports.where(_features.contains).firstOrNull;
       if (sport != null) await (await SharedPreferences.getInstance()).setString('sports_hub_sport', sport);
@@ -615,7 +615,7 @@ class _RegisterScreenState extends State<RegisterScreen> with SingleTickerProvid
                         if (_error != null)
                           Padding(
                             padding: const EdgeInsets.only(bottom: 10),
-                            child: Text(_error!, style: const TextStyle(color: AppTheme.error, fontSize: 13)),
+                            child: Text(_error!, style: TextStyle(color: AppTheme.error, fontSize: 13)),
                           ),
                         NeonButton(
                           label: last ? 'Crear cuenta' : 'Continuar',

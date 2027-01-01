@@ -175,7 +175,7 @@ class _SkillTestScreenState extends State<SkillTestScreen> {
     if (_phase == _Phase.getReady) {
       return Center(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Text('¡Prepárate!', style: TextStyle(fontSize: 22, color: AppTheme.grey)),
+          Text('¡Prepárate!', style: TextStyle(fontSize: 22, color: AppTheme.grey)),
           Text('$_ready', key: const ValueKey('skillReady'), style: const TextStyle(fontSize: 120, fontWeight: FontWeight.w800)),
         ]),
       );
@@ -185,7 +185,7 @@ class _SkillTestScreenState extends State<SkillTestScreen> {
       final s = (_elapsed % 60).toString().padLeft(2, '0');
       return Center(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Text('Aguanta…', style: TextStyle(fontSize: 22, color: AppTheme.grey)),
+          Text('Aguanta…', style: TextStyle(fontSize: 22, color: AppTheme.grey)),
           Text('$m:$s', key: const ValueKey('skillClock'), style: const TextStyle(fontSize: 96, fontWeight: FontWeight.w800)),
           const SizedBox(height: 24),
           FilledButton.icon(
@@ -202,7 +202,7 @@ class _SkillTestScreenState extends State<SkillTestScreen> {
       const SizedBox(height: 16),
       Text('$_left s', key: const ValueKey('skillLeft'),
           style: TextStyle(fontSize: 48, fontWeight: FontWeight.w800, color: _left <= 5 ? AppTheme.error : AppTheme.white)),
-      const Text('Toca el círculo en cada repetición', style: TextStyle(color: AppTheme.grey)),
+      Text('Toca el círculo en cada repetición', style: TextStyle(color: AppTheme.grey)),
       Expanded(
         child: Center(
           child: GestureDetector(
@@ -305,7 +305,7 @@ class _SkillTestScreenState extends State<SkillTestScreen> {
           ),
       ],
       const SizedBox(height: 12),
-      const Text('Calienta antes. Si sientes dolor (no cansancio), para. Los niveles son una guía para ir mejorando, no una evaluación médica.',
+      Text('Calienta antes. Si sientes dolor (no cansancio), para. Los niveles son una guía para ir mejorando, no una evaluación médica.',
           style: TextStyle(color: AppTheme.darkGrey, fontSize: 12)),
     ]);
   }

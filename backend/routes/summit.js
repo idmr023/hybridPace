@@ -20,10 +20,11 @@ router.get('/', auth, async (req, res) => {
   }
 });
 
-// POST /api/summit/claim — cobra el premio por hacer cumbre esta semana
+// POST /api/summit/claim { week?: 'last' } — cobra el premio por hacer cumbre
+// esta semana o, con week:'last', el que quedó pendiente de la pasada
 router.post('/claim', auth, async (req, res) => {
   try {
-    res.json(await summit.claim(req.userId, nowFromRequest(req)));
+    res.json(await summit.claim(req.userId, nowFromRequest(req), req.body && req.body.week === 'last' ? 'last' : 'current'));
   } catch (error) {
     fail(res, error, 'Error al cobrar el premio');
   }

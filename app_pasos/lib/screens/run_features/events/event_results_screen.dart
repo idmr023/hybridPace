@@ -109,7 +109,7 @@ class _EventResultsScreenState extends State<EventResultsScreen> {
             ]),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(d, 'clear'), child: const Text('Quitar resultado', style: TextStyle(color: AppTheme.error))),
+            TextButton(onPressed: () => Navigator.pop(d, 'clear'), child: Text('Quitar resultado', style: TextStyle(color: AppTheme.error))),
             TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancelar')),
             FilledButton(onPressed: () => Navigator.pop(d, {'status': status, 'time': time.text.trim()}), child: const Text('Guardar')),
           ],

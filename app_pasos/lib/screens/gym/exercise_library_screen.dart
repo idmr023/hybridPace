@@ -78,7 +78,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
 
     return Scaffold(
       body: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: AppTheme.background,
         ),
         child: SafeArea(
@@ -125,7 +125,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
             prefixIcon: Icon(Icons.search, color: AppTheme.primary, size: 20),
             suffixIcon: _searchQuery.isNotEmpty
                 ? IconButton(tooltip: 'Borrar búsqueda',
-                    icon: const Icon(Icons.clear, color: AppTheme.darkGrey, size: 18),
+                    icon: Icon(Icons.clear, color: AppTheme.darkGrey, size: 18),
                     onPressed: () {
                       _searchController.clear();
                       setState(() => _searchQuery = '');
@@ -174,10 +174,10 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   decoration: BoxDecoration(
-                    color: cat['key'] == _selectedCategory ? AppTheme.primary.withValues(alpha: 0.2) : Colors.white.withValues(alpha: 0.06),
+                    color: cat['key'] == _selectedCategory ? AppTheme.primary.withValues(alpha: 0.2) : AppTheme.white.withValues(alpha: 0.06),
                     borderRadius: BorderRadius.circular(4),
                     border: Border.all(
-                      color: cat['key'] == _selectedCategory ? AppTheme.primary.withValues(alpha: 0.5) : Colors.white.withValues(alpha: 0.06),
+                      color: cat['key'] == _selectedCategory ? AppTheme.primary.withValues(alpha: 0.5) : AppTheme.white.withValues(alpha: 0.06),
                     ),
                   ),
                   child: Text(
@@ -278,7 +278,7 @@ class _ExerciseLibraryScreenState extends State<ExerciseLibraryScreen> {
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
       decoration: BoxDecoration(
         border: Border(
-          top: BorderSide(color: Colors.white.withValues(alpha: 0.06)),
+          top: BorderSide(color: AppTheme.white.withValues(alpha: 0.06)),
         ),
       ),
       child: SafeArea(
@@ -402,7 +402,7 @@ class _ExerciseCard extends StatelessWidget {
                     children: [
                       Text(
                         ex.displayName,
-                        style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600),
+                        style: TextStyle(color: AppTheme.white, fontSize: 13, fontWeight: FontWeight.w600),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),

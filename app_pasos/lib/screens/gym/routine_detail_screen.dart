@@ -125,7 +125,7 @@ class _RoutineDetailScreenState extends State<RoutineDetailScreen> {
                 ),
                 IconButton(
                   tooltip: 'Eliminar rutina',
-                  icon: const Icon(Icons.delete_outline, color: AppTheme.error),
+                  icon: Icon(Icons.delete_outline, color: AppTheme.error),
                   onPressed: () => _delete(routine),
                 ),
               ],
@@ -159,7 +159,7 @@ class _RoutineDetailScreenState extends State<RoutineDetailScreen> {
             ),
             Container(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-              decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppTheme.border))),
+              decoration: BoxDecoration(border: Border(top: BorderSide(color: AppTheme.border))),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 if (training.isNotEmpty)
                   SizedBox(
@@ -254,7 +254,7 @@ class _ExerciseTile extends StatelessWidget {
                 if (p != null && p.note.isNotEmpty) ...[
                   const SizedBox(height: 6),
                   Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Icon(Icons.sticky_note_2_outlined, size: 14, color: AppTheme.gold),
+                    Icon(Icons.sticky_note_2_outlined, size: 14, color: AppTheme.gold),
                     const SizedBox(width: 6),
                     Expanded(child: Text(p.note, style: AppTheme.bodySmall.copyWith(color: AppTheme.white))),
                   ]),

@@ -9,7 +9,9 @@ class StepRing extends StatelessWidget {
 
   /// Color del anillo; por defecto el acento ([AppTheme.primary]).
   final Color? color;
-  final Color trackColor;
+
+  /// Color de lo que falta; por defecto, [AppTheme.darkGrey].
+  final Color? trackColor;
   final double strokeWidth;
   final Widget? center;
   final bool animate;
@@ -19,7 +21,7 @@ class StepRing extends StatelessWidget {
     this.size = 120,
     required this.progress,
     this.color,
-    this.trackColor = AppTheme.darkGrey,
+    this.trackColor,
     this.strokeWidth = 8,
     this.center,
     this.animate = true,
@@ -38,7 +40,7 @@ class StepRing extends StatelessWidget {
             painter: _RingPainter(
               progress: progress.clamp(0.0, 1.0),
               color: color ?? AppTheme.primary,
-              trackColor: trackColor,
+              trackColor: trackColor ?? AppTheme.darkGrey,
               strokeWidth: strokeWidth,
             ),
           ),
@@ -154,7 +156,7 @@ class DualStepRing extends StatelessWidget {
               Text(
                 'VS',
                 style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.3),
+                  color: AppTheme.white.withValues(alpha: 0.3),
                   fontSize: size * 0.06,
                   fontWeight: FontWeight.bold,
                 ),
@@ -204,7 +206,7 @@ class _DualRingPainter extends CustomPainter {
     final radius = (size.width - strokeWidth) / 2;
 
     final trackPaint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.06)
+      ..color = AppTheme.white.withValues(alpha: 0.06)
       ..style = PaintingStyle.stroke
       ..strokeWidth = strokeWidth * 0.6
       ..strokeCap = StrokeCap.round;

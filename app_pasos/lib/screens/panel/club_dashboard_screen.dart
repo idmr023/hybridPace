@@ -173,7 +173,7 @@ class _ClubDashboardScreenState extends State<ClubDashboardScreen> {
             gridData: FlGridData(
               drawVerticalLine: false,
               horizontalInterval: maxKm <= 0 ? 5 : (maxKm / 4).ceilToDouble(),
-              getDrawingHorizontalLine: (_) => const FlLine(color: AppTheme.border, strokeWidth: 1),
+              getDrawingHorizontalLine: (_) => FlLine(color: AppTheme.border, strokeWidth: 1),
             ),
             borderData: FlBorderData(show: false),
             titlesData: FlTitlesData(
@@ -269,7 +269,7 @@ class _ClubDashboardScreenState extends State<ClubDashboardScreen> {
                             color: counts[d][b] == 0 ? AppTheme.surfaceAlt : AppTheme.primary.withValues(alpha: 0.18 + 0.82 * counts[d][b] / max),
                             borderRadius: BorderRadius.circular(AppTheme.radiusSmall),
                           ),
-                          child: counts[d][b] == 0 ? null : Text('${counts[d][b]}', style: AppTheme.mono(size: 11, color: Colors.white)),
+                          child: counts[d][b] == 0 ? null : Text('${counts[d][b]}', style: AppTheme.mono(size: 11, color: counts[d][b] / max > 0.5 ? Colors.white : AppTheme.white)),
                         ),
                       ),
                     ),
@@ -362,10 +362,10 @@ class _ClubDashboardScreenState extends State<ClubDashboardScreen> {
     });
     DataColumn col(String label, {bool numeric = true}) => DataColumn(label: Text(label), numeric: numeric, onSort: sort);
     Widget trend(String? t) => switch (t) {
-      'up' => const Icon(Icons.trending_up, size: 18, color: AppTheme.tertiary),
-      'down' => const Icon(Icons.trending_down, size: 18, color: AppTheme.error),
+      'up' => Icon(Icons.trending_up, size: 18, color: AppTheme.tertiary),
+      'down' => Icon(Icons.trending_down, size: 18, color: AppTheme.error),
       'new' => Text('nuevo', style: AppTheme.mono(size: 11, color: AppTheme.secondary)),
-      _ => const Icon(Icons.trending_flat, size: 18, color: AppTheme.grey),
+      _ => Icon(Icons.trending_flat, size: 18, color: AppTheme.grey),
     };
     return _section(
       'Miembros',

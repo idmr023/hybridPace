@@ -724,7 +724,7 @@ class _RewindEntryState extends State<RewindEntry> {
             leading: Icon(Icons.auto_awesome, color: AppTheme.primary),
             title: Text('Tu Rewind $year'),
             subtitle: const Text('Tu año en HybridPace'),
-            trailing: const Icon(Icons.chevron_right, color: AppTheme.darkGrey),
+            trailing: Icon(Icons.chevron_right, color: AppTheme.darkGrey),
             onTap: open,
           );
         }

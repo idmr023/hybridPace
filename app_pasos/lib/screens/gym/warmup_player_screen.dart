@@ -58,7 +58,7 @@ class _WarmupCard extends StatelessWidget {
         color: AppTheme.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppTheme.radius),
-          side: const BorderSide(color: AppTheme.border),
+          side: BorderSide(color: AppTheme.border),
         ),
         child: InkWell(
           borderRadius: BorderRadius.circular(AppTheme.radius),
@@ -304,7 +304,7 @@ class _WarmupPlayerScreenState extends State<WarmupPlayerScreen> {
           child: Padding(
             padding: const EdgeInsets.all(24),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              const Icon(Icons.check_circle, color: AppTheme.tertiary, size: 64),
+              Icon(Icons.check_circle, color: AppTheme.tertiary, size: 64),
               const SizedBox(height: 16),
               Text('Calentamiento listo', style: AppTheme.displayMedium, textAlign: TextAlign.center),
               const SizedBox(height: 8),
@@ -324,7 +324,7 @@ class _WarmupPlayerScreenState extends State<WarmupPlayerScreen> {
 
   Widget _bottom(Widget child) => Container(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-        decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppTheme.border))),
+        decoration: BoxDecoration(border: Border(top: BorderSide(color: AppTheme.border))),
         child: SizedBox(width: double.infinity, height: 52, child: child),
       );
 
@@ -348,7 +348,7 @@ class WarmupStepRow extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 6),
         child: Row(children: [
-          const Icon(Icons.self_improvement, size: 18, color: AppTheme.gold),
+          Icon(Icons.self_improvement, size: 18, color: AppTheme.gold),
           const SizedBox(width: 8),
           Expanded(
             child: Text.rich(TextSpan(children: [
@@ -356,7 +356,7 @@ class WarmupStepRow extends StatelessWidget {
               TextSpan(text: '${warmup.title.toLowerCase()} · ~${warmup.minutes} min'),
             ])),
           ),
-          const Icon(Icons.play_circle_outline, size: 20, color: AppTheme.gold),
+          Icon(Icons.play_circle_outline, size: 20, color: AppTheme.gold),
         ]),
       ),
     );

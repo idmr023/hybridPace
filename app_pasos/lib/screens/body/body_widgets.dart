@@ -98,7 +98,7 @@ class BodyTrendChart extends StatelessWidget {
           gridData: FlGridData(
             drawVerticalLine: false,
             horizontalInterval: math.max(1, ((maxY - minY) / 4).roundToDouble()),
-            getDrawingHorizontalLine: (_) => const FlLine(color: AppTheme.border, strokeWidth: 1),
+            getDrawingHorizontalLine: (_) => FlLine(color: AppTheme.border, strokeWidth: 1),
           ),
           titlesData: FlTitlesData(
             topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),

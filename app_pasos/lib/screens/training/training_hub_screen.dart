@@ -73,13 +73,13 @@ class _TrainingHubScreenState extends State<TrainingHubScreen> {
               onTap: () => go(const GpxUploadScreen()),
             ),
             ListTile(
-              leading: const Icon(Icons.edit_note, color: AppTheme.secondary),
+              leading: Icon(Icons.edit_note, color: AppTheme.secondary),
               title: const Text('Registrar a mano'),
               subtitle: const Text('Cinta, otro deporte o sin archivo'),
               onTap: () => go(const TrainingLogScreen()),
             ),
             ListTile(
-              leading: const Icon(Icons.list_alt, color: AppTheme.tertiary),
+              leading: Icon(Icons.list_alt, color: AppTheme.tertiary),
               title: const Text('Mis rutinas: correr, bici, nado'),
               subtitle: const Text('Series, tempo, rodadas, piscina… y cómo mejoras en cada una'),
               onTap: () => go(const RunWorkoutsScreen()),
@@ -213,10 +213,10 @@ class _TrainingHubScreenState extends State<TrainingHubScreen> {
   static Map<String, (String, Color)> get _modeLabels => {
     'build': ('Progresar', AppTheme.tertiary),
     'hold': ('Mantener', AppTheme.gold),
-    'deload': ('Semana de descarga', Color(0xFF64B5F6)),
+    'deload': ('Semana de descarga', AppTheme.info),
     'reduce': ('Reducir carga', AppTheme.error),
     'rebuild': ('Recuperar volumen', AppTheme.primary),
-    'taper': ('Taper pre-carrera', Color(0xFF8B5CF6)),
+    'taper': ('Taper pre-carrera', AppTheme.special),
     'start': ('Empezar', AppTheme.primary),
   };
 
@@ -256,7 +256,7 @@ class _TrainingHubScreenState extends State<TrainingHubScreen> {
             const SizedBox(height: 12),
             ...reasons.map((t) => InsightTile(TrainingInsight.fromJson({'level': 'info', 'text': t}))),
             if (s.plan.isNotEmpty) ...[
-              const Divider(color: AppTheme.border, height: 24),
+              Divider(color: AppTheme.border, height: 24),
               Text('${s.plan.length} sesiones sugeridas', style: AppTheme.bodySmall.copyWith(color: AppTheme.grey)),
               const SizedBox(height: 8),
               ...s.plan.map(_plannedTile),
@@ -301,11 +301,11 @@ class _TrainingHubScreenState extends State<TrainingHubScreen> {
 
   // --- Carga / forma --------------------------------------------------------
 
-  static const _statusLabels = {
+  static Map<String, (String, Color, String)> get _statusLabels => {
     'optimal': ('Zona óptima', AppTheme.tertiary, 'Tu carga reciente está en el rango que mejora sin disparar el riesgo de lesión (0.8–1.3).'),
     'caution': ('Precaución', AppTheme.gold, 'Subiste carga rápido (1.3–1.5). Consolida antes de añadir más.'),
     'danger': ('Riesgo alto', AppTheme.error, 'Tu carga de la semana supera 1.5× lo habitual: el riesgo de lesión sube mucho.'),
-    'detraining': ('Carga baja', Color(0xFF64B5F6), 'Entrenas menos de lo habitual: perderás forma si se mantiene.'),
+    'detraining': ('Carga baja', AppTheme.info, 'Entrenas menos de lo habitual: perderás forma si se mantiene.'),
     'building': ('Recopilando datos', AppTheme.grey, 'Con 3–4 semanas de sesiones el análisis de carga será fiable.'),
   };
 
@@ -403,7 +403,7 @@ class _TrainingHubScreenState extends State<TrainingHubScreen> {
                         final w = weeks[group.x];
                         return BarTooltipItem(
                           '${formatShortDate(w.weekStart)}\n${w.distanceKm} km · ${w.sessions} ses.',
-                          const TextStyle(color: Colors.white, fontSize: 12),
+                          TextStyle(color: AppTheme.white, fontSize: 12),
                         );
                       },
                     ),
@@ -425,7 +425,7 @@ class _TrainingHubScreenState extends State<TrainingHubScreen> {
                             padding: const EdgeInsets.only(top: 6),
                             child: Text(
                               weeks[i].current ? 'Hoy' : '${weeks[i].weekStart.day}/${weeks[i].weekStart.month}',
-                              style: const TextStyle(color: AppTheme.darkGrey, fontSize: 11),
+                              style: TextStyle(color: AppTheme.darkGrey, fontSize: 11),
                             ),
                           );
                         },
@@ -494,7 +494,7 @@ class _TrainingHubScreenState extends State<TrainingHubScreen> {
           children: [
             Row(
               children: [
-                const Icon(Icons.speed, color: AppTheme.gold),
+                Icon(Icons.speed, color: AppTheme.gold),
                 const SizedBox(width: 8),
                 Expanded(child: Text('Tu nivel', style: AppTheme.titleMedium)),
                 Text('VDOT ${f['vdot']}', style: AppTheme.titleLarge.copyWith(color: AppTheme.gold)),
@@ -512,11 +512,11 @@ class _TrainingHubScreenState extends State<TrainingHubScreen> {
                 return Expanded(child: StatCell(label: m['label'].toString(), value: formatDuration(m['timeSec'] as num?)));
               }).toList(),
             ),
-            const Divider(color: AppTheme.border, height: 24),
+            Divider(color: AppTheme.border, height: 24),
             Text('Ritmos de entrenamiento', style: AppTheme.bodySmall.copyWith(color: AppTheme.grey)),
             const SizedBox(height: 6),
             paceRow('Suave (E)', 'Rodajes y tiradas', '${formatPace(easy['from'] as num?)}–${formatPace(easy['to'] as num?)}', AppTheme.tertiary),
-            paceRow('Maratón (M)', 'Ritmo sostenido', formatPace(paces['marathon'] as num?), const Color(0xFF8B5CF6)),
+            paceRow('Maratón (M)', 'Ritmo sostenido', formatPace(paces['marathon'] as num?), AppTheme.special),
             paceRow('Umbral (T)', 'Tempo 20–40 min', formatPace(paces['threshold'] as num?), AppTheme.gold),
             paceRow('Intervalos (I)', 'Series 3–5 min', formatPace(paces['interval'] as num?), AppTheme.secondary),
             paceRow('Repeticiones (R)', 'Series cortas 200–400 m', formatPace(paces['repetition'] as num?), AppTheme.error),
@@ -526,7 +526,7 @@ class _TrainingHubScreenState extends State<TrainingHubScreen> {
     );
   }
 
-  static const _goalStatus = {
+  static Map<String, (String, Color)> get _goalStatus => {
     'on_track': ('Vas en camino', AppTheme.tertiary),
     'achievable': ('Alcanzable', AppTheme.tertiary),
     'ambitious': ('Ambicioso', AppTheme.gold),
@@ -556,7 +556,7 @@ class _TrainingHubScreenState extends State<TrainingHubScreen> {
               Icon(Icons.flag_outlined, color: AppTheme.primary),
               const SizedBox(width: 12),
               Expanded(child: Text('Define un objetivo (10K, media maratón…) para ver si vas en camino.', style: AppTheme.bodyMedium)),
-              const Icon(Icons.chevron_right, color: AppTheme.grey),
+              Icon(Icons.chevron_right, color: AppTheme.grey),
             ],
           ),
         ),

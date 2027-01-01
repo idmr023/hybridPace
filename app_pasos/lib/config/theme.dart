@@ -1,13 +1,19 @@
 import 'dart:ui' show FontFeature;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import 'app_palette.dart';
+
+export 'app_palette.dart';
 
 /// Sistema de diseño de HybridPace: **duro y minimalista**.
 ///
-/// - Fondo casi negro neutro, superficies planas y bordes de 1 px (sin
-///   sombras ni degradados).
-/// - Un solo acento (naranja señal) para lo interactivo y lo importante;
-///   verde/ámbar/rojo solo con significado (bien / aviso / error).
+/// - Superficies planas y bordes de 1 px (sin sombras ni degradados).
+/// - Los colores salen del tema que elige cada persona ([AppPalette]); de
+///   serie, casi negro con naranja señal.
+/// - Un solo acento para lo interactivo y lo importante; verde/ámbar/rojo solo
+///   con significado (bien / aviso / error).
 /// - Esquinas rectas (radio 4; 2 en chips) y tipografía empaquetada:
 ///   Inter Tight para texto y JetBrains Mono para cifras y etiquetas.
 ///
@@ -15,19 +21,21 @@ import 'package:flutter/material.dart';
 /// `AppTheme.panel()`…) en vez de colores o radios sueltos.
 class AppTheme {
   // ── Color ──
-  static const Color background = Color(0xFF0B0B0C);
-  static const Color surface = Color(0xFF141415);
-  static const Color surfaceAlt = Color(0xFF1C1C1E);
-  static const Color border = Color(0xFF2A2A2D);
-  static const Color borderStrong = Color(0xFF3A3A3E);
+  // No son constantes: cambian con el tema elegido, así que no pueden ir dentro
+  // de un `const`. Para dibujos que siempre son sobre negro (portadas que se
+  // comparten, juego, mapas) usa `AppPalette.classic`, que sí es fijo.
+  static Color get background => palette.background;
+  static Color get surface => palette.surface;
+  static Color get surfaceAlt => palette.surfaceAlt;
+  static Color get border => palette.border;
+  static Color get borderStrong => palette.borderStrong;
 
-  /// Acento de la marca HybridPace (el de quien corre por su cuenta).
+  /// Acento de la marca HybridPace (fijo, no cambia con el tema).
   static const Color brand = Color(0xFFFF5A1F);
 
-  /// Acento único (interactivo, selección, dato clave). No es constante: en
-  /// «modo club» toma el color del club principal ([setAccent]). Por eso no
-  /// puede ir dentro de un `const`.
-  static Color primary = brand;
+  /// Acento único (interactivo, selección, dato clave): el del tema. Con el
+  /// tema de serie y un club principal («modo club»), el color del club.
+  static Color get primary => _clubAccent ?? palette.primary;
 
   /// Colores que un club puede elegir. Todos se leen bien con texto blanco
   /// encima y sobre el fondo oscuro. Mismas claves que `CLUB_ACCENTS` de
@@ -41,30 +49,85 @@ class AppTheme {
     'green': Color(0xFF16A34A),
   };
 
-  /// Clave del acento activo; la app raíz la escucha para rehacer el tema.
-  static final ValueNotifier<String> accent = ValueNotifier('orange');
+  static AppPalette _palette = AppPalette.classic;
+  static Color? _clubAccent;
 
-  /// Cambia el acento (clave de [accents]; null o desconocida = marca).
-  /// Llamar justo antes de abrir la app (inicio, login, alta, cambio de club
-  /// principal): las pantallas ya construidas con `const` no se repintan.
-  static void setAccent(String? key) {
-    final k = accents.containsKey(key) ? key! : 'orange';
-    primary = accents[k]!;
-    accent.value = k;
+  /// Pantallas siempre oscuras que hay abiertas ([AlwaysDark]).
+  static int _dark = 0;
+
+  /// Colores del tema activo.
+  static AppPalette get palette => _dark > 0 && _palette.isLight ? AppPalette.classic : _palette;
+
+  /// Segundo tono que se ve sobre una escena 3D o un mapa oscuros.
+  static Color get onScene => palette.isLight ? AppPalette.classic.secondary : secondary;
+
+  /// Clave de lo que se ve ahora ('tema|acento del club'); la app raíz la
+  /// escucha para rehacer el tema.
+  static final ValueNotifier<String> active = ValueNotifier('clasico|');
+
+  /// Pone el tema de la cuenta: [theme] es una clave de [AppPalette] o
+  /// [AppPalette.weekly] («cambia solo», el del cerro de la semana); null o
+  /// desconocida = el clásico. [clubAccent] es el color del club principal y
+  /// solo manda sobre el clásico: un tema elegido a propósito trae los suyos.
+  static void apply({String? theme, String? clubAccent, DateTime? now}) {
+    _palette = theme == AppPalette.weekly ? AppPalette.ofWeek(now ?? DateTime.now()) : AppPalette.byKey(theme);
+    final club = _palette == AppPalette.classic && accents.containsKey(clubAccent) ? clubAccent! : '';
+    _clubAccent = accents[club];
+    _clubKey = club;
+    _refresh();
   }
-  static const Color primaryDark = Color(0xFFD9480F);
 
-  /// Variante clara del acento (marcas del corredor, segundo dato).
-  static const Color secondary = Color(0xFFFF8A4C);
+  static String _clubKey = '';
+
+  static void _refresh() {
+    final key = '${palette.key}|$_clubKey';
+    if (active.value == key) return;
+    active.value = key;
+    SystemChrome.setSystemUIOverlayStyle(overlayStyle);
+    _repaintAll();
+  }
+
+  /// Íconos de la barra de estado que se leen sobre el fondo del tema.
+  static SystemUiOverlayStyle get overlayStyle {
+    final icons = palette.isLight ? Brightness.dark : Brightness.light;
+    return SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: icons,
+      statusBarBrightness: palette.brightness,
+      systemNavigationBarIconBrightness: icons,
+    );
+  }
+
+  /// Repinta todo lo que ya está en pantalla, también lo construido con `const`
+  /// y los dibujos, sin perder en qué pantalla estabas ni lo que escribiste.
+  static void _repaintAll() {
+    void visit(Element e) {
+      e.markNeedsBuild();
+      if (e is RenderObjectElement) e.renderObject.markNeedsPaint();
+      e.visitChildren(visit);
+    }
+
+    WidgetsBinding.instance.rootElement?.visitChildren(visit);
+  }
+
+  /// Segundo tono del acento (marcas del corredor, segundo dato).
+  static Color get secondary => palette.secondary;
 
   /// Semánticos: solo con significado.
-  static const Color tertiary = Color(0xFF2FBF71); // bien / hecho
-  static const Color gold = Color(0xFFE8B021); // aviso / logro
-  static const Color error = Color(0xFFE5484D);
+  static Color get tertiary => palette.good; // bien / hecho
+  static Color get gold => palette.gold; // aviso / logro
+  static Color get error => palette.error;
 
-  static const Color white = Color(0xFFF2F2F2);
-  static const Color grey = Color(0xFFA1A1A6);
-  static const Color darkGrey = Color(0xFF6B6B70);
+  /// Azul y violeta para distinguir tipos de dato (no indican bien ni mal).
+  static Color get info => palette.isLight ? const Color(0xFF17679E) : const Color(0xFF64B5F6);
+  static Color get special => palette.isLight ? const Color(0xFF6A3FC4) : const Color(0xFFA48BFA);
+
+  /// Texto: principal, secundario y de ayuda. Los nombres vienen del tema
+  /// oscuro; en los temas claros `white` es la tinta oscura. Sobre un fondo de
+  /// color fijo (acento, foto, mapa) usa `Colors.white`.
+  static Color get white => palette.text;
+  static Color get grey => palette.textSoft;
+  static Color get darkGrey => palette.textFaint;
 
   // ── Forma ──
   static const double radius = 4;
@@ -76,7 +139,7 @@ class AppTheme {
   static const String monoFamily = 'JetBrainsMono';
   static const List<FontFeature> _tabular = [FontFeature.tabularFigures()];
 
-  static TextStyle get displayLarge => const TextStyle(
+  static TextStyle get displayLarge => TextStyle(
         fontFamily: fontFamily,
         fontSize: 40,
         fontWeight: FontWeight.w800,
@@ -85,7 +148,7 @@ class AppTheme {
         color: white,
       );
 
-  static TextStyle get displayMedium => const TextStyle(
+  static TextStyle get displayMedium => TextStyle(
         fontFamily: fontFamily,
         fontSize: 30,
         fontWeight: FontWeight.w800,
@@ -94,7 +157,7 @@ class AppTheme {
         color: white,
       );
 
-  static TextStyle get headlineLarge => const TextStyle(
+  static TextStyle get headlineLarge => TextStyle(
         fontFamily: fontFamily,
         fontSize: 24,
         fontWeight: FontWeight.w700,
@@ -103,7 +166,7 @@ class AppTheme {
         color: white,
       );
 
-  static TextStyle get headlineMedium => const TextStyle(
+  static TextStyle get headlineMedium => TextStyle(
         fontFamily: fontFamily,
         fontSize: 20,
         fontWeight: FontWeight.w700,
@@ -112,7 +175,7 @@ class AppTheme {
         color: white,
       );
 
-  static TextStyle get titleLarge => const TextStyle(
+  static TextStyle get titleLarge => TextStyle(
         fontFamily: fontFamily,
         fontSize: 17,
         fontWeight: FontWeight.w600,
@@ -120,14 +183,14 @@ class AppTheme {
         color: white,
       );
 
-  static TextStyle get titleMedium => const TextStyle(
+  static TextStyle get titleMedium => TextStyle(
         fontFamily: fontFamily,
         fontSize: 15,
         fontWeight: FontWeight.w600,
         color: white,
       );
 
-  static TextStyle get bodyLarge => const TextStyle(
+  static TextStyle get bodyLarge => TextStyle(
         fontFamily: fontFamily,
         fontSize: 15,
         fontWeight: FontWeight.w400,
@@ -135,7 +198,7 @@ class AppTheme {
         color: grey,
       );
 
-  static TextStyle get bodyMedium => const TextStyle(
+  static TextStyle get bodyMedium => TextStyle(
         fontFamily: fontFamily,
         fontSize: 14,
         fontWeight: FontWeight.w400,
@@ -143,7 +206,7 @@ class AppTheme {
         color: grey,
       );
 
-  static TextStyle get bodySmall => const TextStyle(
+  static TextStyle get bodySmall => TextStyle(
         fontFamily: fontFamily,
         fontSize: 12,
         fontWeight: FontWeight.w400,
@@ -152,7 +215,7 @@ class AppTheme {
       );
 
   /// Cifras grandes (km, pasos, tiempo): ancho fijo por dígito, no "bailan".
-  static TextStyle get counterLarge => const TextStyle(
+  static TextStyle get counterLarge => TextStyle(
         fontFamily: fontFamily,
         fontSize: 40,
         fontWeight: FontWeight.w800,
@@ -162,7 +225,7 @@ class AppTheme {
         color: white,
       );
 
-  static TextStyle get counterMedium => const TextStyle(
+  static TextStyle get counterMedium => TextStyle(
         fontFamily: fontFamily,
         fontSize: 26,
         fontWeight: FontWeight.w800,
@@ -173,7 +236,7 @@ class AppTheme {
       );
 
   /// Etiqueta técnica (encabezados de sección, unidades): mono, pequeña.
-  static TextStyle get labelLarge => const TextStyle(
+  static TextStyle get labelLarge => TextStyle(
         fontFamily: monoFamily,
         fontSize: 11,
         fontWeight: FontWeight.w500,
@@ -182,12 +245,12 @@ class AppTheme {
       );
 
   /// Cifra en mono (tablas, ritmos, splits).
-  static TextStyle mono({double size = 13, FontWeight weight = FontWeight.w500, Color color = white}) => TextStyle(
+  static TextStyle mono({double size = 13, FontWeight weight = FontWeight.w500, Color? color}) => TextStyle(
         fontFamily: monoFamily,
         fontSize: size,
         fontWeight: weight,
         fontFeatures: _tabular,
-        color: color,
+        color: color ?? white,
       );
 
   // ── Superficies ──
@@ -204,22 +267,25 @@ class AppTheme {
         color: surface,
         border: Border(
           left: BorderSide(color: accent ?? primary, width: 3),
-          top: const BorderSide(color: border),
-          right: const BorderSide(color: border),
-          bottom: const BorderSide(color: border),
+          top: BorderSide(color: border),
+          right: BorderSide(color: border),
+          bottom: BorderSide(color: border),
         ),
       );
 
   static const RoundedRectangleBorder _shape = RoundedRectangleBorder(borderRadius: corners);
 
-  static ThemeData get darkTheme {
-    final scheme = ColorScheme.dark(
+  static ThemeData get themeData {
+    final scheme = ColorScheme(
+      brightness: palette.brightness,
       primary: primary,
       onPrimary: Colors.white,
       secondary: secondary,
-      onSecondary: Colors.black,
+      onSecondary: background,
       tertiary: tertiary,
+      onTertiary: background,
       error: error,
+      onError: background,
       surface: surface,
       onSurface: white,
       surfaceContainerLowest: background,
@@ -236,7 +302,7 @@ class AppTheme {
 
     return ThemeData(
       useMaterial3: true,
-      brightness: Brightness.dark,
+      brightness: palette.brightness,
       scaffoldBackgroundColor: background,
       canvasColor: background,
       colorScheme: scheme,
@@ -258,8 +324,8 @@ class AppTheme {
         labelMedium: labelLarge,
         labelSmall: labelLarge.copyWith(fontSize: 10),
       ),
-      iconTheme: const IconThemeData(color: white, size: 22),
-      appBarTheme: const AppBarTheme(
+      iconTheme: IconThemeData(color: white, size: 22),
+      appBarTheme: AppBarTheme(
         backgroundColor: background,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
@@ -270,7 +336,7 @@ class AppTheme {
         iconTheme: IconThemeData(color: white),
         shape: Border(bottom: BorderSide(color: border)),
       ),
-      cardTheme: const CardThemeData(
+      cardTheme: CardThemeData(
         color: surface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
@@ -306,7 +372,7 @@ class AppTheme {
         style: OutlinedButton.styleFrom(
           foregroundColor: white,
           minimumSize: minButton,
-          side: const BorderSide(color: borderStrong),
+          side: BorderSide(color: borderStrong),
           shape: _shape,
           textStyle: buttonText,
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
@@ -326,13 +392,13 @@ class AppTheme {
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: ButtonStyle(
           shape: const WidgetStatePropertyAll(_shape),
-          side: const WidgetStatePropertyAll(BorderSide(color: border)),
+          side: WidgetStatePropertyAll(BorderSide(color: border)),
           textStyle: const WidgetStatePropertyAll(TextStyle(fontFamily: fontFamily, fontSize: 13, fontWeight: FontWeight.w600)),
           backgroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? white : surface),
           foregroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? background : grey),
         ),
       ),
-      chipTheme: const ChipThemeData(
+      chipTheme: ChipThemeData(
         backgroundColor: surface,
         selectedColor: white,
         disabledColor: surface,
@@ -344,7 +410,7 @@ class AppTheme {
         padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         showCheckmark: false,
       ),
-      inputDecorationTheme: const InputDecorationTheme(
+      inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: surface,
         border: OutlineInputBorder(borderRadius: corners, borderSide: BorderSide(color: border)),
@@ -397,7 +463,7 @@ class AppTheme {
         labelStyle: TextStyle(fontFamily: fontFamily, fontSize: 14, fontWeight: FontWeight.w700),
         unselectedLabelStyle: TextStyle(fontFamily: fontFamily, fontSize: 14, fontWeight: FontWeight.w500),
       ),
-      listTileTheme: const ListTileThemeData(
+      listTileTheme: ListTileThemeData(
         iconColor: grey,
         textColor: white,
         shape: _shape,
@@ -405,16 +471,16 @@ class AppTheme {
         titleTextStyle: TextStyle(fontFamily: fontFamily, fontSize: 15, fontWeight: FontWeight.w600, color: white),
         subtitleTextStyle: TextStyle(fontFamily: fontFamily, fontSize: 13, color: grey),
       ),
-      dividerTheme: const DividerThemeData(color: border, thickness: 1, space: 1),
-      snackBarTheme: const SnackBarThemeData(
+      dividerTheme: DividerThemeData(color: border, thickness: 1, space: 1),
+      snackBarTheme: SnackBarThemeData(
         backgroundColor: white,
         contentTextStyle: TextStyle(fontFamily: fontFamily, fontSize: 14, fontWeight: FontWeight.w500, color: background),
-        actionTextColor: primaryDark,
+        actionTextColor: palette.primaryInverse,
         behavior: SnackBarBehavior.floating,
         elevation: 0,
         shape: _shape,
       ),
-      bottomNavigationBarTheme: const BottomNavigationBarThemeData(
+      bottomNavigationBarTheme: BottomNavigationBarThemeData(
         backgroundColor: background,
         selectedItemColor: white,
         unselectedItemColor: darkGrey,
@@ -423,7 +489,7 @@ class AppTheme {
         selectedLabelStyle: TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
         unselectedLabelStyle: TextStyle(fontSize: 11, fontWeight: FontWeight.w500),
       ),
-      dialogTheme: const DialogThemeData(
+      dialogTheme: DialogThemeData(
         backgroundColor: surface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
@@ -431,7 +497,7 @@ class AppTheme {
         titleTextStyle: TextStyle(fontFamily: fontFamily, fontSize: 18, fontWeight: FontWeight.w700, letterSpacing: -0.3, color: white),
         contentTextStyle: TextStyle(fontFamily: fontFamily, fontSize: 14, height: 1.4, color: grey),
       ),
-      bottomSheetTheme: const BottomSheetThemeData(
+      bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: surface,
         surfaceTintColor: Colors.transparent,
         modalBackgroundColor: surface,
@@ -442,14 +508,14 @@ class AppTheme {
         dragHandleSize: Size(36, 3),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(radius))),
       ),
-      popupMenuTheme: const PopupMenuThemeData(
+      popupMenuTheme: PopupMenuThemeData(
         color: surfaceAlt,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         shape: RoundedRectangleBorder(borderRadius: corners, side: BorderSide(color: border)),
         textStyle: TextStyle(fontFamily: fontFamily, fontSize: 14, color: white),
       ),
-      menuTheme: const MenuThemeData(
+      menuTheme: MenuThemeData(
         style: MenuStyle(
           backgroundColor: WidgetStatePropertyAll(surfaceAlt),
           surfaceTintColor: WidgetStatePropertyAll(Colors.transparent),
@@ -457,7 +523,7 @@ class AppTheme {
           shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: corners, side: BorderSide(color: border))),
         ),
       ),
-      tooltipTheme: const TooltipThemeData(
+      tooltipTheme: TooltipThemeData(
         decoration: BoxDecoration(color: white, borderRadius: BorderRadius.all(Radius.circular(radiusSmall))),
         textStyle: TextStyle(fontFamily: fontFamily, fontSize: 12, fontWeight: FontWeight.w600, color: background),
       ),
@@ -469,16 +535,16 @@ class AppTheme {
       checkboxTheme: CheckboxThemeData(
         shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(radiusSmall))),
         fillColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? primary : Colors.transparent),
-        side: const BorderSide(color: borderStrong, width: 1.5),
+        side: BorderSide(color: borderStrong, width: 1.5),
       ),
       radioTheme: RadioThemeData(
         fillColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? primary : borderStrong),
       ),
-      sliderTheme: const SliderThemeData(
+      sliderTheme: SliderThemeData(
         activeTrackColor: white,
         inactiveTrackColor: border,
         thumbColor: white,
-        overlayColor: Color(0x22FFFFFF),
+        overlayColor: white.withValues(alpha: 0.13),
         trackHeight: 2,
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
@@ -487,13 +553,13 @@ class AppTheme {
         circularTrackColor: Colors.transparent,
         linearMinHeight: 3,
       ),
-      dropdownMenuTheme: const DropdownMenuThemeData(
+      dropdownMenuTheme: DropdownMenuThemeData(
         menuStyle: MenuStyle(
           backgroundColor: WidgetStatePropertyAll(surfaceAlt),
           shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: corners, side: BorderSide(color: border))),
         ),
       ),
-      expansionTileTheme: const ExpansionTileThemeData(
+      expansionTileTheme: ExpansionTileThemeData(
         shape: Border(),
         collapsedShape: Border(),
         iconColor: grey,
@@ -506,5 +572,24 @@ class AppTheme {
         },
       ),
     );
+  }
+}
+
+/// Pantalla que siempre va en oscuro, aunque el tema sea claro (cámara, juego,
+/// 3D, estudio de portadas): mientras está abierta, la app usa los colores del
+/// clásico. Con un tema oscuro no cambia nada.
+mixin AlwaysDark<T extends StatefulWidget> on State<T> {
+  @override
+  void initState() {
+    AppTheme._dark++;
+    WidgetsBinding.instance.addPostFrameCallback((_) => AppTheme._refresh());
+    super.initState();
+  }
+
+  @override
+  void dispose() {
+    AppTheme._dark--;
+    WidgetsBinding.instance.addPostFrameCallback((_) => AppTheme._refresh());
+    super.dispose();
   }
 }

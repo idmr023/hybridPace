@@ -134,8 +134,8 @@ class _BodyScreenState extends State<BodyScreen> {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           ListTile(leading: const Icon(Icons.edit_outlined), title: const Text('Editar'), onTap: () => Navigator.pop(ctx, 'edit')),
           ListTile(
-            leading: const Icon(Icons.delete_outline, color: AppTheme.error),
-            title: const Text('Eliminar', style: TextStyle(color: AppTheme.error)),
+            leading: Icon(Icons.delete_outline, color: AppTheme.error),
+            title: Text('Eliminar', style: TextStyle(color: AppTheme.error)),
             onTap: () => Navigator.pop(ctx, 'delete'),
           ),
         ]),
@@ -356,7 +356,7 @@ class _BodyScreenState extends State<BodyScreen> {
       onTap: () => _entryMenu(e),
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 10),
-        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppTheme.border))),
+        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppTheme.border))),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           SizedBox(width: 86, child: Text('${weekdayShort[date.weekday - 1]} ${fmtDay(date)}', style: AppTheme.mono(color: AppTheme.grey))),
           Expanded(

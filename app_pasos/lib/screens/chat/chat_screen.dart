@@ -100,7 +100,7 @@ class _ChatScreenState extends State<ChatScreen> {
                                 shape: BoxShape.circle,
                                 border: Border.all(color: AppTheme.borderStrong),
                               ),
-                              child: const Icon(Icons.edit, size: 12, color: AppTheme.white),
+                              child: Icon(Icons.edit, size: 12, color: AppTheme.white),
                             ),
                           ),
                         ],
@@ -149,7 +149,7 @@ class _ChatScreenState extends State<ChatScreen> {
                       tooltip: 'Borrar conversación',
                       visualDensity: VisualDensity.compact,
                       onPressed: () => _showClearDialog(context),
-                      icon: const Icon(Icons.delete_outline, color: AppTheme.darkGrey, size: 20),
+                      icon: Icon(Icons.delete_outline, color: AppTheme.darkGrey, size: 20),
                     );
                   },
                 ),
@@ -313,7 +313,7 @@ class _ChatScreenState extends State<ChatScreen> {
         decoration: BoxDecoration(
           color: AppTheme.surface.withValues(alpha: 0.6),
           borderRadius: BorderRadius.circular(4),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+          border: Border.all(color: AppTheme.white.withValues(alpha: 0.06)),
         ),
         child: Text(text, style: AppTheme.bodyLarge),
       ),
@@ -341,7 +341,7 @@ class _ChatScreenState extends State<ChatScreen> {
           border: Border.all(
             color: isUser
                 ? AppTheme.primary.withValues(alpha: 0.3)
-                : Colors.white.withValues(alpha: 0.06),
+                : AppTheme.white.withValues(alpha: 0.06),
           ),
         ),
         child: Column(
@@ -401,7 +401,7 @@ class _ChatScreenState extends State<ChatScreen> {
           borderRadius: BorderRadius.circular(4).copyWith(
             bottomLeft: const Radius.circular(4),
           ),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+          border: Border.all(color: AppTheme.white.withValues(alpha: 0.06)),
         ),
         child: const Row(
           mainAxisSize: MainAxisSize.min,
@@ -423,7 +423,7 @@ class _ChatScreenState extends State<ChatScreen> {
       decoration: BoxDecoration(
         color: AppTheme.surface.withValues(alpha: 0.6),
         borderRadius: BorderRadius.circular(4),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+        border: Border.all(color: AppTheme.white.withValues(alpha: 0.06)),
       ),
       child: Row(
         children: [

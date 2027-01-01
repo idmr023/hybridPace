@@ -72,10 +72,10 @@ class _ClubPanelScreenState extends State<ClubPanelScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SizedBox(width: 300, child: _clubList()),
-            const VerticalDivider(width: 1, color: AppTheme.border),
+            VerticalDivider(width: 1, color: AppTheme.border),
             Expanded(child: _detail(showMembersMenu: !showMembers)),
             if (showMembers && _selectedId != null) ...[
-              const VerticalDivider(width: 1, color: AppTheme.border),
+              VerticalDivider(width: 1, color: AppTheme.border),
               SizedBox(width: 340, child: _members()),
             ],
           ],
@@ -111,7 +111,7 @@ class _ClubPanelScreenState extends State<ClubPanelScreen> {
             ],
           ),
         ),
-        const Divider(height: 1, color: AppTheme.border),
+        Divider(height: 1, color: AppTheme.border),
         Expanded(
           child: LoadBuilder<List<Map<String, dynamic>>>(
             key: _listKey,
@@ -193,7 +193,7 @@ class _ClubPanelScreenState extends State<ClubPanelScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.groups_outlined, size: 48, color: AppTheme.darkGrey),
+              Icon(Icons.groups_outlined, size: 48, color: AppTheme.darkGrey),
               const SizedBox(height: 12),
               Text('Elige un club', style: AppTheme.titleLarge),
               const SizedBox(height: 4),

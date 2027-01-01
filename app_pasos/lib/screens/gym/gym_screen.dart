@@ -150,7 +150,7 @@ class _GymScreenState extends State<GymScreen> {
       decoration: BoxDecoration(
         // Borde de colores distintos: sin radio (Flutter no los combina).
         color: AppTheme.surface,
-        border: Border(left: BorderSide(color: color, width: 3), top: const BorderSide(color: AppTheme.border), right: const BorderSide(color: AppTheme.border), bottom: const BorderSide(color: AppTheme.border)),
+        border: Border(left: BorderSide(color: color, width: 3), top: BorderSide(color: AppTheme.border), right: BorderSide(color: AppTheme.border), bottom: BorderSide(color: AppTheme.border)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -180,8 +180,8 @@ class _GymScreenState extends State<GymScreen> {
                 const SizedBox(height: 6),
                 Text(
                   quote['text'] as String? ?? '',
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: AppTheme.white,
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
                     height: 1.4,

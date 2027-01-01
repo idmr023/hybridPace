@@ -58,7 +58,7 @@ Future<void> showRoutineCsvMenu(BuildContext context) {
           },
         ),
         ListTile(
-          leading: const Icon(Icons.upload_file, color: AppTheme.secondary),
+          leading: Icon(Icons.upload_file, color: AppTheme.secondary),
           title: const Text('Importar archivo .csv'),
           subtitle: const Text('De Excel o Google Sheets. Buscamos la imagen de cada ejercicio.'),
           onTap: () {
@@ -67,7 +67,7 @@ Future<void> showRoutineCsvMenu(BuildContext context) {
           },
         ),
         ListTile(
-          leading: const Icon(Icons.ios_share, color: AppTheme.secondary),
+          leading: Icon(Icons.ios_share, color: AppTheme.secondary),
           title: const Text('Exportar mis rutinas'),
           subtitle: const Text('Un .csv con series, repeticiones y tu peso actual'),
           onTap: () {
@@ -76,7 +76,7 @@ Future<void> showRoutineCsvMenu(BuildContext context) {
           },
         ),
         ListTile(
-          leading: const Icon(Icons.description_outlined, color: AppTheme.tertiary),
+          leading: Icon(Icons.description_outlined, color: AppTheme.tertiary),
           title: const Text('Descargar plantilla'),
           subtitle: const Text('Llénala en Excel o Google Sheets y súbela'),
           onTap: () {
@@ -368,7 +368,7 @@ class _RoutineImportScreenState extends State<RoutineImportScreen> {
                 padding: const EdgeInsets.only(top: 4),
                 child: Text(
                   '${(preview['skipped'] as List).length} líneas ignoradas (sin nombre de ejercicio)',
-                  style: const TextStyle(color: AppTheme.gold, fontSize: 12),
+                  style: TextStyle(color: AppTheme.gold, fontSize: 12),
                 ),
               ),
             if (routines.any((r) => r['exists'] == true))
@@ -405,7 +405,7 @@ class _RoutineImportScreenState extends State<RoutineImportScreen> {
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
               child: Text(
                 _replace ? 'Ya tienes una rutina con ese nombre: se reemplaza.' : 'Ya tienes una rutina con ese nombre: se guardará como «(2)».',
-                style: const TextStyle(color: AppTheme.gold, fontSize: 12),
+                style: TextStyle(color: AppTheme.gold, fontSize: 12),
               ),
             ),
           for (var i = 0; i < rows.length; i++) _rowTile('$ri:$i', rows[i]),
@@ -587,7 +587,7 @@ class _ExercisePickerState extends State<_ExercisePicker> {
             for (final e in results) _tile(id: e.id, name: e.displayName, imageUrl: e.imageUrl),
           ] else ...[
             if (widget.suggestions.isNotEmpty)
-              const Padding(padding: EdgeInsets.fromLTRB(16, 0, 16, 4), child: Text('Sugerencias', style: TextStyle(color: AppTheme.secondary))),
+              Padding(padding: EdgeInsets.fromLTRB(16, 0, 16, 4), child: Text('Sugerencias', style: TextStyle(color: AppTheme.secondary))),
             for (final s in widget.suggestions)
               _tile(id: s['id'].toString(), name: s['name'].toString(), imageUrl: s['imageUrl']?.toString() ?? ''),
           ],

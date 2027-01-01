@@ -11,7 +11,7 @@ import '../run_features/outings/outing_map.dart' show routeFromJson;
 import '../run_features/rf_common.dart';
 
 /// Colores de las carreras comparadas (1.ª, 2.ª, 3.ª).
-List<Color> get kCompareColors => [AppTheme.primary, const Color(0xFF4EA8DE), AppTheme.tertiary];
+List<Color> get kCompareColors => [AppTheme.primary, AppTheme.info, AppTheme.tertiary];
 
 const int kMaxCompare = 3;
 
@@ -136,7 +136,7 @@ class _RunCompareScreenState extends State<RunCompareScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 SizedBox(width: 340, child: _picker()),
-                const VerticalDivider(width: 1, color: AppTheme.border),
+                VerticalDivider(width: 1, color: AppTheme.border),
                 Expanded(child: _results(wide: true)),
               ],
             );
@@ -458,7 +458,7 @@ class _RunCompareScreenState extends State<RunCompareScreen> {
           minY: lo,
           maxY: hi,
           clipData: const FlClipData.all(),
-          gridData: FlGridData(drawVerticalLine: false, getDrawingHorizontalLine: (_) => const FlLine(color: AppTheme.border, strokeWidth: 1)),
+          gridData: FlGridData(drawVerticalLine: false, getDrawingHorizontalLine: (_) => FlLine(color: AppTheme.border, strokeWidth: 1)),
           borderData: FlBorderData(show: false),
           titlesData: _titles(left: (v) => fmtSec(v * 60), maxKm: _maxKm(series)),
           lineTouchData: _touch((y) => fmtPaceMin(y)),
@@ -510,7 +510,7 @@ class _RunCompareScreenState extends State<RunCompareScreen> {
         LineChartData(
           minY: lo - 5,
           maxY: hi + 5,
-          gridData: FlGridData(drawVerticalLine: false, getDrawingHorizontalLine: (_) => const FlLine(color: AppTheme.border, strokeWidth: 1)),
+          gridData: FlGridData(drawVerticalLine: false, getDrawingHorizontalLine: (_) => FlLine(color: AppTheme.border, strokeWidth: 1)),
           borderData: FlBorderData(show: false),
           titlesData: _titles(left: (v) => '${v.round()} m', leftReserved: 48, maxKm: _maxKm(series)),
           lineTouchData: _touch((y) => '${y.round()} m'),

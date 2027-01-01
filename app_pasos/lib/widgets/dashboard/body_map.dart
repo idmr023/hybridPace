@@ -30,7 +30,7 @@ class BodyMap extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 4),
-        Text(label, style: const TextStyle(fontSize: 11, color: AppTheme.grey)),
+        Text(label, style: TextStyle(fontSize: 11, color: AppTheme.grey)),
       ]);
 }
 
@@ -39,7 +39,7 @@ class BodyMapPainter extends CustomPainter {
   final bool front;
   BodyMapPainter({required this.sets, required this.front});
 
-  static const base = AppTheme.borderStrong;
+  static Color get base => AppTheme.borderStrong;
   static const hot = AppTheme.brand; // un solo tono: más intenso = más series
 
   Color colorFor(String key) {

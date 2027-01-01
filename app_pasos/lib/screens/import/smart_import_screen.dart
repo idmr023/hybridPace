@@ -240,7 +240,7 @@ class _SmartImportScreenState extends State<SmartImportScreen> {
                 'Copia lo que te responda tu IA y pégalo aquí. Nosotros separamos cada parte.',
                 pv != null && !_editing
                     ? Row(children: [
-                        const Icon(Icons.check_circle, color: AppTheme.tertiary, size: 18),
+                        Icon(Icons.check_circle, color: AppTheme.tertiary, size: 18),
                         const SizedBox(width: 8),
                         Expanded(child: Text('Respuesta pegada', style: AppTheme.bodyMedium)),
                         TextButton(onPressed: () => setState(() => _editing = true), child: const Text('Cambiar')),

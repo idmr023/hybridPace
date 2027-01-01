@@ -49,7 +49,7 @@ class _ChallengeJoinScreenState extends State<ChallengeJoinScreen> {
     }
     if (code.length != 6) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('El código debe tener 6 o 7 caracteres'), backgroundColor: AppTheme.error),
+        SnackBar(content: Text('El código debe tener 6 o 7 caracteres'), backgroundColor: AppTheme.error),
       );
       return;
     }
@@ -83,7 +83,7 @@ class _ChallengeJoinScreenState extends State<ChallengeJoinScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: AppTheme.background,
         ),
         child: SafeArea(
@@ -101,7 +101,7 @@ class _ChallengeJoinScreenState extends State<ChallengeJoinScreen> {
                           shape: BoxShape.circle,
                           color: AppTheme.tertiary.withValues(alpha: 0.1),
                         ),
-                        child: const Icon(Icons.group_add, size: 64, color: AppTheme.tertiary),
+                        child: Icon(Icons.group_add, size: 64, color: AppTheme.tertiary),
                       ),
                       const SizedBox(height: 24),
                       Text('Ingresa el código', style: AppTheme.headlineLarge),
@@ -124,7 +124,7 @@ class _ChallengeJoinScreenState extends State<ChallengeJoinScreen> {
                             counterText: '',
                             hintText: '------',
                             hintStyle: AppTheme.displayMedium.copyWith(
-                              color: Colors.white.withValues(alpha: 0.06),
+                              color: AppTheme.white.withValues(alpha: 0.06),
                               letterSpacing: 0.4,
                             ),
                             filled: false,

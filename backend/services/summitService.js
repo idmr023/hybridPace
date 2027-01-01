@@ -168,7 +168,28 @@ function climberState(mountain, days, gearSince, weekKeys, todayKey, firstKey) {
       key, points: pointsOf(key), duelWins: (days.get(key) || {}).duelWins || 0, done: key < todayKey,
     })),
   });
-  return { ...state, stage: S.bodyStage(activeDays), activeDays, todayPoints: pointsOf(todayKey) };
+  const todayPoints = pointsOf(todayKey);
+  return { ...state, stage: S.bodyStage(activeDays), activeDays, todayPoints };
+}
+
+/** ¿Hoy cuenta como día activo? (puntos o un duelo ganado) */
+const activeOn = (days, key) => S.dayPoints(days.get(key)) > 0 || ((days.get(key) || {}).duelWins || 0) > 0;
+
+/**
+ * Cumbre de la semana pasada sin cobrar: quien llega el domingo no pierde el
+ * premio por no abrir la app antes del lunes. null si no llegó o ya la cobró.
+ */
+function pendingLastWeek(week, days, myWallet, firstKey) {
+  const last = leagues.weekInfo(new Date(week.start.getTime() - 1));
+  if (myWallet.keys.has(`summit:${last.key}`)) return null;
+  const mountain = S.mountainForWeek(last.start);
+  const lastMonday = limaKey(last.start);
+  const state = climberState(
+    mountain, days, myWallet.gearSince,
+    Array.from({ length: 7 }, (_, i) => addDays(lastMonday, i)), limaKey(week.start), firstKey
+  );
+  if (!state.summited) return null;
+  return { key: last.key, mountain: { key: mountain.key, name: mountain.name }, reward: S.SUMMIT_REWARD };
 }
 
 function warningsFor(state, zones) {
@@ -183,8 +204,8 @@ function warningsFor(state, zones) {
   }
   if (state.fatigued) {
     warnings.push({ kind: 'fatigue', text: `Llevas ${state.idleDays} días sin entrenar: tu avatar se cansó y está bajando. Entrena hoy para frenarlo.` });
-  } else if (!state.summited && state.idleDays === S.REST_DAYS) {
-    warnings.push({ kind: 'rest', text: 'Se te acabó el descanso: si mañana tampoco entrenas, tu avatar empieza a bajar.' });
+  } else if (!state.summited && state.frac > 0 && state.idleDays === S.REST_DAYS) {
+    warnings.push({ kind: 'rest', text: 'Se te acabó el descanso: si hoy no entrenas, mañana tu avatar empieza a bajar.' });
   }
   return warnings;
 }
@@ -229,6 +250,7 @@ async function getCurrent(userId, now = new Date()) {
 
   const mine = climbers.find((c) => c.isMe);
   const myWallet = wallets.get(me) || { gearSince: {}, keys: new Set() };
+  const myDays = activity.get(me) || new Map();
   const claimed = myWallet.keys.has(`summit:${week.key}`);
   // Rival sugerido: quien va justo por encima.
   const above = mine ? climbers.filter((c) => !c.isMe && c.frac > mine.frac).pop() : null;
@@ -261,10 +283,13 @@ async function getCurrent(userId, now = new Date()) {
       todayGainMax: S.DAY_CAP,
       todayFilled: Math.min(1, mine.todayPoints / S.FULL_DAY_POINTS),
       restLeft: Math.max(0, S.REST_DAYS - mine.idleDays),
+      // Último día para entrenar antes de empezar a bajar (aviso de la app).
+      trainBy: S.lastRestDay({ mountain, state: { ...mine, todayActive: activeOn(myDays, todayKey) }, todayKey, dayKeys: weekKeys }),
       reward: S.SUMMIT_REWARD,
       canClaim: mine.summited && !claimed,
       claimed,
     },
+    lastWeek: mine ? pendingLastWeek(week, myDays, myWallet, firstKey) : null,
     climbers,
     gear: needed.map((id) => gearView(id, { neededNow: !!mine && mine.missingGear === id })),
     rival: above ? { id: above.id, name: above.name, gapM: Math.max(1, above.altitudeM - mine.altitudeM) } : null,
@@ -277,15 +302,21 @@ async function getCurrent(userId, now = new Date()) {
   };
 }
 
-/** Cobra el premio de la cumbre de esta semana (una sola vez). */
-async function claim(userId, now = new Date()) {
+/**
+ * Cobra el premio de la cumbre (una sola vez por semana): la de esta semana o,
+ * con `which: 'last'`, la de la pasada si quedó sin cobrar.
+ */
+async function claim(userId, now = new Date(), which = 'current') {
   const data = await getCurrent(userId, now);
-  if (!data.me || !data.me.summited) throw new SummitError(400, 'Todavía no llegas a la cumbre');
+  const last = which === 'last';
+  if (last && !data.lastWeek) throw new SummitError(400, 'No tienes un premio pendiente de la semana pasada');
+  if (!last && (!data.me || !data.me.summited)) throw new SummitError(400, 'Todavía no llegas a la cumbre');
+  const mountain = last ? data.lastWeek.mountain : data.mountain;
   const res = await wallet.applyOp(userId, {
-    key: `summit:${data.week.key}`, amount: S.SUMMIT_REWARD, type: 'summit_reward', ref: data.mountain.key,
+    key: `summit:${last ? data.lastWeek.key : data.week.key}`, amount: S.SUMMIT_REWARD, type: 'summit_reward', ref: mountain.key,
   });
   if (!res.applied) throw new SummitError(409, 'Ya cobraste el premio de esta cumbre');
-  return { reward: S.SUMMIT_REWARD, balance: res.balance, mountain: data.mountain.name };
+  return { reward: S.SUMMIT_REWARD, balance: res.balance, mountain: mountain.name };
 }
 
 /** Anima a alguien que sube en mi cerro: una vez al día por persona. */

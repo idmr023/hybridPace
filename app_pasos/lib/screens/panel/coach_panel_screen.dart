@@ -358,7 +358,7 @@ class _CoachGroupPanelState extends State<CoachGroupPanel> {
                     if (canManageClub) const PopupMenuItem(value: 'coach', child: ListTile(leading: Icon(Icons.manage_accounts_outlined), title: Text('Coaches del grupo'))),
                     if (plan != null) const PopupMenuItem(value: 'removePlan', child: ListTile(leading: Icon(Icons.event_busy_outlined), title: Text('Quitar plan'))),
                     if (canManageClub)
-                      const PopupMenuItem(
+                      PopupMenuItem(
                         value: 'delete',
                         child: ListTile(leading: Icon(Icons.delete_outline, color: AppTheme.error), title: Text('Borrar grupo', style: TextStyle(color: AppTheme.error))),
                       ),

@@ -169,7 +169,7 @@ class GoalHeader extends StatelessWidget {
     final raceDate = DateTime.tryParse((g['raceDate'] ?? plan?['raceDate'] ?? '').toString());
     if (raceName.isEmpty && raceDate == null) {
       return RfCard(
-        color: Color(0xFFFF6B35),
+        highlight: true,
         child: Text('Cuéntale a tu coach quién eres y a qué carrera vas: completa tu perfil 👇', style: AppTheme.titleMedium),
       );
     }
@@ -177,7 +177,7 @@ class GoalHeader extends StatelessWidget {
     final days = raceDate == null ? null : DateTime(raceDate.year, raceDate.month, raceDate.day).difference(DateTime(today.year, today.month, today.day)).inDays;
     final target = g['targetMin'] != null ? '${g['targetMin']}${g['targetMax'] != null ? '–${g['targetMax']}' : ''}' : null;
     return RfCard(
-      color: Color(0xFFFF6B35),
+      highlight: true,
       child: Row(children: [
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -268,7 +268,7 @@ class RunningLogChart extends StatelessWidget {
   final List<Map<String, dynamic>> checkins;
   const RunningLogChart({super.key, required this.checkins});
 
-  static const _palette = [AppTheme.error, AppTheme.gold, Color(0xFFA855F7), Color(0xFF22D3EE)];
+  static List<Color> get _palette => [AppTheme.error, AppTheme.gold, AppTheme.special, AppTheme.info];
 
   @override
   Widget build(BuildContext context) {
@@ -294,7 +294,7 @@ class RunningLogChart extends StatelessWidget {
       for (var i = 0; i < weeks.length; i++)
         if (weeks[i]['sleepAvg'] != null) FlSpot(i.toDouble(), (weeks[i]['sleepAvg'] as num).toDouble().clamp(0, 10).toDouble()),
     ];
-    const axis = TextStyle(color: AppTheme.grey, fontSize: 11);
+    final axis = TextStyle(color: AppTheme.grey, fontSize: 11);
     return RfCard(
       padding: const EdgeInsets.fromLTRB(8, 12, 16, 8),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -319,7 +319,7 @@ class RunningLogChart extends StatelessWidget {
               show: true,
               drawVerticalLine: false,
               horizontalInterval: 4,
-              getDrawingHorizontalLine: (v) => FlLine(color: v == 4 ? AppTheme.error.withValues(alpha: 0.5) : Colors.white10, dashArray: const [4, 4]),
+              getDrawingHorizontalLine: (v) => FlLine(color: v == 4 ? AppTheme.error.withValues(alpha: 0.5) : AppTheme.border, dashArray: const [4, 4]),
             ),
             titlesData: FlTitlesData(
               topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),

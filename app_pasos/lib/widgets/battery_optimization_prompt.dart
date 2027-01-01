@@ -23,7 +23,7 @@ Future<void> ensureBatteryOptimizationExemption(BuildContext context) async {
     context: context,
     builder: (ctx) => AlertDialog(
       backgroundColor: AppTheme.surface,
-      title: const Row(
+      title: Row(
         children: [
           Icon(Icons.battery_alert, color: AppTheme.gold),
           SizedBox(width: 10),

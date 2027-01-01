@@ -225,10 +225,10 @@ class _LiveHubScreenState extends State<LiveHubScreen> {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           'Usa el código de tu inscripción (te llegó al inscribirte) y tu documento. '
                           'Saldrás en el mapa en vivo del evento y tu tiempo se calcula por GPS.',
-                          style: TextStyle(color: Colors.white70, fontSize: 13),
+                          style: TextStyle(color: AppTheme.grey, fontSize: 13),
                         ),
                         const SizedBox(height: 12),
                         TextField(

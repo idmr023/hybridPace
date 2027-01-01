@@ -49,8 +49,8 @@ class _SplashScreenState extends State<SplashScreen> {
     unawaited(awake);
 
     await auth.tryAutoLogin();
-    // Modo club: el color del club principal, antes de abrir la app.
-    AppTheme.setAccent(auth.user?.club?.accent);
+    // El tema de la cuenta (o el color del club), antes de abrir la app.
+    AppTheme.apply(theme: auth.user?.theme, clubAccent: auth.user?.club?.accent);
 
     if (!mounted) return;
 

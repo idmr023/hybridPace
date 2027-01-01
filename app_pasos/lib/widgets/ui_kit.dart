@@ -119,7 +119,7 @@ class NavRow extends StatelessWidget {
                 ],
               ),
             ),
-            trailing ?? const Icon(Icons.chevron_right, size: 20, color: AppTheme.darkGrey),
+            trailing ?? Icon(Icons.chevron_right, size: 20, color: AppTheme.darkGrey),
           ],
         ),
       ),
@@ -155,7 +155,9 @@ class StatBlock extends StatelessWidget {
   final String value;
   final String? unit;
   final String label;
-  final Color color;
+
+  /// Color de la cifra; por defecto, [AppTheme.white].
+  final Color? color;
   final bool large;
 
   const StatBlock({
@@ -163,7 +165,7 @@ class StatBlock extends StatelessWidget {
     required this.value,
     this.unit,
     required this.label,
-    this.color = AppTheme.white,
+    this.color,
     this.large = false,
   });
 
@@ -178,7 +180,7 @@ class StatBlock extends StatelessWidget {
         const SizedBox(height: 4),
         Text.rich(
           TextSpan(children: [
-            TextSpan(text: value, style: base.copyWith(color: color)),
+            TextSpan(text: value, style: base.copyWith(color: color ?? AppTheme.white)),
             if (unit != null) TextSpan(text: ' $unit', style: AppTheme.mono(size: 12, color: AppTheme.grey)),
           ]),
           maxLines: 1,

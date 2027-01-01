@@ -103,7 +103,7 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const style = TextStyle(color: Colors.white);
+    final style = TextStyle(color: AppTheme.white);
     return Scaffold(
       appBar: AppBar(
         title: const Text('Registrar sesión'),
@@ -155,7 +155,7 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                 '${formatShortDate(_date)} ${_date.year} · ${_date.hour.toString().padLeft(2, '0')}:${_date.minute.toString().padLeft(2, '0')}',
                 style: style,
               ),
-              trailing: const Icon(Icons.edit, color: AppTheme.grey, size: 18),
+              trailing: Icon(Icons.edit, color: AppTheme.grey, size: 18),
               onTap: _pickDate,
             ),
             const SizedBox(height: 8),

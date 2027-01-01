@@ -77,7 +77,7 @@ class _ClubHomeCardState extends State<ClubHomeCard> {
                         ],
                       ),
                     ),
-                    const Icon(Icons.chevron_right, color: AppTheme.darkGrey),
+                    Icon(Icons.chevron_right, color: AppTheme.darkGrey),
                   ],
                 ),
                 FutureBuilder<Map<String, dynamic>>(

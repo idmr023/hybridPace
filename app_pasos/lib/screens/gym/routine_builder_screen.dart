@@ -149,7 +149,7 @@ class _RoutineBuilderScreenState extends State<RoutineBuilderScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: AppTheme.background,
         ),
         child: SafeArea(
@@ -303,7 +303,7 @@ class _RoutineBuilderScreenState extends State<RoutineBuilderScreen> {
                     width: 32,
                     height: 32,
                     child: IconButton(tooltip: 'Quitar ejercicio',
-                      icon: const Icon(Icons.close, color: AppTheme.error, size: 18),
+                      icon: Icon(Icons.close, color: AppTheme.error, size: 18),
                       onPressed: () {
                         setState(() => _exercises.removeAt(i));
                       },
@@ -359,11 +359,11 @@ class _RoutineBuilderScreenState extends State<RoutineBuilderScreen> {
           ),
           child: Column(
             children: [
-              Text(label, style: const TextStyle(fontSize: 12, color: AppTheme.darkGrey, fontWeight: FontWeight.w600)),
+              Text(label, style: TextStyle(fontSize: 12, color: AppTheme.darkGrey, fontWeight: FontWeight.w600)),
               const SizedBox(height: 2),
               TextFormField(
                 initialValue: value,
-                style: const TextStyle(fontSize: 12, color: Colors.white, fontWeight: FontWeight.w600),
+                style: TextStyle(fontSize: 12, color: AppTheme.white, fontWeight: FontWeight.w600),
                 textAlign: TextAlign.center,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 decoration: InputDecoration(
@@ -371,7 +371,7 @@ class _RoutineBuilderScreenState extends State<RoutineBuilderScreen> {
                   isDense: true,
                   contentPadding: EdgeInsets.zero,
                   hintText: hint,
-                  hintStyle: const TextStyle(fontSize: 12, color: AppTheme.darkGrey),
+                  hintStyle: TextStyle(fontSize: 12, color: AppTheme.darkGrey),
                 ),
                 onChanged: onChanged,
               ),
@@ -407,17 +407,17 @@ class _RoutineBuilderScreenState extends State<RoutineBuilderScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.06),
+        color: AppTheme.white.withValues(alpha: 0.06),
         borderRadius: BorderRadius.circular(4),
       ),
       child: Column(
         children: [
-          const Text('Reps', style: TextStyle(fontSize: 12, color: AppTheme.darkGrey, fontWeight: FontWeight.w600)),
+          Text('Reps', style: TextStyle(fontSize: 12, color: AppTheme.darkGrey, fontWeight: FontWeight.w600)),
           const SizedBox(height: 2),
           isCustom
               ? TextFormField(
                   initialValue: ex.reps,
-                  style: const TextStyle(fontSize: 12, color: Colors.white, fontWeight: FontWeight.w600),
+                  style: TextStyle(fontSize: 12, color: AppTheme.white, fontWeight: FontWeight.w600),
                   textAlign: TextAlign.center,
                   keyboardType: TextInputType.text,
                   decoration: const InputDecoration(
@@ -436,7 +436,7 @@ class _RoutineBuilderScreenState extends State<RoutineBuilderScreen> {
                     isExpanded: true,
                     isDense: true,
                     dropdownColor: AppTheme.surface,
-                    style: const TextStyle(fontSize: 12, color: Colors.white, fontWeight: FontWeight.w600),
+                    style: TextStyle(fontSize: 12, color: AppTheme.white, fontWeight: FontWeight.w600),
                     items: options.map((o) => DropdownMenuItem(value: o, child: Text(o))).toList(),
                     onChanged: (v) {
                       if (v != null) {
@@ -455,7 +455,7 @@ class _RoutineBuilderScreenState extends State<RoutineBuilderScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.06),
+        color: AppTheme.white.withValues(alpha: 0.06),
         borderRadius: BorderRadius.circular(4),
       ),
       child: Column(
@@ -464,7 +464,7 @@ class _RoutineBuilderScreenState extends State<RoutineBuilderScreen> {
           const SizedBox(height: 2),
           TextFormField(
             initialValue: value,
-            style: TextStyle(fontSize: 12, color: Colors.white, fontWeight: FontWeight.w600),
+            style: TextStyle(fontSize: 12, color: AppTheme.white, fontWeight: FontWeight.w600),
             textAlign: TextAlign.center,
             keyboardType: TextInputType.text,
             decoration: const InputDecoration(
@@ -485,7 +485,7 @@ class _RoutineBuilderScreenState extends State<RoutineBuilderScreen> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         border: Border(
-          top: BorderSide(color: Colors.white.withValues(alpha: 0.06)),
+          top: BorderSide(color: AppTheme.white.withValues(alpha: 0.06)),
         ),
       ),
       child: SafeArea(

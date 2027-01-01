@@ -182,7 +182,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
           padding: const EdgeInsets.only(bottom: 32),
           children: [
             if (_data != null && _data!['enabled'] == false)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
                 child: Text('Activa «Retos entre amigos» en Perfil → Funciones de la app para agregar amigos.',
                     style: TextStyle(color: AppTheme.grey)),
@@ -214,7 +214,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
             if (searching) ...[
               if (_searching) const LinearProgressIndicator(minHeight: 2),
               if (!_searching && _results.isEmpty)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.all(16),
                   child: Text('Nadie con ese nombre usa retos entre amigos.', style: TextStyle(color: AppTheme.grey)),
                 ),
@@ -231,7 +231,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
             if (_data != null) ...[
               _title('Amigos (${friends.length})'),
               if (friends.isEmpty)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
                   child: Text('Busca a alguien por su usuario y envíale una solicitud. Cuando acepte, verás sus carreras y podrán retarse.',
                       style: TextStyle(color: AppTheme.grey)),

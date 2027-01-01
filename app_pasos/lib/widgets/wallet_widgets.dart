@@ -49,11 +49,11 @@ class WalletBalanceChip extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.directions_walk_rounded, size: 15, color: AppTheme.gold),
+            Icon(Icons.directions_walk_rounded, size: 15, color: AppTheme.gold),
             const SizedBox(width: 4),
             Text(
               wallet.hasLoaded ? formatPasos(wallet.balance) : '—',
-              style: const TextStyle(color: AppTheme.gold, fontWeight: FontWeight.w700, fontSize: 13),
+              style: TextStyle(color: AppTheme.gold, fontWeight: FontWeight.w700, fontSize: 13),
             ),
           ]),
         ),

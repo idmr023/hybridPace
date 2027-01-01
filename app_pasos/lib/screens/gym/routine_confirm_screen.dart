@@ -26,7 +26,7 @@ class RoutineConfirmScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       body: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: AppTheme.background,
         ),
         child: SafeArea(
@@ -86,7 +86,7 @@ class RoutineConfirmScreen extends StatelessWidget {
             child: Center(
               child: done
                   ? const Icon(Icons.check, size: 18, color: Colors.white)
-                  : Text('$number', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                  : Text('$number', style: TextStyle(color: AppTheme.white, fontWeight: FontWeight.w700)),
             ),
           ),
           const SizedBox(height: 4),
@@ -131,7 +131,7 @@ class RoutineConfirmScreen extends StatelessWidget {
               ),
             ],
           ),
-          const Divider(color: Colors.white12, height: 24),
+          Divider(color: AppTheme.border, height: 24),
           Row(
             children: [
               _summaryItem('Ejercicios', '${selectedExercises.length}'),
@@ -150,7 +150,7 @@ class RoutineConfirmScreen extends StatelessWidget {
       child: Column(
         children: [
           Text(value, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: AppTheme.primary)),
-          Text(label, style: const TextStyle(fontSize: 11, color: AppTheme.darkGrey)),
+          Text(label, style: TextStyle(fontSize: 11, color: AppTheme.darkGrey)),
         ],
       ),
     );
@@ -172,7 +172,7 @@ class RoutineConfirmScreen extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 10),
               decoration: BoxDecoration(
                 border: i < selectedExercises.length - 1
-                    ? const Border(bottom: BorderSide(color: Colors.white12))
+                    ? Border(bottom: BorderSide(color: AppTheme.border))
                     : null,
               ),
               child: Row(
@@ -191,7 +191,7 @@ class RoutineConfirmScreen extends StatelessWidget {
                   ),
                   Text(
                     '${globalSets}x$globalReps',
-                    style: const TextStyle(color: AppTheme.darkGrey, fontSize: 13),
+                    style: TextStyle(color: AppTheme.darkGrey, fontSize: 13),
                   ),
                 ],
               ),
@@ -207,7 +207,7 @@ class RoutineConfirmScreen extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         border: Border(
-          top: BorderSide(color: Colors.white.withValues(alpha: 0.06)),
+          top: BorderSide(color: AppTheme.white.withValues(alpha: 0.06)),
         ),
       ),
       child: SafeArea(

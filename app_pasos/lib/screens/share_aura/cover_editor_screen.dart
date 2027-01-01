@@ -96,7 +96,7 @@ class CoverEditorScreen extends StatefulWidget {
   State<CoverEditorScreen> createState() => _CoverEditorScreenState();
 }
 
-class _CoverEditorScreenState extends State<CoverEditorScreen> with TickerProviderStateMixin {
+class _CoverEditorScreenState extends State<CoverEditorScreen> with AlwaysDark, TickerProviderStateMixin {
   static const _maxStickers = 8;
   static const _stickerSlots = [
     Alignment(-0.6, -0.5),
@@ -660,7 +660,7 @@ class _CoverEditorScreenState extends State<CoverEditorScreen> with TickerProvid
     final s = _style;
     final buttonStyle = OutlinedButton.styleFrom(
       foregroundColor: Colors.white,
-      side: const BorderSide(color: AppTheme.border),
+      side: BorderSide(color: AppTheme.border),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
     );
     return Padding(
@@ -680,7 +680,7 @@ class _CoverEditorScreenState extends State<CoverEditorScreen> with TickerProvid
               foregroundColor: Colors.white70,
               selectedForegroundColor: Colors.black,
               selectedBackgroundColor: AppTheme.primary,
-              side: const BorderSide(color: AppTheme.border),
+              side: BorderSide(color: AppTheme.border),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
               visualDensity: VisualDensity.compact,
             ),
@@ -952,7 +952,7 @@ class _CoverEditorScreenState extends State<CoverEditorScreen> with TickerProvid
                           label: const Text('Descargar'),
                           style: OutlinedButton.styleFrom(
                             foregroundColor: Colors.white,
-                            side: const BorderSide(color: AppTheme.border),
+                            side: BorderSide(color: AppTheme.border),
                             padding: const EdgeInsets.symmetric(vertical: 13),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
                           ),
@@ -1137,7 +1137,7 @@ class _CoverEditorScreenState extends State<CoverEditorScreen> with TickerProvid
               label: const Text('Guardar'),
               style: OutlinedButton.styleFrom(
                 foregroundColor: Colors.white70,
-                side: const BorderSide(color: AppTheme.border),
+                side: BorderSide(color: AppTheme.border),
                 padding: const EdgeInsets.symmetric(vertical: 13),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
               ),
@@ -1194,7 +1194,7 @@ class _CoverEditorScreenState extends State<CoverEditorScreen> with TickerProvid
         label: Text(label, style: const TextStyle(fontSize: 12)),
         style: OutlinedButton.styleFrom(
           foregroundColor: Colors.white70,
-          side: const BorderSide(color: AppTheme.border),
+          side: BorderSide(color: AppTheme.border),
           visualDensity: VisualDensity.compact,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
         ),
@@ -1425,7 +1425,7 @@ class _CoverEditorScreenState extends State<CoverEditorScreen> with TickerProvid
           for (final pack in premiumStickerPacks)
             if (!wallet.owns(pack.itemId))
               ActionChip(
-                avatar: const Icon(Icons.lock_rounded, size: 14, color: AppTheme.gold),
+                avatar: Icon(Icons.lock_rounded, size: 14, color: AppTheme.gold),
                 label: Text(
                   '${pack.name} · ${pack.emojis.isNotEmpty ? pack.emojis.take(3).join() : pack.badges.first} · ${formatPasos(wallet.priceOf(pack.itemId))}',
                   style: const TextStyle(fontSize: 11, color: Colors.white),
@@ -1448,7 +1448,7 @@ class _CoverEditorScreenState extends State<CoverEditorScreen> with TickerProvid
               deleteIconColor: Colors.white54,
             ),
           ActionChip(
-            label: const Text('Quitar todos', style: TextStyle(fontSize: 11, color: AppTheme.error)),
+            label: Text('Quitar todos', style: TextStyle(fontSize: 11, color: AppTheme.error)),
             backgroundColor: AppTheme.surfaceAlt,
             visualDensity: VisualDensity.compact,
             onPressed: () => setState(() => _style = _style.copyWith(stickers: const [])),

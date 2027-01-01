@@ -18,7 +18,7 @@ class RouteColorChip extends StatelessWidget {
     return Tooltip(
       message: 'Color de la ruta',
       child: Material(
-        color: AppTheme.surface.withValues(alpha: 0.92),
+        color: AppPalette.classic.surface.withValues(alpha: 0.92),
         borderRadius: BorderRadius.circular(4),
         child: InkWell(
           key: const ValueKey('route-color-chip'),

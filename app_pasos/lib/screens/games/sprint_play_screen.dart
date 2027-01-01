@@ -38,7 +38,7 @@ class SprintPlayScreen extends StatefulWidget {
 }
 
 class _SprintPlayScreenState extends State<SprintPlayScreen>
-    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+    with AlwaysDark, SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late SprintGame _game;
   late final Ticker _ticker;
   Duration _last = Duration.zero;
@@ -235,7 +235,7 @@ class _SprintPlayScreenState extends State<SprintPlayScreen>
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Seguir corriendo')),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Abandonar', style: TextStyle(color: AppTheme.error)),
+            child: Text('Abandonar', style: TextStyle(color: AppTheme.error)),
           ),
         ],
       ),
@@ -526,7 +526,7 @@ class _SprintPlayScreenState extends State<SprintPlayScreen>
             value: g.levelProgress,
             minHeight: 3,
             backgroundColor: Colors.white24,
-            valueColor: const AlwaysStoppedAnimation(AppTheme.tertiary),
+            valueColor: AlwaysStoppedAnimation(AppTheme.tertiary),
           ),
         ),
       ]),
@@ -632,7 +632,7 @@ class _SprintPlayScreenState extends State<SprintPlayScreen>
             child: TextButton(
               onPressed: _requestExit,
               child: Text(_needsExitConfirm ? 'Abandonar carrera' : 'Salir',
-                  style: const TextStyle(color: AppTheme.grey)),
+                  style: TextStyle(color: AppTheme.grey)),
             ),
           ),
         ],
@@ -677,7 +677,7 @@ class _SprintPlayScreenState extends State<SprintPlayScreen>
                     color: AppTheme.gold.withValues(alpha: 0.18),
                     borderRadius: BorderRadius.circular(4),
                   ),
-                  child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
                     Icon(Icons.emoji_events_rounded, color: AppTheme.gold, size: 16),
                     SizedBox(width: 6),
                     Text('¡Nuevo récord!', style: TextStyle(color: AppTheme.gold, fontWeight: FontWeight.w800)),
@@ -731,7 +731,7 @@ class _SprintPlayScreenState extends State<SprintPlayScreen>
 
   Widget _submissionStatus(GameProvider provider) {
     if (_submitting) {
-      return const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+      return Row(mainAxisAlignment: MainAxisAlignment.center, children: [
         SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
         SizedBox(width: 10),
         Text('Guardando puntuación…', style: TextStyle(color: AppTheme.grey)),
@@ -739,7 +739,7 @@ class _SprintPlayScreenState extends State<SprintPlayScreen>
     }
     if (_submitError != null) {
       return Column(children: [
-        Text(_submitError!, textAlign: TextAlign.center, style: const TextStyle(color: AppTheme.error)),
+        Text(_submitError!, textAlign: TextAlign.center, style: TextStyle(color: AppTheme.error)),
         TextButton.icon(
           onPressed: _submit,
           icon: const Icon(Icons.refresh_rounded),
@@ -773,7 +773,7 @@ class _SprintPlayScreenState extends State<SprintPlayScreen>
         const SizedBox(height: 4),
         Text(
           'Intentos restantes hoy: ${result.attemptsLeft}',
-          style: const TextStyle(color: AppTheme.grey, fontSize: 12),
+          style: TextStyle(color: AppTheme.grey, fontSize: 12),
         ),
       ]),
     );
@@ -789,7 +789,7 @@ class _SprintPlayScreenState extends State<SprintPlayScreen>
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         Text(value, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800)),
         const SizedBox(height: 2),
-        Text(label, style: const TextStyle(color: AppTheme.grey, fontSize: 11)),
+        Text(label, style: TextStyle(color: AppTheme.grey, fontSize: 11)),
       ]),
     );
   }

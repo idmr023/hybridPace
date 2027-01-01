@@ -248,7 +248,7 @@ class JournalHeader extends StatelessWidget {
     final longTarget = (j['longTargetKm'] as num?)?.toDouble() ?? 0;
 
     return RfCard(
-      color: Color(0xFF3B82F6),
+      highlight: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -269,7 +269,7 @@ class JournalHeader extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          _Bar(label: 'Tiempo del plan', value: timePct, trailing: '${j['timePct']} %', color: Colors.white70),
+          _Bar(label: 'Tiempo del plan', value: timePct, trailing: '${j['timePct']} %', color: AppTheme.grey),
           const SizedBox(height: 8),
           _Bar(
             label: 'Km hechos',
@@ -316,7 +316,7 @@ class _Bar extends StatelessWidget {
         const SizedBox(height: 4),
         ClipRRect(
           borderRadius: BorderRadius.circular(2),
-          child: LinearProgressIndicator(value: value.clamp(0.0, 1.0), minHeight: 8, color: color, backgroundColor: Colors.white12),
+          child: LinearProgressIndicator(value: value.clamp(0.0, 1.0), minHeight: 8, color: color, backgroundColor: AppTheme.border),
         ),
       ],
     );
@@ -397,7 +397,7 @@ class _ProgressChart extends StatelessWidget {
         if (w['doneCumKm'] != null) FlSpot((w['index'] as num).toDouble(), (w['doneCumKm'] as num).toDouble()),
     ];
     final maxY = [...planned, ...done].map((s) => s.y).fold<double>(1, (a, b) => b > a ? b : a) * 1.1;
-    const axis = TextStyle(color: AppTheme.grey, fontSize: 11);
+    final axis = TextStyle(color: AppTheme.grey, fontSize: 11);
     return RfCard(
       padding: const EdgeInsets.fromLTRB(8, 12, 16, 8),
       child: Column(
@@ -409,9 +409,9 @@ class _ProgressChart extends StatelessWidget {
               children: [
                 Text('Camino a la meta', style: AppTheme.titleMedium),
                 const Spacer(),
-                const _Legend(color: AppTheme.secondary, text: 'Hecho'),
+                _Legend(color: AppTheme.secondary, text: 'Hecho'),
                 const SizedBox(width: 10),
-                const _Legend(color: Colors.white54, text: 'Plan'),
+                _Legend(color: AppTheme.darkGrey, text: 'Plan'),
               ],
             ),
           ),
@@ -448,7 +448,7 @@ class _ProgressChart extends StatelessWidget {
                 lineBarsData: [
                   LineChartBarData(
                     spots: planned,
-                    color: Colors.white54,
+                    color: AppTheme.darkGrey,
                     barWidth: 2,
                     dashArray: const [6, 4],
                     dotData: const FlDotData(show: false),
@@ -521,7 +521,7 @@ class _WeekRow extends StatelessWidget {
                 ? Text('Meta ${target.toStringAsFixed(0)} km', style: AppTheme.bodySmall.copyWith(color: AppTheme.grey))
                 : ClipRRect(
                     borderRadius: BorderRadius.circular(2),
-                    child: LinearProgressIndicator(value: pct, minHeight: 10, color: color, backgroundColor: Colors.white10),
+                    child: LinearProgressIndicator(value: pct, minHeight: 10, color: color, backgroundColor: AppTheme.border),
                   ),
           ),
           const SizedBox(width: 10),
@@ -562,7 +562,7 @@ class _EntryTile extends StatelessWidget {
           if (pace != null) fmtPaceMin(pace),
           journalSourceLabel(entry['source'] as String?),
         ].join(' · ')),
-        trailing: entry['planSessionId'] != null ? const Tooltip(message: 'Cumplió la sesión del plan', child: Icon(Icons.check_circle, color: AppTheme.tertiary)) : null,
+        trailing: entry['planSessionId'] != null ? Tooltip(message: 'Cumplió la sesión del plan', child: Icon(Icons.check_circle, color: AppTheme.tertiary)) : null,
       ),
     );
     if (onDelete == null) return tile;

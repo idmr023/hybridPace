@@ -7,19 +7,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  tearDown(() => AppTheme.setAccent(null));
+  tearDown(() => AppTheme.apply());
 
   test('acento: el del club principal; sin club o desconocido, el de la marca', () {
     expect(AppTheme.primary, AppTheme.brand);
-    AppTheme.setAccent('blue');
+    AppTheme.apply(clubAccent: 'blue');
     expect(AppTheme.primary, AppTheme.accents['blue']);
-    expect(AppTheme.accent.value, 'blue');
-    expect(AppTheme.darkTheme.colorScheme.primary, AppTheme.accents['blue']);
-    AppTheme.setAccent('fucsia-raro');
+    expect(AppTheme.active.value, 'clasico|blue');
+    expect(AppTheme.themeData.colorScheme.primary, AppTheme.accents['blue']);
+    AppTheme.apply(clubAccent: 'fucsia-raro');
     expect(AppTheme.primary, AppTheme.brand);
-    AppTheme.setAccent('teal');
-    AppTheme.setAccent(null);
-    expect(AppTheme.accent.value, 'orange');
+    AppTheme.apply(clubAccent: 'teal');
+    AppTheme.apply();
+    expect(AppTheme.active.value, 'clasico|');
   });
 
   test('paleta de clubes: misma lista que el servidor (utils/clubBranding.js)', () {

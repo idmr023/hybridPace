@@ -63,7 +63,7 @@ class RouteDetailScreen extends StatelessWidget {
         ],
       ),
       body: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: AppTheme.background,
         ),
         child: SafeArea(
@@ -108,7 +108,7 @@ class RouteDetailScreen extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 16),
-                      const Divider(color: Colors.white12),
+                      Divider(color: AppTheme.border),
                       const SizedBox(height: 16),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -122,7 +122,7 @@ class RouteDetailScreen extends StatelessWidget {
                       Center(
                         child: Text(
                           'Origen calorías: ${route.caloriesSource}',
-                          style: const TextStyle(color: Colors.white54, fontSize: 11),
+                          style: TextStyle(color: AppTheme.darkGrey, fontSize: 11),
                         ),
                       ),
                     ],
@@ -165,8 +165,8 @@ class RouteDetailScreen extends StatelessWidget {
                             backgroundColor: AppTheme.primary.withValues(alpha: 0.2),
                             child: Text('${i + 1}', style: TextStyle(fontSize: 11, color: AppTheme.primary)),
                           ),
-                          title: Text('Lat: ${c.lat.toStringAsFixed(4)}, Lng: ${c.lng.toStringAsFixed(4)}', style: const TextStyle(color: Colors.white, fontSize: 13)),
-                          subtitle: Text('Alt: ${c.elevation.toStringAsFixed(1)}m${c.heartRate > 0 ? ' • ${c.heartRate} bpm' : ''}', style: const TextStyle(color: Colors.white70, fontSize: 11)),
+                          title: Text('Lat: ${c.lat.toStringAsFixed(4)}, Lng: ${c.lng.toStringAsFixed(4)}', style: TextStyle(color: AppTheme.white, fontSize: 13)),
+                          subtitle: Text('Alt: ${c.elevation.toStringAsFixed(1)}m${c.heartRate > 0 ? ' • ${c.heartRate} bpm' : ''}', style: TextStyle(color: AppTheme.grey, fontSize: 11)),
                         );
                       },
                     ),
@@ -185,7 +185,7 @@ class RouteDetailScreen extends StatelessWidget {
       children: [
         Text(label, style: AppTheme.bodySmall),
         const SizedBox(height: 4),
-        Text(value, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
+        Text(value, style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.white)),
       ],
     );
   }

@@ -101,7 +101,7 @@ class _TrainingProfileSheetState extends State<TrainingProfileSheet> {
 
   @override
   Widget build(BuildContext context) {
-    const style = TextStyle(color: Colors.white);
+    final style = TextStyle(color: AppTheme.white);
     return Padding(
       padding: EdgeInsets.fromLTRB(16, 16, 16, MediaQuery.of(context).viewInsets.bottom + 16),
       child: SingleChildScrollView(
@@ -184,7 +184,7 @@ class _TrainingProfileSheetState extends State<TrainingProfileSheet> {
                   _goalDate == null ? 'Fecha de la carrera' : '${formatShortDate(_goalDate!)} ${_goalDate!.year}',
                   style: style,
                 ),
-                trailing: const Icon(Icons.edit, size: 18, color: AppTheme.grey),
+                trailing: Icon(Icons.edit, size: 18, color: AppTheme.grey),
                 onTap: () async {
                   final d = await showDatePicker(
                     context: context,

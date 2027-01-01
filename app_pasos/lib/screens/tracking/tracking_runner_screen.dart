@@ -219,7 +219,7 @@ class _TrackingRunnerScreenState extends State<TrackingRunnerScreen> {
       context: context,
       barrierDismissible: false,
       builder:
-          (dialogContext) => const AlertDialog(
+          (dialogContext) => AlertDialog(
             backgroundColor: AppTheme.surface,
             content: Row(
               children: [
@@ -350,10 +350,10 @@ class _TrackingRunnerScreenState extends State<TrackingRunnerScreen> {
                 const SizedBox(height: 16),
                 Text(
                   '${distanceKm.toStringAsFixed(2)} km',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 32,
                     fontWeight: FontWeight.bold,
-                    color: Colors.white,
+                    color: AppTheme.white,
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -629,12 +629,12 @@ class _TrackingRunnerScreenState extends State<TrackingRunnerScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.error_outline, size: 64, color: AppTheme.error),
+              Icon(Icons.error_outline, size: 64, color: AppTheme.error),
               const SizedBox(height: 16),
               Text(
                 _startError!,
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.white70),
+                style: TextStyle(color: AppTheme.grey),
               ),
               const SizedBox(height: 24),
               ElevatedButton(
@@ -721,14 +721,14 @@ class _TrackingRunnerScreenState extends State<TrackingRunnerScreen> {
             color: AppTheme.primary,
           ),
         if (provider.gpsStale)
-          const _StatusBanner(
+          _StatusBanner(
             icon: Icons.gps_off,
             color: AppTheme.gold,
             text:
                 'Sin señal GPS. El tiempo sigue; los km se recuperan al volver la señal.',
           ),
         if (provider.isSimulated)
-          const _StatusBanner(
+          _StatusBanner(
             icon: Icons.science_outlined,
             color: AppTheme.gold,
             text: 'MODO PRUEBA: recorrido simulado, no es tu GPS real.',
@@ -753,7 +753,7 @@ class _TrackingRunnerScreenState extends State<TrackingRunnerScreen> {
                 'Señal débil: ${provider.pendingLocations} puntos guardados en tu celular, se enviarán solos al volver la señal.',
           )
         else if (!provider.isConnected && provider.isTracking)
-          const _StatusBanner(
+          _StatusBanner(
             icon: Icons.chat_bubble_outline,
             color: AppTheme.secondary,
             text: 'Reconectando chat y ánimos… tu carrera se envía normal.',
@@ -765,7 +765,7 @@ class _TrackingRunnerScreenState extends State<TrackingRunnerScreen> {
             width: double.infinity,
             padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
             decoration: BoxDecoration(
-              color: Color(0xFF1E2235),
+              color: AppTheme.surface,
               borderRadius: BorderRadius.circular(4),
               border: Border.all(
                 color: AppTheme.primary.withValues(alpha: 0.25),
@@ -775,18 +775,18 @@ class _TrackingRunnerScreenState extends State<TrackingRunnerScreen> {
               children: [
                 Text(
                   _formatDuration(provider.elapsedTime),
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: AppTheme.white,
                     fontSize: 46,
                     fontWeight: FontWeight.bold,
                     letterSpacing: 0.4,
                   ),
                 ),
                 const SizedBox(height: 2),
-                const Text(
+                Text(
                   'TIEMPO',
                   style: TextStyle(
-                    color: Colors.white54,
+                    color: AppTheme.darkGrey,
                     fontSize: 11,
                     letterSpacing: 0.4,
                     fontWeight: FontWeight.w600,
@@ -815,8 +815,8 @@ class _TrackingRunnerScreenState extends State<TrackingRunnerScreen> {
                         : 'Faltan ${(routeProgress.remainingMeters / 1000).toStringAsFixed(1)} km de ${route.totalKm.toStringAsFixed(1)}'
                             '${eta != null ? ' · ~${_formatDuration(eta)}' : ''}',
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: Colors.white70,
+                    style: TextStyle(
+                      color: AppTheme.grey,
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                     ),
@@ -826,7 +826,7 @@ class _TrackingRunnerScreenState extends State<TrackingRunnerScreen> {
                       padding: const EdgeInsets.only(top: 4),
                       child: Text(
                         'Fuera de la ruta (${routeProgress.offRouteMeters.round()} m)',
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppTheme.gold,
                           fontSize: 12,
                         ),
@@ -843,7 +843,7 @@ class _TrackingRunnerScreenState extends State<TrackingRunnerScreen> {
                 ],
                 if (!hasGps) ...[
                   const SizedBox(height: 14),
-                  const Row(
+                  Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Icon(Icons.gps_off, size: 14, color: AppTheme.error),
@@ -851,7 +851,7 @@ class _TrackingRunnerScreenState extends State<TrackingRunnerScreen> {
                       Text(
                         'Buscando señal GPS...',
                         style: TextStyle(
-                          color: Colors.white54,
+                          color: AppTheme.darkGrey,
                           fontSize: 11,
                           letterSpacing: 0.5,
                         ),
@@ -916,7 +916,7 @@ class _TrackingRunnerScreenState extends State<TrackingRunnerScreen> {
         Expanded(
           child: Container(
             margin: const EdgeInsets.only(top: 4),
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: AppTheme.surface,
               borderRadius: BorderRadius.vertical(top: Radius.circular(4)),
             ),
@@ -953,11 +953,11 @@ class _TrackingRunnerScreenState extends State<TrackingRunnerScreen> {
                 Expanded(
                   child:
                       provider.messages.isEmpty
-                          ? const Center(
+                          ? Center(
                             child: Text(
                               'Manda ánimo a tu sala',
                               style: TextStyle(
-                                color: Colors.white38,
+                                color: AppTheme.darkGrey,
                                 fontSize: 13,
                               ),
                             ),
@@ -1006,8 +1006,8 @@ class _TrackingRunnerScreenState extends State<TrackingRunnerScreen> {
             value,
             key: valueKey,
             maxLines: 1,
-            style: const TextStyle(
-              color: Colors.white,
+            style: TextStyle(
+              color: AppTheme.white,
               fontSize: 16,
               fontWeight: FontWeight.bold,
             ),
@@ -1015,8 +1015,8 @@ class _TrackingRunnerScreenState extends State<TrackingRunnerScreen> {
           const SizedBox(height: 4),
           Text(
             label,
-            style: const TextStyle(
-              color: Colors.white54,
+            style: TextStyle(
+              color: AppTheme.darkGrey,
               fontSize: 11,
               fontWeight: FontWeight.w600,
               letterSpacing: 0.5,
@@ -1132,8 +1132,8 @@ class _CheersRecap extends StatelessWidget {
         children: [
           Text(
             title,
-            style: const TextStyle(
-              color: Colors.white,
+            style: TextStyle(
+              color: AppTheme.white,
               fontWeight: FontWeight.bold,
               fontSize: 15,
             ),
@@ -1148,17 +1148,17 @@ class _CheersRecap extends StatelessWidget {
                   if ((byType[t.id] as num? ?? 0) > 0)
                     Text(
                       '${t.emoji} ${byType[t.id]}',
-                      style: const TextStyle(color: Colors.white, fontSize: 14),
+                      style: TextStyle(color: AppTheme.white, fontSize: 14),
                     ),
               ],
             ),
           ],
           if (top.isNotEmpty) ...[
             const SizedBox(height: 10),
-            const Text(
+            Text(
               'Top supporters',
               style: TextStyle(
-                color: Colors.white54,
+                color: AppTheme.darkGrey,
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
               ),
@@ -1166,7 +1166,7 @@ class _CheersRecap extends StatelessWidget {
             for (var i = 0; i < top.length; i++)
               Text(
                 '${medals[i]} ${top[i]['name'] ?? 'Alguien'} · ${top[i]['count']}',
-                style: const TextStyle(color: Colors.white, fontSize: 13),
+                style: TextStyle(color: AppTheme.white, fontSize: 13),
               ),
           ],
           if (samples.isNotEmpty) ...[
@@ -1176,8 +1176,8 @@ class _CheersRecap extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: 2),
                 child: Text(
                   '🎙️ "${sample['text'] ?? ''}" — ${sample['senderName'] ?? ''}',
-                  style: const TextStyle(
-                    color: Colors.white70,
+                  style: TextStyle(
+                    color: AppTheme.grey,
                     fontSize: 12,
                     fontStyle: FontStyle.italic,
                   ),
@@ -1255,9 +1255,9 @@ class _FullMapStat extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(value,
-            style: const TextStyle(
-                color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
-        Text(label, style: const TextStyle(color: Colors.white54, fontSize: 11)),
+            style: TextStyle(
+                color: AppTheme.white, fontSize: 18, fontWeight: FontWeight.bold)),
+        Text(label, style: TextStyle(color: AppTheme.darkGrey, fontSize: 11)),
       ],
     );
   }

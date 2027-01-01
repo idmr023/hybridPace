@@ -33,7 +33,7 @@ class RepSessionScreen extends StatefulWidget {
 
 enum _Phase { opening, ready, countdown, counting, finished, failed }
 
-class _RepSessionScreenState extends State<RepSessionScreen> {
+class _RepSessionScreenState extends State<RepSessionScreen> with AlwaysDark {
   late final PoseSource _source = widget.source ?? CameraPoseSource();
   late final RepCounter _counter = RepCounter(widget.exercise);
   final _times = <int>[];
@@ -206,7 +206,7 @@ class _RepSessionScreenState extends State<RepSessionScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.videocam_off_outlined, color: AppTheme.grey, size: 48),
+              Icon(Icons.videocam_off_outlined, color: AppTheme.grey, size: 48),
               const SizedBox(height: 12),
               Text(_error ?? 'No se pudo abrir la cámara', key: const ValueKey('repError'), textAlign: TextAlign.center, style: AppTheme.bodyLarge.copyWith(color: Colors.white)),
               const SizedBox(height: 16),

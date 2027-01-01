@@ -90,7 +90,7 @@ Future<void> showPlanSessionSheet(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
               Icon(i, size: 18, color: AppTheme.primary),
-              if (onTap != null) ...[const SizedBox(width: 6), const Icon(Icons.edit, size: 14, color: AppTheme.grey)],
+              if (onTap != null) ...[const SizedBox(width: 6), Icon(Icons.edit, size: 14, color: AppTheme.grey)],
             ]),
             const SizedBox(height: 4),
             Text(value, style: AppTheme.titleMedium),
@@ -133,7 +133,7 @@ Future<void> showPlanSessionSheet(
                   ),
                 ]),
               ),
-              if (done) const Icon(Icons.check_circle, color: AppTheme.tertiary),
+              if (done) Icon(Icons.check_circle, color: AppTheme.tertiary),
             ]),
             const SizedBox(height: 16),
             Row(children: [
@@ -155,7 +155,7 @@ Future<void> showPlanSessionSheet(
             if (gym.isNotEmpty) ...[
               const SizedBox(height: 12),
               Row(children: [
-                const Icon(Icons.fitness_center, size: 18, color: AppTheme.secondary),
+                Icon(Icons.fitness_center, size: 18, color: AppTheme.secondary),
                 const SizedBox(width: 8),
                 Expanded(child: Text('Además, gimnasio: $gym', style: AppTheme.bodyMedium)),
               ]),

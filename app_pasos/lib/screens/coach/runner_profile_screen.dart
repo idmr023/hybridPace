@@ -248,7 +248,7 @@ class _RunnerProfileScreenState extends State<RunnerProfileScreen> {
             ]),
           ),
           actions: [
-            if (i.isNotEmpty) TextButton(onPressed: () => Navigator.pop(ctx, <String, dynamic>{}), child: const Text('Eliminar', style: TextStyle(color: AppTheme.error))),
+            if (i.isNotEmpty) TextButton(onPressed: () => Navigator.pop(ctx, <String, dynamic>{}), child: Text('Eliminar', style: TextStyle(color: AppTheme.error))),
             TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
             FilledButton(
               onPressed: () {
@@ -277,7 +277,7 @@ class _RunnerProfileScreenState extends State<RunnerProfileScreen> {
       for (final m in list)
         ListTile(
           contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.emoji_events, color: AppTheme.gold),
+          leading: Icon(Icons.emoji_events, color: AppTheme.gold),
           title: Text('${m['label']}${(m['time'] ?? '').toString().isNotEmpty ? ' · ${m['time']}' : ''}'),
           subtitle: (m['notes'] ?? '').toString().isEmpty && m['date'] == null ? null : Text([if (m['date'] != null) fmtDay(m['date']), if ((m['notes'] ?? '').toString().isNotEmpty) m['notes']].join(' · ')),
           trailing: IconButton(tooltip: 'Quitar marca', icon: const Icon(Icons.delete_outline), onPressed: () => _set(() => list.remove(m))),
@@ -380,7 +380,7 @@ class _RunnerProfileScreenState extends State<RunnerProfileScreen> {
       for (final d in list)
         ListTile(
           contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.cake, color: AppTheme.secondary),
+          leading: Icon(Icons.cake, color: AppTheme.secondary),
           title: Text('${d['label']} · ${d['km'] ?? '—'} km (${dayKindLabel(d['kind'] as String?).toLowerCase()})'),
           subtitle: Text(fmtDay(d['date'])),
           trailing: IconButton(tooltip: 'Quitar día', icon: const Icon(Icons.delete_outline), onPressed: () => _set(() => list.remove(d))),
@@ -412,7 +412,7 @@ class _RunnerProfileScreenState extends State<RunnerProfileScreen> {
         ListTile(
           contentPadding: EdgeInsets.zero,
           dense: true,
-          leading: const Icon(Icons.lightbulb_outline, color: AppTheme.gold),
+          leading: Icon(Icons.lightbulb_outline, color: AppTheme.gold),
           title: Text(l),
           trailing: IconButton(tooltip: 'Quitar', icon: const Icon(Icons.close), onPressed: () => _set(() => list.remove(l))),
         ),

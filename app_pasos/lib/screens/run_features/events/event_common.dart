@@ -148,7 +148,7 @@ class EventTile extends StatelessWidget {
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right, color: AppTheme.darkGrey),
+            Icon(Icons.chevron_right, color: AppTheme.darkGrey),
           ],
         ),
       ),

@@ -102,7 +102,7 @@ class SummitMountainView extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 alignment: Alignment.center,
                 decoration: BoxDecoration(color: AppTheme.primary, borderRadius: BorderRadius.circular(AppTheme.radiusSmall)),
-                child: Text('TÚ', style: AppTheme.mono(size: 8, color: Colors.black).copyWith(fontWeight: FontWeight.w700, height: 1)),
+                child: Text('TÚ', style: AppTheme.mono(size: 8, color: AppTheme.palette.isLight ? Colors.white : Colors.black).copyWith(fontWeight: FontWeight.w700, height: 1)),
               ),
             ClimberAvatar(
               look: c.look,

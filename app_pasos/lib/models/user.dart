@@ -39,6 +39,9 @@ class User {
 
   /// Aspecto del avatar de La Cumbre (caras y colores).
   final ClimberLook look;
+
+  /// Tema de la app (clave de `AppPalette`, o «semana»); null = el clásico.
+  final String? theme;
   final int xp;
   final int level;
   final String title;
@@ -63,6 +66,7 @@ class User {
     this.accountType = 'athlete',
     required this.avatar,
     this.look = const ClimberLook(),
+    this.theme,
     this.xp = 0,
     this.level = 0,
     this.title = '',
@@ -84,6 +88,7 @@ class User {
       accountType: json['accountType'] ?? 'athlete',
       avatar: json['avatar'] ?? 'runner',
       look: ClimberLook.fromJson(json['look']),
+      theme: json['theme'] as String?,
       xp: json['xp'] ?? 0,
       level: json['level'] ?? 0,
       title: json['title'] ?? '',
@@ -120,6 +125,7 @@ class User {
         'accountType': accountType,
         'avatar': avatar,
         'look': look.toJson(),
+        if (theme != null) 'theme': theme,
         'xp': xp,
         'level': level,
         'title': title,
@@ -140,6 +146,7 @@ class User {
     String? accountType,
     String? avatar,
     ClimberLook? look,
+    String? theme,
     int? xp,
     int? level,
     String? title,
@@ -159,6 +166,7 @@ class User {
       accountType: accountType ?? this.accountType,
       avatar: avatar ?? this.avatar,
       look: look ?? this.look,
+      theme: theme ?? this.theme,
       xp: xp ?? this.xp,
       level: level ?? this.level,
       title: title ?? this.title,

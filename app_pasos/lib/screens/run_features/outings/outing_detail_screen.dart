@@ -194,7 +194,7 @@ class _OutingDetailScreenState extends State<OutingDetailScreen> {
                     Text(fmtDayTime(date), style: AppTheme.bodyMedium),
                     if (o['recurring'] == true) ...[
                       const SizedBox(width: 8),
-                      const Icon(Icons.repeat, size: 16, color: AppTheme.grey),
+                      Icon(Icons.repeat, size: 16, color: AppTheme.grey),
                       Text(' Semanal', style: AppTheme.bodySmall.copyWith(color: AppTheme.grey)),
                     ],
                   ],
@@ -303,7 +303,7 @@ class _OutingDetailScreenState extends State<OutingDetailScreen> {
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.verified, color: AppTheme.tertiary),
+                  Icon(Icons.verified, color: AppTheme.tertiary),
                   const SizedBox(width: 8),
                   Text('Asistencia marcada', style: AppTheme.titleMedium.copyWith(color: AppTheme.tertiary)),
                 ],

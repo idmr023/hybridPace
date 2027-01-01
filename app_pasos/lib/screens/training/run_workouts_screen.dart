@@ -227,7 +227,7 @@ class _RunWorkoutDetailScreenState extends State<RunWorkoutDetailScreen> {
         content: Text('«${w['name']}» se borra. Las sesiones registradas se quedan en Entrenamiento.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancelar')),
-          TextButton(onPressed: () => Navigator.pop(d, true), child: const Text('Eliminar', style: TextStyle(color: AppTheme.error))),
+          TextButton(onPressed: () => Navigator.pop(d, true), child: Text('Eliminar', style: TextStyle(color: AppTheme.error))),
         ],
       ),
     );
@@ -441,7 +441,7 @@ class _PaceChart extends StatelessWidget {
               final i = v.round();
               if (i < 0 || i >= pts.length || v != i.toDouble()) return const SizedBox.shrink();
               if (pts.length > 6 && i % (pts.length ~/ 6 + 1) != 0 && i != pts.length - 1) return const SizedBox.shrink();
-              return Text(fmtDay(pts[i]['date']), style: const TextStyle(fontSize: 11, color: AppTheme.grey));
+              return Text(fmtDay(pts[i]['date']), style: TextStyle(fontSize: 11, color: AppTheme.grey));
             },
           ),
         ),
@@ -451,7 +451,7 @@ class _PaceChart extends StatelessWidget {
             reservedSize: 36,
             getTitlesWidget: (v, meta) {
               if (v == meta.min || v == meta.max) return const SizedBox.shrink();
-              return Text(_axis(v), style: const TextStyle(fontSize: 11, color: AppTheme.grey));
+              return Text(_axis(v), style: TextStyle(fontSize: 11, color: AppTheme.grey));
             },
           ),
         ),
@@ -459,7 +459,7 @@ class _PaceChart extends StatelessWidget {
       lineTouchData: LineTouchData(
         touchTooltipData: LineTouchTooltipData(
           getTooltipItems: (items) => items
-              .map((it) => LineTooltipItem(_label(it.y), const TextStyle(color: Colors.white, fontSize: 12)))
+              .map((it) => LineTooltipItem(_label(it.y), TextStyle(color: AppTheme.white, fontSize: 12)))
               .toList(),
         ),
       ),
@@ -749,7 +749,7 @@ class _RunWorkoutEditorScreenState extends State<RunWorkoutEditorScreen> {
           ]),
         ],
         const SizedBox(height: 16),
-        RfSectionTitle('Pasos', trailing: Text('≈ $dist · ${est.min} min', style: const TextStyle(color: AppTheme.grey))),
+        RfSectionTitle('Pasos', trailing: Text('≈ $dist · ${est.min} min', style: TextStyle(color: AppTheme.grey))),
         if (_steps.isEmpty) Text('Sin pasos', style: TextStyle(color: AppTheme.white.withValues(alpha: 0.5))),
         ReorderableListView(
           shrinkWrap: true,

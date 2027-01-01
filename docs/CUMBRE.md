@@ -18,7 +18,8 @@ Lógica pura en `backend/utils/summit.js` (tests: `backend/tests/summit.test.js`
 | Cansancio | desde el 3.er día sin entrenar baja un 4 % al día | `SLIDE` |
 | Campamento | no se baja del inicio del tramo más alto alcanzado | `campFloor` |
 | Duelo ganado | +3 % cada uno, máximo 5 por semana; perder no baja | `DUEL_BONUS`, `MAX_DUEL_BONUS` |
-| Cumbre | planta bandera, ya no baja y cobra 3.000 pasos (una vez por semana) | `SUMMIT_REWARD` |
+| Cumbre | planta bandera, ya no baja y cobra 3.000 pasos (una vez por semana; si no lo cobró antes del lunes, tiene toda la semana siguiente) | `SUMMIT_REWARD` |
+| Aviso | `trainBy`: último día en que entrenar evita la bajada | `lastRestDay` |
 
 **Puntos del día** (`dayPoints`): los del ranking semanal, pero por día y con los km de todos los deportes — pasos 1 pt/100 (tope 30.000), entrenamiento de gimnasio 50 (máx. 2), Sprint 10 (máx. 5), prueba personal 15 (máx. 3) y km: correr 20, trail 24, montaña 16, caminar 12, bici 6, natación 80 (tope 50 km/día). La misma salida en vivo e importada cuenta una vez (el mayor por deporte y día).
 
@@ -60,8 +61,8 @@ El `avatar` de antes (runner/fire/star/crown y los de nivel) sigue existiendo co
 
 | Ruta | Qué hace |
 |---|---|
-| `GET /` | `{ week, mountain {zones[]}, next, me {frac, altitudeM, zone, stage, warnings[], todayFilled, canClaim…}, climbers[], gear[], rival, cheers[], rules }` |
-| `POST /claim` | Cobra el premio de la cumbre (`applyOp` con clave `summit:<semana>`, tipo `summit_reward`). 400 sin cumbre, 409 si ya se cobró |
+| `GET /` | `{ week, mountain {zones[]}, next, me {frac, altitudeM, zone, stage, warnings[], todayFilled, canClaim, trainBy…}, lastWeek {key, mountain, reward} o null, climbers[], gear[], rival, cheers[], rules }` |
+| `POST /claim {week?}` | Cobra el premio de la cumbre (`applyOp` con clave `summit:<semana>`, tipo `summit_reward`); con `week: 'last'`, el pendiente de la semana pasada. 400 sin cumbre, 409 si ya se cobró |
 | `POST /cheer {userId}` | Anima. 403 si no sube en mi cerro, 409 si ya lo animé hoy |
 
 No se guarda el avance: se **calcula en cada consulta** a partir de la actividad (28 días) y del equipo, así nunca se desincroniza. Borrar una actividad puede bajar la altura.
@@ -75,13 +76,19 @@ lib/services/summit_api.dart         → SummitApi (current, claim, cheer)
 lib/utils/summit_layout.dart         → geometría del cerro y reparto de escaladores (pura)
 lib/widgets/climber_avatar.dart      → ClimberAvatar + ClimberLookPicker
 lib/widgets/summit_mountain.dart     → SummitMountainView (tramos, sendero, campamentos, escaladores)
+lib/utils/summit_3d.dart             → cerro en 3D: cámara, mallas y reparto de la gente (pura)
+lib/widgets/summit_3d_view.dart      → SummitMountain3D (gira al arrastrar) y ClimberAvatar3D
+lib/services/summit_live.dart        → SummitLive: avance en la tarjeta de Inicio y aviso local
 lib/screens/summit/summit_screen.dart → SummitScreen
+lib/screens/summit/summit_share_screen.dart → SummitPoster (afiche 1080×1920) y compartir
 ```
 
-Tests: `test/summit_test.dart` (aspecto, geometría, modelos y pantalla); backend `tests/summit.test.js` (reglas) y `tests/summitService.test.js` (servicio con modelos simulados).
+**Reparto en el 3D** (`climberAngles`): yo voy en mi sitio del sendero y el cerro abre mirándome; a quienes caerían detrás se los trae a la cara visible. Solo cuando ya no caben quedan «al otro lado».
 
-## Pendiente / ideas
+**Aviso local** (`SummitLive`, solo celular): a las 18:00 de `trainBy`, «Si hoy no entrenas, mañana empieza a bajar». Se reprograma al abrir la app y al entrar a La Cumbre; no se avisa si la bajada caería el domingo (el lunes cambia el cerro) ni si no hay altura que perder.
 
-- Notificación local «tu avatar empieza a bajar mañana».
-- Compartir la cumbre como portada.
-- Las agregaciones de `activityByDay` están probadas con modelos simulados; falta una prueba contra MongoDB real (`TEST_MONGODB_URI`).
+Tests: `test/summit_test.dart` (aspecto, geometría, reparto, aviso, modelos y pantalla); backend `tests/summit.test.js` (reglas), `tests/summitService.test.js` (servicio con modelos simulados) y `tests/summitActivity.db.test.js` (consultas contra MongoDB de verdad, con `TEST_MONGODB_URI`).
+
+## Ideas
+
+- Álbum de cumbres: los cerros que ya subiste.

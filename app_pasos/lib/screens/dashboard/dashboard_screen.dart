@@ -42,13 +42,13 @@ class DashboardScreen extends StatefulWidget {
 /// Colores del panel: los de la app (fondo negro, tarjetas grises, naranja de
 /// la marca). Las series se validaron contra la tarjeta (#141415).
 class Dash {
-  static const bgTop = AppTheme.background;
-  static const bgBottom = AppTheme.background;
-  static const glass = AppTheme.surface;
-  static const glassBorder = AppTheme.border;
-  static const text = AppTheme.white;
-  static const muted = AppTheme.grey;
-  static const faint = AppTheme.darkGrey;
+  static Color get bgTop => AppTheme.background;
+  static Color get bgBottom => AppTheme.background;
+  static Color get glass => AppTheme.surface;
+  static Color get glassBorder => AppTheme.border;
+  static Color get text => AppTheme.white;
+  static Color get muted => AppTheme.grey;
+  static Color get faint => AppTheme.darkGrey;
   static const run = Color(0xFF338CED); // serie 1
   static const gym = AppTheme.brand; // serie 2
   static const good = Color(0xFF0AAC23);
@@ -73,7 +73,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         actions: [IconButton(tooltip: 'Actualizar', icon: const Icon(Icons.refresh), onPressed: _reload)],
       ),
       body: DecoratedBox(
-        decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Dash.bgTop, Dash.bgBottom])),
+        decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Dash.bgTop, Dash.bgBottom])),
         child: FutureBuilder<Map<String, dynamic>>(
           future: _future,
           builder: (context, snap) {
@@ -81,7 +81,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             if (snap.hasError) {
               return Center(
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  const Text('No se pudo cargar el panel', style: TextStyle(color: Dash.text)),
+                  Text('No se pudo cargar el panel', style: TextStyle(color: Dash.text)),
                   TextButton(onPressed: _reload, child: const Text('Reintentar')),
                 ]),
               );
@@ -104,7 +104,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         child: IconButton(
           tooltip: label,
           visualDensity: VisualDensity.compact,
-          icon: const Icon(Icons.open_in_new, size: 18, color: Dash.muted),
+          icon: Icon(Icons.open_in_new, size: 18, color: Dash.muted),
           onPressed: () => pushScreen(context, screen),
         ),
       ),
@@ -145,7 +145,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           headline: _share! ? 'Tus coaches ven todo tu panel.' : 'Tus coaches ven tu plan y carreras.',
           detail: 'Lo de Strava solo lo ves tú.',
           child: Row(children: [
-            const Expanded(child: Text('Compartir gimnasio, comidas y recuperación', style: TextStyle(color: Dash.text, fontSize: 14))),
+            Expanded(child: Text('Compartir gimnasio, comidas y recuperación', style: TextStyle(color: Dash.text, fontSize: 14))),
             Switch(
               value: _share!,
               onChanged: (v) async {
@@ -202,14 +202,14 @@ class _Glass extends StatelessWidget {
           Icon(icon, size: 16, color: AppTheme.primary),
           const SizedBox(width: 6),
           Expanded(
-            child: Text(label.toUpperCase(), overflow: TextOverflow.ellipsis, style: const TextStyle(color: Dash.muted, fontSize: 11, letterSpacing: 1.2, fontWeight: FontWeight.w600)),
+            child: Text(label.toUpperCase(), overflow: TextOverflow.ellipsis, style: TextStyle(color: Dash.muted, fontSize: 11, letterSpacing: 1.2, fontWeight: FontWeight.w600)),
           ),
         ]),
         const SizedBox(height: 10),
-        Text(headline, style: const TextStyle(color: Dash.text, fontSize: 21, height: 1.2, fontWeight: FontWeight.w600)),
+        Text(headline, style: TextStyle(color: Dash.text, fontSize: 21, height: 1.2, fontWeight: FontWeight.w600)),
         if (detail.isNotEmpty) ...[
           const SizedBox(height: 6),
-          Text(detail, style: const TextStyle(color: Dash.muted, fontSize: 13, height: 1.35)),
+          Text(detail, style: TextStyle(color: Dash.muted, fontSize: 13, height: 1.35)),
         ],
         if (child != null) ...[const SizedBox(height: 14), child!],
       ]),
@@ -221,8 +221,8 @@ String _s(dynamic v) => v?.toString() ?? '';
 num _n(dynamic v) => v is num ? v : num.tryParse('$v') ?? 0;
 
 Widget _stat(String value, String label) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(value, style: const TextStyle(color: Dash.text, fontSize: 18, fontWeight: FontWeight.w600, fontFeatures: [FontFeature.tabularFigures()])),
-      Text(label, style: const TextStyle(color: Dash.muted, fontSize: 11)),
+      Text(value, style: TextStyle(color: Dash.text, fontSize: 18, fontWeight: FontWeight.w600, fontFeatures: [FontFeature.tabularFigures()])),
+      Text(label, style: TextStyle(color: Dash.muted, fontSize: 11)),
     ]);
 
 FlTitlesData _bottomOnly(String Function(int i) label, {double reserved = 18}) => FlTitlesData(
@@ -236,7 +236,7 @@ FlTitlesData _bottomOnly(String Function(int i) label, {double reserved = 18}) =
           interval: 1,
           getTitlesWidget: (v, meta) => v != v.roundToDouble() ? const SizedBox.shrink() : Padding(
             padding: const EdgeInsets.only(top: 4),
-            child: Text(label(v.toInt()), style: const TextStyle(color: Dash.faint, fontSize: 10)),
+            child: Text(label(v.toInt()), style: TextStyle(color: Dash.faint, fontSize: 10)),
           ),
         ),
       ),
@@ -245,7 +245,7 @@ FlTitlesData _bottomOnly(String Function(int i) label, {double reserved = 18}) =
 BarTouchData _tooltip(String Function(int i) text) => BarTouchData(
       touchTooltipData: BarTouchTooltipData(
         getTooltipColor: (_) => AppTheme.surfaceAlt,
-        getTooltipItem: (g, _, __, ___) => BarTooltipItem(text(g.x), const TextStyle(color: Dash.text, fontSize: 12)),
+        getTooltipItem: (g, _, __, ___) => BarTooltipItem(text(g.x), TextStyle(color: Dash.text, fontSize: 12)),
       ),
     );
 
@@ -286,11 +286,11 @@ class RecoveryCard extends StatelessWidget {
               child: Stack(alignment: Alignment.center, children: [
                 SizedBox.expand(child: CircularProgressIndicator(value: score / 100, strokeWidth: 8, color: color, backgroundColor: Dash.glassBorder)),
                 Column(mainAxisSize: MainAxisSize.min, children: [
-                  Text('$score', style: const TextStyle(color: Dash.text, fontSize: 26, fontWeight: FontWeight.w700)),
+                  Text('$score', style: TextStyle(color: Dash.text, fontSize: 26, fontWeight: FontWeight.w700)),
                   Row(mainAxisSize: MainAxisSize.min, children: [
                     Icon(level == 'good' ? Icons.check_circle : level == 'ok' ? Icons.remove_circle : Icons.warning_amber, size: 11, color: color),
                     const SizedBox(width: 2),
-                    Text(levelText, style: const TextStyle(color: Dash.muted, fontSize: 10)),
+                    Text(levelText, style: TextStyle(color: Dash.muted, fontSize: 10)),
                   ]),
                 ]),
               ]),
@@ -304,7 +304,7 @@ class RecoveryCard extends StatelessWidget {
                     child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Icon(_n(f['delta']) > 0 ? Icons.arrow_upward : _n(f['delta']) < 0 ? Icons.arrow_downward : Icons.info_outline, size: 13, color: Dash.muted),
                       const SizedBox(width: 4),
-                      Expanded(child: Text(_s(f['text']), style: const TextStyle(color: Dash.text, fontSize: 12))),
+                      Expanded(child: Text(_s(f['text']), style: TextStyle(color: Dash.text, fontSize: 12))),
                     ]),
                   ),
               ]),
@@ -312,7 +312,7 @@ class RecoveryCard extends StatelessWidget {
           ]),
         if (load.any((e) => _n(e['runMin']) + _n(e['gymMin']) > 0)) ...[
           const SizedBox(height: 14),
-          const Text('Minutos de entreno, 14 días', style: TextStyle(color: Dash.muted, fontSize: 12)),
+          Text('Minutos de entreno, 14 días', style: TextStyle(color: Dash.muted, fontSize: 12)),
           const SizedBox(height: 6),
           SizedBox(
             height: 90,
@@ -342,7 +342,7 @@ class RecoveryCard extends StatelessWidget {
           const _Legend(items: [('Carrera', Dash.run), ('Gimnasio', Dash.gym)]),
         ],
         const SizedBox(height: 8),
-        const Text('Calculada con tu carga, cómo te sentiste y el sueño que anotaste. Sin reloj todavía.', style: TextStyle(color: Dash.faint, fontSize: 11)),
+        Text('Calculada con tu carga, cómo te sentiste y el sueño que anotaste. Sin reloj todavía.', style: TextStyle(color: Dash.faint, fontSize: 11)),
       ]),
     );
   }
@@ -357,7 +357,7 @@ class _Legend extends StatelessWidget {
           Row(mainAxisSize: MainAxisSize.min, children: [
             Container(width: 10, height: 10, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(2))),
             const SizedBox(width: 5),
-            Text(label, style: const TextStyle(color: Dash.muted, fontSize: 11)),
+            Text(label, style: TextStyle(color: Dash.muted, fontSize: 11)),
           ]),
       ]);
 }
@@ -398,7 +398,7 @@ class FormCard extends StatelessWidget {
         ]),
         if (history.length > 1) ...[
           const SizedBox(height: 14),
-          const Text('Forma física y fatiga, 4 semanas', style: TextStyle(color: Dash.muted, fontSize: 12)),
+          Text('Forma física y fatiga, 4 semanas', style: TextStyle(color: Dash.muted, fontSize: 12)),
           const SizedBox(height: 6),
           SizedBox(
             height: 100,
@@ -415,8 +415,8 @@ class FormCard extends StatelessWidget {
                     for (final s in spots)
                       LineTooltipItem(
                         '${s.barIndex == 0 ? 'Forma' : 'Fatiga'} ${s.y.round()}${s.barIndex == 0 ? '\n' : ''}',
-                        const TextStyle(color: Dash.text, fontSize: 12),
-                        children: s.barIndex == 0 ? [TextSpan(text: _s(history[s.x.toInt()]['date']).substring(5), style: const TextStyle(color: Dash.muted, fontSize: 11))] : null,
+                        TextStyle(color: Dash.text, fontSize: 12),
+                        children: s.barIndex == 0 ? [TextSpan(text: _s(history[s.x.toInt()]['date']).substring(5), style: TextStyle(color: Dash.muted, fontSize: 11))] : null,
                       ),
                   ],
                 ),
@@ -438,7 +438,7 @@ class FormCard extends StatelessWidget {
         ],
         if (preds.isNotEmpty) ...[
           const SizedBox(height: 14),
-          const Text('Tiempos estimados hoy', style: TextStyle(color: Dash.muted, fontSize: 12)),
+          Text('Tiempos estimados hoy', style: TextStyle(color: Dash.muted, fontSize: 12)),
           const SizedBox(height: 6),
           Row(children: [for (final p in preds) Expanded(child: _stat(time(_n(p['timeSec'])), _s(p['label'])))]),
         ],
@@ -500,14 +500,14 @@ class MonthCalendar extends StatelessWidget {
     final lead = first.weekday - 1;
     final byDate = {for (final s in sessions) _s(s['date']): s};
     final cells = <Widget>[
-      for (final l in _shortDay) Center(child: Text(l, style: const TextStyle(color: Dash.faint, fontSize: 10))),
+      for (final l in _shortDay) Center(child: Text(l, style: TextStyle(color: Dash.faint, fontSize: 10))),
       for (var i = 0; i < lead; i++) const SizedBox.shrink(),
       for (var d = 1; d <= daysIn; d++) _cell(d, byDate['${t.year}-${'${t.month}'.padLeft(2, '0')}-${'$d'.padLeft(2, '0')}'], d == t.day),
     ];
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       GridView.count(crossAxisCount: 7, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), mainAxisSpacing: 4, crossAxisSpacing: 4, childAspectRatio: 1.1, children: cells),
       const SizedBox(height: 8),
-      const Wrap(spacing: 12, children: [
+      Wrap(spacing: 12, children: [
         _Key(icon: Icons.check_circle, color: Dash.good, text: 'Hecha'),
         _Key(icon: Icons.cancel, color: Dash.critical, text: 'No hecha'),
         _Key(icon: Icons.circle_outlined, color: Dash.muted, text: 'Por venir'),
@@ -545,7 +545,7 @@ class _Key extends StatelessWidget {
   Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
         Icon(icon, size: 12, color: color),
         const SizedBox(width: 4),
-        Text(text, style: const TextStyle(color: Dash.muted, fontSize: 11)),
+        Text(text, style: TextStyle(color: Dash.muted, fontSize: 11)),
       ]);
 }
 
@@ -576,19 +576,19 @@ class MuscleCard extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 4),
                   child: Row(children: [
-                    SizedBox(width: 110, child: Text(_s(z['label']), style: const TextStyle(color: Dash.text, fontSize: 12))),
+                    SizedBox(width: 110, child: Text(_s(z['label']), style: TextStyle(color: Dash.text, fontSize: 12))),
                     Expanded(
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(4),
                         child: LinearProgressIndicator(value: _n(z['sets']) / _n(top.first['sets']), minHeight: 6, color: Dash.gym, backgroundColor: Dash.glassBorder),
                       ),
                     ),
-                    SizedBox(width: 56, child: Text('${z['sets']} series', textAlign: TextAlign.right, style: const TextStyle(color: Dash.muted, fontSize: 11))),
+                    SizedBox(width: 56, child: Text('${z['sets']} series', textAlign: TextAlign.right, style: TextStyle(color: Dash.muted, fontSize: 11))),
                   ]),
                 ),
               if (weekly.any((v) => v > 0)) ...[
                 const SizedBox(height: 10),
-                const Text('Volumen por semana (kg × reps)', style: TextStyle(color: Dash.muted, fontSize: 12)),
+                Text('Volumen por semana (kg × reps)', style: TextStyle(color: Dash.muted, fontSize: 12)),
                 const SizedBox(height: 6),
                 SizedBox(
                   height: 80,
@@ -606,7 +606,7 @@ class MuscleCard extends StatelessWidget {
               ],
               if (lift != null) ...[
                 const SizedBox(height: 10),
-                Text('${lift['name']}: mejor 1RM estimado ${lift['best']} kg', style: const TextStyle(color: Dash.text, fontSize: 13)),
+                Text('${lift['name']}: mejor 1RM estimado ${lift['best']} kg', style: TextStyle(color: Dash.text, fontSize: 13)),
               ],
             ]),
     );
@@ -645,7 +645,7 @@ class RunCard extends StatelessWidget {
               ]),
               if (splits.length >= 2) ...[
                 const SizedBox(height: 14),
-                const Text('Ritmo por km (más alta = más rápido)', style: TextStyle(color: Dash.muted, fontSize: 12)),
+                Text('Ritmo por km (más alta = más rápido)', style: TextStyle(color: Dash.muted, fontSize: 12)),
                 const SizedBox(height: 6),
                 SizedBox(
                   height: 110,
@@ -664,7 +664,7 @@ class RunCard extends StatelessWidget {
               ],
               if (hasHr) ...[
                 const SizedBox(height: 12),
-                const Text('Pulso por km (ppm)', style: TextStyle(color: Dash.muted, fontSize: 12)),
+                Text('Pulso por km (ppm)', style: TextStyle(color: Dash.muted, fontSize: 12)),
                 const SizedBox(height: 6),
                 SizedBox(
                   height: 80,
@@ -677,7 +677,7 @@ class RunCard extends StatelessWidget {
                     lineTouchData: LineTouchData(
                       touchTooltipData: LineTouchTooltipData(
                         getTooltipColor: (_) => AppTheme.surfaceAlt,
-                        getTooltipItems: (spots) => [for (final s in spots) LineTooltipItem('Km ${s.x.toInt() + 1}: ${s.y.round()} ppm', const TextStyle(color: Dash.text, fontSize: 12))],
+                        getTooltipItems: (spots) => [for (final s in spots) LineTooltipItem('Km ${s.x.toInt() + 1}: ${s.y.round()} ppm', TextStyle(color: Dash.text, fontSize: 12))],
                       ),
                     ),
                     lineBarsData: [
@@ -719,12 +719,12 @@ class NutritionCard extends StatelessWidget {
           height: 58,
           child: Stack(alignment: Alignment.center, children: [
             SizedBox.expand(child: CircularProgressIndicator(value: t > 0 ? (v / t).clamp(0, 1).toDouble() : 0, strokeWidth: 5, color: Dash.run, backgroundColor: Dash.glassBorder)),
-            Text('$v', style: const TextStyle(color: Dash.text, fontSize: 13, fontWeight: FontWeight.w600)),
+            Text('$v', style: TextStyle(color: Dash.text, fontSize: 13, fontWeight: FontWeight.w600)),
           ]),
         ),
         const SizedBox(height: 4),
-        Text(label, style: const TextStyle(color: Dash.text, fontSize: 11)),
-        Text(t > 0 ? 'de $t $unit' : unit, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Dash.faint, fontSize: 10)),
+        Text(label, style: TextStyle(color: Dash.text, fontSize: 11)),
+        Text(t > 0 ? 'de $t $unit' : unit, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Dash.faint, fontSize: 10)),
       ]);
     }
 
@@ -742,7 +742,7 @@ class NutritionCard extends StatelessWidget {
         ]),
         if (week.any((w) => _n(w['protein']) > 0)) ...[
           const SizedBox(height: 14),
-          Text(goal > 0 ? 'Proteína, 7 días (línea: tu meta de hoy)' : 'Proteína, 7 días', style: const TextStyle(color: Dash.muted, fontSize: 12)),
+          Text(goal > 0 ? 'Proteína, 7 días (línea: tu meta de hoy)' : 'Proteína, 7 días', style: TextStyle(color: Dash.muted, fontSize: 12)),
           const SizedBox(height: 6),
           SizedBox(
             height: 90,

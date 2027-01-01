@@ -69,7 +69,7 @@ class _LeagueSummaryCardState extends State<LeagueSummaryCard> {
     if (!league.hasLoaded) {
       content = Row(
         children: [
-          const Icon(Icons.emoji_events_rounded, color: AppTheme.gold, size: 32),
+          Icon(Icons.emoji_events_rounded, color: AppTheme.gold, size: 32),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
@@ -119,7 +119,7 @@ class _LeagueSummaryCardState extends State<LeagueSummaryCard> {
               ],
             ),
           ),
-          const Icon(Icons.chevron_right_rounded, color: AppTheme.grey),
+          Icon(Icons.chevron_right_rounded, color: AppTheme.grey),
         ],
       );
     }

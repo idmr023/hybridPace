@@ -255,15 +255,15 @@ class _TrackingSpectatorScreenState extends State<TrackingSpectatorScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.badge_outlined, size: 56, color: AppTheme.secondary),
+              Icon(Icons.badge_outlined, size: 56, color: AppTheme.secondary),
               const SizedBox(height: 12),
-              const Text('¿Cómo te llamas?',
-                  style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)),
+              Text('¿Cómo te llamas?',
+                  style: TextStyle(color: AppTheme.white, fontSize: 22, fontWeight: FontWeight.w800)),
               const SizedBox(height: 6),
-              const Text(
+              Text(
                 'Para ver al corredor y entrar al chat necesitas un nombre: así sabe quién lo está animando (¡lo escucha en voz alta!).',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.white70),
+                style: TextStyle(color: AppTheme.grey),
               ),
               const SizedBox(height: 20),
               TextField(
@@ -314,12 +314,12 @@ class _TrackingSpectatorScreenState extends State<TrackingSpectatorScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.error_outline, size: 64, color: AppTheme.error),
+              Icon(Icons.error_outline, size: 64, color: AppTheme.error),
               const SizedBox(height: 16),
               Text(
                 _startError!,
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.white70),
+                style: TextStyle(color: AppTheme.grey),
               ),
               const SizedBox(height: 24),
               ElevatedButton(
@@ -446,7 +446,7 @@ class _TrackingSpectatorScreenState extends State<TrackingSpectatorScreen> {
                     Polyline(
                       points: plannedPoints,
                       strokeWidth: 7,
-                      color: Colors.white.withValues(alpha: 0.35),
+                      color: AppTheme.white.withValues(alpha: 0.35),
                       borderStrokeWidth: 1.5,
                       borderColor: Colors.black.withValues(alpha: 0.25),
                     ),
@@ -459,7 +459,7 @@ class _TrackingSpectatorScreenState extends State<TrackingSpectatorScreen> {
                       point: plannedPoints.last,
                       width: 36,
                       height: 36,
-                      child: const Icon(Icons.sports_score, color: AppTheme.secondary, size: 32),
+                      child: Icon(Icons.sports_score, color: AppTheme.secondary, size: 32),
                     ),
                   ],
                 ),
@@ -531,10 +531,10 @@ class _TrackingSpectatorScreenState extends State<TrackingSpectatorScreen> {
                           ),
                         ],
                       )
-                      : const Center(
+                      : Center(
                         child: Text(
                           'Esperando datos del corredor...',
-                          style: TextStyle(color: Colors.white70),
+                          style: TextStyle(color: AppTheme.grey),
                         ),
                       ),
             ),
@@ -560,7 +560,7 @@ class _TrackingSpectatorScreenState extends State<TrackingSpectatorScreen> {
                           ? '${plannedRoute.name} · ${plannedRoute.totalKm.toStringAsFixed(1)} km'
                           : 'Faltan ${(routeProgress.remainingMeters / 1000).toStringAsFixed(1)} km de ${plannedRoute.totalKm.toStringAsFixed(1)}'
                               '${eta != null ? ' · llega en ~${_formatEta(eta)}' : ''}',
-                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13),
+                      style: TextStyle(color: AppTheme.white, fontWeight: FontWeight.w600, fontSize: 13),
                     ),
                     if (routeProgress != null) ...[
                       const SizedBox(height: 6),
@@ -580,7 +580,7 @@ class _TrackingSpectatorScreenState extends State<TrackingSpectatorScreen> {
                           padding: const EdgeInsets.only(top: 4),
                           child: Text(
                             'El corredor está a ${routeProgress.offRouteMeters.round()} m de la ruta',
-                            style: const TextStyle(color: AppTheme.gold, fontSize: 11),
+                            style: TextStyle(color: AppTheme.gold, fontSize: 11),
                           ),
                         ),
                     ],
@@ -770,8 +770,8 @@ class _TrackingSpectatorScreenState extends State<TrackingSpectatorScreen> {
       children: [
         Text(
           value,
-          style: const TextStyle(
-            color: Colors.white,
+          style: TextStyle(
+            color: AppTheme.white,
             fontSize: 15,
             fontWeight: FontWeight.bold,
           ),
@@ -779,8 +779,8 @@ class _TrackingSpectatorScreenState extends State<TrackingSpectatorScreen> {
         const SizedBox(height: 2),
         Text(
           label,
-          style: const TextStyle(
-            color: Colors.white54,
+          style: TextStyle(
+            color: AppTheme.darkGrey,
             fontSize: 11,
             fontWeight: FontWeight.w600,
             letterSpacing: 0.5,

@@ -47,15 +47,15 @@ class RewindPoster extends StatelessWidget {
       ('TIEMPO EN MOVIMIENTO', rewindHours(totals.seconds.round()).toUpperCase()),
       ('DESNIVEL', '${rewindNumber(totals.elevation.round())} M'),
     ];
-    final label = AppTheme.mono(size: 8, color: AppTheme.darkGrey);
+    final label = AppTheme.mono(size: 8, color: AppPalette.classic.textFaint);
     final value = AppTheme.mono(
       size: 9,
       weight: FontWeight.w700,
-      color: AppTheme.white,
+      color: AppPalette.classic.text,
     );
 
     final poster = Container(
-      color: AppTheme.background,
+      color: AppPalette.classic.background,
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 22),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -93,7 +93,7 @@ class RewindPoster extends StatelessWidget {
                       style: AppTheme.mono(
                         size: 11,
                         weight: FontWeight.w700,
-                        color: AppTheme.white,
+                        color: AppPalette.classic.text,
                       ),
                     ),
                     if (timeline.place.isNotEmpty)
@@ -152,7 +152,7 @@ class RewindPoster extends StatelessWidget {
                           style: AppTheme.mono(
                             size: 38,
                             weight: FontWeight.w700,
-                            color: AppTheme.white,
+                            color: AppPalette.classic.text,
                           ),
                         ),
                         Text(
@@ -169,7 +169,7 @@ class RewindPoster extends StatelessWidget {
                           style: AppTheme.mono(
                             size: 9,
                             weight: FontWeight.w700,
-                            color: AppTheme.white,
+                            color: AppPalette.classic.text,
                           ),
                         ),
                         const SizedBox(height: 6),
@@ -204,7 +204,7 @@ class RewindPoster extends StatelessWidget {
                       style: AppTheme.mono(
                         size: 54,
                         weight: FontWeight.w700,
-                        color: AppTheme.white,
+                        color: AppPalette.classic.text,
                       ).copyWith(height: 1, letterSpacing: -2),
                     ),
                     const SizedBox(width: 12),
@@ -224,9 +224,9 @@ class RewindPoster extends StatelessWidget {
                 for (final (k, v) in rows)
                   Container(
                     padding: const EdgeInsets.symmetric(vertical: 3),
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       border: Border(
-                        top: BorderSide(color: AppTheme.border, width: 0.5),
+                        top: BorderSide(color: AppPalette.classic.border, width: 0.5),
                       ),
                     ),
                     child: Row(
@@ -248,7 +248,7 @@ class RewindPoster extends StatelessWidget {
                         style: AppTheme.mono(
                           size: 13,
                           weight: FontWeight.w700,
-                          color: AppTheme.white,
+                          color: AppPalette.classic.text,
                         ),
                       ),
                       Text(
@@ -437,7 +437,7 @@ class _PosterGeometry {
     TextPainter text(String s) => TextPainter(
       text: TextSpan(
         text: s,
-        style: AppTheme.mono(size: 6.5, color: AppTheme.darkGrey),
+        style: AppTheme.mono(size: 6.5, color: AppPalette.classic.textFaint),
       ),
       textDirection: TextDirection.ltr,
     )..layout();
@@ -483,14 +483,14 @@ class _PosterPainter extends CustomPainter {
     final shown = phase.shownCount(n);
     final days = math.max(timeline.days, 1);
     final maxKm = math.max(timeline.maxKm, 0.1);
-    final grey = AppTheme.white;
+    final grey = AppPalette.classic.text;
     final lit = phase.lit * (1 - phase.cool);
 
     // Anillo: marcas finas (semanas del año o días del mes) y las grandes
     // con su etiqueta (meses o semanas del mes).
     final tick =
         Paint()
-          ..color = AppTheme.borderStrong
+          ..color = AppPalette.classic.borderStrong
           ..strokeWidth = 0.6;
     for (var d = 0; d < days; d += geo.minorStep) {
       final a = _angle(d, days);

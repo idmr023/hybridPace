@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../config/theme.dart';
 import '../../models/summit.dart';
 import '../../services/summit_api.dart';
+import '../../services/summit_live.dart';
 import '../../widgets/climber_avatar.dart';
 import '../../widgets/summit_3d_view.dart';
 import '../../widgets/summit_mountain.dart';
@@ -11,6 +12,7 @@ import '../../widgets/wallet_widgets.dart';
 import '../arena/arena_create_screen.dart';
 import '../duels/duels_screen.dart';
 import '../run_features/rf_common.dart';
+import 'summit_share_screen.dart';
 
 /// La Cumbre: un cerro por semana que se sube entrenando. Salen tus amigos (y,
 /// si son pocos, tu grupo de liga) cada uno a su altura. El equipo no da
@@ -56,6 +58,7 @@ class _SummitScreenState extends State<SummitScreen> {
   Future<void> _load() async {
     try {
       final d = await widget.api.current();
+      SummitLive.instance.update(d);
       if (mounted) {
         setState(() {
           _data = d;
@@ -80,8 +83,8 @@ class _SummitScreenState extends State<SummitScreen> {
     }
   }
 
-  Future<void> _claim() => _guard(() async {
-        final reward = await widget.api.claim();
+  Future<void> _claim({bool lastWeek = false}) => _guard(() async {
+        final reward = await widget.api.claim(lastWeek: lastWeek);
         if (!mounted) return;
         rfSnack(context, '¡Cumbre! +${formatPasos(reward)} pasos a tu billetera');
         if (widget.buy == null) ensureWalletLoaded(context, force: true);
@@ -142,6 +145,7 @@ class _SummitScreenState extends State<SummitScreen> {
               child: ListView(
                 padding: const EdgeInsets.only(bottom: 32),
                 children: [
+                  if (d.lastWeek != null) _lastWeekCard(d.lastWeek!),
                   _header(d),
                   Container(
                     margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
@@ -283,11 +287,40 @@ class _SummitScreenState extends State<SummitScreen> {
           const SizedBox(height: 12),
           FilledButton.icon(
             key: const ValueKey('summitClaim'),
-            onPressed: _busy ? null : _claim,
+            onPressed: _busy ? null : () => _claim(),
             icon: const Icon(Icons.flag),
             label: const Text('Plantar bandera y cobrar'),
           ),
         ],
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          key: const ValueKey('summitShare'),
+          onPressed: () => pushScreen(context, SummitShareScreen(data: d)),
+          icon: const Icon(Icons.ios_share, size: 18),
+          label: const Text('Compartir mi cumbre'),
+        ),
+      ]),
+    );
+  }
+
+  /// Premio de la semana pasada que no llegó a cobrar.
+  Widget _lastWeekCard(SummitPending p) {
+    return Container(
+      key: const ValueKey('summitLastWeek'),
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      padding: const EdgeInsets.all(16),
+      decoration: AppTheme.panel(borderColor: AppTheme.tertiary),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('La semana pasada hiciste cumbre en ${p.mountain}', style: AppTheme.titleMedium),
+        const SizedBox(height: 4),
+        Text('Te quedó sin cobrar el premio de ${formatPasos(p.reward)} pasos.', style: AppTheme.bodySmall.copyWith(color: AppTheme.grey)),
+        const SizedBox(height: 12),
+        FilledButton.icon(
+          key: const ValueKey('summitClaimLast'),
+          onPressed: _busy ? null : () => _claim(lastWeek: true),
+          icon: const Icon(Icons.flag),
+          label: const Text('Cobrar'),
+        ),
       ]),
     );
   }
@@ -327,7 +360,7 @@ class _SummitScreenState extends State<SummitScreen> {
       subtitle: g.owned ? '${g.description} · lo llevas puesto' : g.description,
       onTap: g.owned ? () {} : () => _buy(g),
       trailing: g.owned
-          ? const Icon(Icons.check, size: 20, color: AppTheme.tertiary)
+          ? Icon(Icons.check, size: 20, color: AppTheme.tertiary)
           : Text('${formatPasos(g.price)} pasos', style: AppTheme.mono(size: 12, color: AppTheme.gold)),
     );
   }
@@ -357,7 +390,7 @@ class _SummitScreenState extends State<SummitScreen> {
               Text(_statusOf(d, c), style: AppTheme.bodySmall.copyWith(color: AppTheme.grey), maxLines: 1, overflow: TextOverflow.ellipsis),
             ]),
           ),
-          if (c.summited) const Icon(Icons.flag, size: 18, color: AppTheme.tertiary),
+          if (c.summited) Icon(Icons.flag, size: 18, color: AppTheme.tertiary),
         ]),
       ),
     );

@@ -197,22 +197,21 @@ class ZoneBand {
   const ZoneBand(this.to, this.color);
 }
 
+/// Suelo: un polígono ancho bajo la base. Va aparte y se pinta antes que el
+/// cerro: ordenado con sus caras, le comía la base a picos.
+List<Face3> groundFaces(Color color, {int segments = 36, double radius = 0.72}) {
+  V3 at(int s) => V3(radius * math.cos(s * 2 * math.pi / segments), -0.002, radius * math.sin(s * 2 * math.pi / segments));
+  return [for (var s = 0; s < segments; s++) Face3([const V3(0, -0.002, 0), at(s + 1), at(s)], color, flat: true)];
+}
+
 /// Malla del cerro: anillos de abajo arriba (uno exacto en cada límite de
-/// tramo, para que los colores corten limpio) y un suelo plano.
-List<Face3> mountainFaces(MountainShape shape, List<ZoneBand> zones, {int segments = 18, Color ground = const Color(0xFF1C1C1E)}) {
+/// tramo, para que los colores corten limpio).
+List<Face3> mountainFaces(MountainShape shape, List<ZoneBand> zones, {int segments = 18}) {
   final fracs = <double>{for (var i = 0; i <= 10; i++) i / 10, for (final z in zones) z.to.clamp(0.0, 1.0)}.toList()..sort();
   Color colorAt(double f) => zones.firstWhere((z) => f < z.to, orElse: () => zones.isEmpty ? const ZoneBand(1, Color(0xFF55555A)) : zones.last).color;
   V3 at(int ring, int seg) => shape.surface(fracs[ring], seg % segments * 2 * math.pi / segments);
 
-  final faces = <Face3>[
-    // Suelo: un polígono ancho bajo la base.
-    for (var s = 0; s < segments; s++)
-      Face3([
-        const V3(0, -0.002, 0),
-        V3(0.72 * math.cos((s + 1) * 2 * math.pi / segments), -0.002, 0.72 * math.sin((s + 1) * 2 * math.pi / segments)),
-        V3(0.72 * math.cos(s * 2 * math.pi / segments), -0.002, 0.72 * math.sin(s * 2 * math.pi / segments)),
-      ], ground, flat: true),
-  ];
+  final faces = <Face3>[];
   for (var r = 0; r < fracs.length - 1; r++) {
     final base = colorAt((fracs[r] + fracs[r + 1]) / 2);
     for (var s = 0; s < segments; s++) {
@@ -234,8 +233,14 @@ List<Face3> mountainFaces(MountainShape shape, List<ZoneBand> zones, {int segmen
 /// Ángulo de cada escalador alrededor del cerro, en el orden de [fracs].
 /// Cada uno va en el sendero a su altura; si ahí ya hay alguien se corre a
 /// un lado, así quedan repartidos alrededor.
-List<double> climberAngles(MountainShape shape, List<double> fracs, {double spacing = 0.085, double heightGap = 0.09}) {
+///
+/// Con [me] (mi posición en la lista), yo voy el primero en mi sitio del sendero
+/// y a los que caerían detrás del cerro se los trae a la cara que miro al abrir:
+/// nadie se pierde de vista si caben. Cuando ya no caben, siguen alrededor.
+List<double> climberAngles(MountainShape shape, List<double> fracs, {int? me, double spacing = 0.085, double heightGap = 0.09}) {
   final order = List<int>.generate(fracs.length, (i) => i)..sort((a, b) => fracs[b].compareTo(fracs[a]));
+  final front = me == null ? null : shape.trailAngle(fracs[me].clamp(0.0, 1.0));
+  if (me != null) order..remove(me)..insert(0, me);
   final out = List<double>.filled(fracs.length, 0);
   final placed = <(double, double)>[]; // (frac, ángulo)
   double arc(double a, double b, double r) {
@@ -246,17 +251,29 @@ List<double> climberAngles(MountainShape shape, List<double> fracs, {double spac
 
   for (final i in order) {
     final f = fracs[i].clamp(0.0, 1.0);
-    final home = shape.trailAngle(f);
+    var home = shape.trailAngle(f);
+    if (front != null) {
+      final off = math.atan2(math.sin(home - front), math.cos(home - front));
+      // Media vuelta se encoge a la cara visible; lo que ya se ve no se mueve.
+      home = front + (off.abs() <= frontArc ? off : off * frontArc / math.pi);
+    }
     final r = math.max(0.05, shape.radius(f, home));
-    final step = spacing / r;
-    bool free(double a) => placed.every((p) => (p.$1 - f).abs() * shape.height >= heightGap || arc(p.$2, a, r) >= spacing - 1e-6);
+    bool free(double a, double gap) =>
+        placed.every((p) => (p.$1 - f).abs() * shape.height >= heightGap || arc(p.$2, a, r) >= gap - 1e-6);
+    bool inFront(double a) => front == null || math.cos(a - front) >= math.cos(frontArc + 0.15);
     var angle = home;
-    final tries = math.max(1, (math.pi / step).floor());
-    for (var k = 0; k <= 2 * tries; k++) {
-      final candidate = home + (k.isOdd ? 1 : -1) * ((k + 1) ~/ 2) * step;
-      if (free(candidate)) {
-        angle = candidate;
-        break;
+    // Primero con holgura y a la vista; si no cabe, más juntos (arriba el cerro
+    // es angosto) y, al final, por detrás.
+    search:
+    for (final (visibleOnly, tight) in [if (front != null) ...const [(true, 1.0), (true, 0.6)], const (false, 1.0), const (false, 0.5), const (false, 0.25)]) {
+      final step = spacing * tight / r;
+      final tries = math.max(1, (math.pi / step).floor());
+      for (var k = 0; k <= 2 * tries; k++) {
+        final candidate = home + (k.isOdd ? 1 : -1) * ((k + 1) ~/ 2) * step;
+        if (free(candidate, spacing * tight) && (!visibleOnly || inFront(candidate))) {
+          angle = candidate;
+          break search;
+        }
       }
     }
     placed.add((f, angle));
@@ -483,6 +500,9 @@ List<Face3> placeFaces(List<Face3> faces, {required V3 feet, required double fac
 
   return [for (final f in faces) Face3([for (final p in f.pts) move(p)], f.color, twoSided: f.twoSided, flat: f.flat)];
 }
+
+/// Hasta dónde se reparte a la gente a cada lado de quien mira (radianes).
+const frontArc = 1.1;
 
 /// ¿Se ve desde la cámara quien está en ese ángulo del cerro? Los de la
 /// cumbre se ven desde cualquier lado.

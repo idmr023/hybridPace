@@ -21,7 +21,7 @@ class ScreenTopBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: EdgeInsets.fromLTRB(showBack ? 4 : 16, 10, 8, 10),
-      decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppTheme.border))),
+      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppTheme.border))),
       child: Row(
         children: [
           if (showBack)

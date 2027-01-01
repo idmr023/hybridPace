@@ -750,8 +750,8 @@ class _WorkoutScreenState extends State<WorkoutScreen> with WidgetsBindingObserv
             ),
           if (it.rows.length > 1)
             ListTile(
-              leading: const Icon(Icons.delete_outline, color: AppTheme.error),
-              title: const Text('Eliminar serie', style: TextStyle(color: AppTheme.error)),
+              leading: Icon(Icons.delete_outline, color: AppTheme.error),
+              title: Text('Eliminar serie', style: TextStyle(color: AppTheme.error)),
               onTap: () => Navigator.pop(ctx, 'delete'),
             ),
         ]),
@@ -1034,7 +1034,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> with WidgetsBindingObserv
         : '${m.toString().padLeft(2, '0')}:${sec.toString().padLeft(2, '0')}';
     final total = _totalCount;
     return Container(
-      decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppTheme.border))),
+      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: AppTheme.border))),
       child: Column(children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 8, 12, 8),
@@ -1100,11 +1100,11 @@ class _WorkoutScreenState extends State<WorkoutScreen> with WidgetsBindingObserv
                 clipBehavior: Clip.antiAlias,
                 decoration: AppTheme.panel(color: AppTheme.surfaceAlt),
                 child: imageUrl.isEmpty
-                    ? const Icon(Icons.fitness_center, size: 18, color: AppTheme.darkGrey)
+                    ? Icon(Icons.fitness_center, size: 18, color: AppTheme.darkGrey)
                     : CachedNetworkImage(
                         imageUrl: imageUrl,
                         fit: BoxFit.cover,
-                        errorWidget: (_, __, ___) => const Icon(Icons.fitness_center, size: 18, color: AppTheme.darkGrey),
+                        errorWidget: (_, __, ___) => Icon(Icons.fitness_center, size: 18, color: AppTheme.darkGrey),
                       ),
               ),
               const SizedBox(width: 10),
@@ -1203,11 +1203,11 @@ class _WorkoutScreenState extends State<WorkoutScreen> with WidgetsBindingObserv
           isDense: true,
           counterText: '',
           hintText: 'Nota del ejercicio (asiento 4, agarre cerrado…)',
-          prefixIcon: const Icon(Icons.sticky_note_2_outlined, size: 18, color: AppTheme.gold),
+          prefixIcon: Icon(Icons.sticky_note_2_outlined, size: 18, color: AppTheme.gold),
           prefixIconConstraints: const BoxConstraints(minWidth: 32),
           border: InputBorder.none,
           enabledBorder: InputBorder.none,
-          focusedBorder: const UnderlineInputBorder(borderSide: BorderSide(color: AppTheme.gold)),
+          focusedBorder: UnderlineInputBorder(borderSide: BorderSide(color: AppTheme.gold)),
           contentPadding: const EdgeInsets.symmetric(vertical: 8),
         ),
       ),
@@ -1225,7 +1225,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> with WidgetsBindingObserv
         Expanded(child: Text('ANTERIOR', style: style, textAlign: TextAlign.center)),
         SizedBox(width: _colWeight, child: Text(it.ex.isTimed ? 'KG' : it.unit.toUpperCase(), style: style, textAlign: TextAlign.center)),
         SizedBox(width: _colReps, child: Text(it.ex.isTimed ? 'SEG' : 'REPS', style: style, textAlign: TextAlign.center)),
-        const SizedBox(width: _colCheck, child: Icon(Icons.check, size: 14, color: AppTheme.grey)),
+        SizedBox(width: _colCheck, child: Icon(Icons.check, size: 14, color: AppTheme.grey)),
       ]),
     );
   }
@@ -1277,7 +1277,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> with WidgetsBindingObserv
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 10),
               child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                if (isPr) const Padding(padding: EdgeInsets.only(right: 4), child: Icon(Icons.emoji_events, size: 14, color: AppTheme.gold)),
+                if (isPr) Padding(padding: EdgeInsets.only(right: 4), child: Icon(Icons.emoji_events, size: 14, color: AppTheme.gold)),
                 Flexible(
                   child: Text(prevTxt, style: AppTheme.mono(size: 12, color: AppTheme.grey), overflow: TextOverflow.ellipsis),
                 ),
@@ -1550,7 +1550,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> with WidgetsBindingObserv
           child: imageUrl.isEmpty
               ? Container(
                   color: AppTheme.surfaceAlt,
-                  child: const Center(child: Icon(Icons.fitness_center, size: 64, color: AppTheme.darkGrey)),
+                  child: Center(child: Icon(Icons.fitness_center, size: 64, color: AppTheme.darkGrey)),
                 )
               : CachedNetworkImage(
                   imageUrl: imageUrl,
@@ -1558,7 +1558,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> with WidgetsBindingObserv
                   placeholder: (_, __) => const Center(child: CircularProgressIndicator(strokeWidth: 2)),
                   errorWidget: (_, __, ___) => Container(
                     color: AppTheme.surfaceAlt,
-                    child: const Center(child: Icon(Icons.fitness_center, size: 64, color: AppTheme.darkGrey)),
+                    child: Center(child: Icon(Icons.fitness_center, size: 64, color: AppTheme.darkGrey)),
                   ),
                 ),
         ),
@@ -1590,7 +1590,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> with WidgetsBindingObserv
               padding: const EdgeInsets.all(10),
               decoration: AppTheme.accentPanel(accent: AppTheme.gold),
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Icon(Icons.sticky_note_2_outlined, size: 16, color: AppTheme.gold),
+                Icon(Icons.sticky_note_2_outlined, size: 16, color: AppTheme.gold),
                 const SizedBox(width: 8),
                 Expanded(child: Text(it.note.text.trim(), style: AppTheme.bodyMedium.copyWith(color: AppTheme.white))),
               ]),
@@ -1693,7 +1693,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> with WidgetsBindingObserv
                 height: 40,
                 alignment: Alignment.center,
                 decoration: AppTheme.panel(r: AppTheme.radiusSmall, color: Colors.transparent),
-                child: const Icon(Icons.add, size: 18, color: AppTheme.grey),
+                child: Icon(Icons.add, size: 18, color: AppTheme.grey),
               ),
             ),
           ),
@@ -1845,7 +1845,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> with WidgetsBindingObserv
                 clipBehavior: Clip.antiAlias,
                 decoration: AppTheme.panel(color: Colors.white),
                 child: nextImg.isEmpty
-                    ? Container(color: AppTheme.surfaceAlt, child: const Icon(Icons.fitness_center, color: AppTheme.darkGrey))
+                    ? Container(color: AppTheme.surfaceAlt, child: Icon(Icons.fitness_center, color: AppTheme.darkGrey))
                     : CachedNetworkImage(imageUrl: nextImg, fit: BoxFit.contain),
               ),
               const SizedBox(width: 12),
@@ -1875,7 +1875,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> with WidgetsBindingObserv
         duration: const Duration(milliseconds: 150),
         decoration: BoxDecoration(
           color: flash ? AppTheme.primary.withValues(alpha: 0.3) : AppTheme.surface,
-          border: const Border(top: BorderSide(color: AppTheme.border)),
+          border: Border(top: BorderSide(color: AppTheme.border)),
         ),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           LinearProgressIndicator(

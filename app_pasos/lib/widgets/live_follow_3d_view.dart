@@ -328,7 +328,7 @@ class _LiveFollow3DViewState extends State<LiveFollow3DView> with TickerProvider
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
-                    color: AppTheme.secondary,
+                    color: AppTheme.onScene,
                     borderRadius: BorderRadius.circular(4),
                     
                   ),
@@ -357,7 +357,7 @@ class _LiveFollow3DViewState extends State<LiveFollow3DView> with TickerProvider
                               height: 10 + 30 * v,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                border: Border.all(color: AppTheme.secondary.withValues(alpha: 1 - v), width: 2),
+                                border: Border.all(color: AppTheme.onScene.withValues(alpha: 1 - v), width: 2),
                               ),
                             ),
                           );
@@ -367,7 +367,7 @@ class _LiveFollow3DViewState extends State<LiveFollow3DView> with TickerProvider
                         width: 10,
                         height: 10,
                         decoration: BoxDecoration(
-                          color: AppTheme.secondary,
+                          color: AppTheme.onScene,
                           shape: BoxShape.circle,
                           border: Border.all(color: Colors.white, width: 2),
                         ),
@@ -393,7 +393,7 @@ class _LiveFollow3DViewState extends State<LiveFollow3DView> with TickerProvider
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 14, color: AppTheme.secondary),
+            Icon(icon, size: 14, color: AppTheme.onScene),
             const SizedBox(width: 4),
             Text(text, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12)),
           ],

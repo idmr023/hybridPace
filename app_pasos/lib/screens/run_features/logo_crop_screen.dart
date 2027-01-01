@@ -146,7 +146,7 @@ class _LogoCropScreenState extends State<LogoCropScreen> {
                         Text('Arrastra para encuadrar. Así se verá el logo.', style: AppTheme.bodySmall),
                         Row(
                           children: [
-                            const Icon(Icons.zoom_out, size: 20, color: AppTheme.grey),
+                            Icon(Icons.zoom_out, size: 20, color: AppTheme.grey),
                             Expanded(
                               child: Slider(
                                 value: _zoom,
@@ -157,7 +157,7 @@ class _LogoCropScreenState extends State<LogoCropScreen> {
                                 onChanged: _saving ? null : _setZoom,
                               ),
                             ),
-                            const Icon(Icons.zoom_in, size: 20, color: AppTheme.grey),
+                            Icon(Icons.zoom_in, size: 20, color: AppTheme.grey),
                           ],
                         ),
                         const SizedBox(height: 8),

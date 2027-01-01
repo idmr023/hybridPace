@@ -96,8 +96,8 @@ class _ExerciseDetailSheetState extends State<ExerciseDetailSheet> {
     final ex = widget.exercise;
 
     return Container(
-      decoration: const BoxDecoration(
-        color: Color(0xFF1E293B),
+      decoration: BoxDecoration(
+        color: AppTheme.surface,
         borderRadius: BorderRadius.vertical(top: Radius.circular(4)),
       ),
       constraints: BoxConstraints(
@@ -259,7 +259,7 @@ class _ExerciseDetailSheetState extends State<ExerciseDetailSheet> {
         width: 40,
         height: 4,
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.2),
+          color: AppTheme.white.withValues(alpha: 0.2),
           borderRadius: BorderRadius.circular(2),
         ),
       ),
@@ -369,7 +369,7 @@ class _ExerciseDetailSheetState extends State<ExerciseDetailSheet> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.06),
+        color: AppTheme.white.withValues(alpha: 0.06),
         borderRadius: BorderRadius.circular(4),
       ),
       child: Row(
@@ -379,7 +379,7 @@ class _ExerciseDetailSheetState extends State<ExerciseDetailSheet> {
           const SizedBox(width: 6),
           Text(
             label,
-            style: const TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w500),
+            style: TextStyle(color: AppTheme.grey, fontSize: 12, fontWeight: FontWeight.w500),
           ),
         ],
       ),

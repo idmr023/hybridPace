@@ -151,7 +151,7 @@ class _LeagueScreenState extends State<LeagueScreen> {
                 const SizedBox(height: 10),
                 Row(
                   children: [
-                    const Icon(Icons.timer_outlined, size: 16, color: AppTheme.gold),
+                    Icon(Icons.timer_outlined, size: 16, color: AppTheme.gold),
                     const SizedBox(width: 6),
                     _Countdown(endsAt: league.weekEndsAt, onFinished: _load),
                   ],
@@ -208,7 +208,7 @@ class _LeagueScreenState extends State<LeagueScreen> {
       label: Text('Mis puntos: ${me.points} · ver desglose'),
       style: OutlinedButton.styleFrom(
         foregroundColor: AppTheme.white,
-        side: const BorderSide(color: AppTheme.border),
+        side: BorderSide(color: AppTheme.border),
         padding: const EdgeInsets.symmetric(vertical: 12),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
       ),
@@ -410,7 +410,7 @@ class _BreakdownSheet extends StatelessWidget {
             line(Icons.sports_esports_rounded, AppTheme.gold, 'Sprint', '${b.games} partidas · ${r('perGame', '10')} pts c/u (máx. ${r('maxGamesPerDay', '5')}/día)', b.gamesPoints),
             line(Icons.route_rounded, AppTheme.tertiary, 'Carreras en vivo', '${b.runKm.toStringAsFixed(2)} km · ${r('perKm', '20')} pts por km', b.runsPoints),
             line(Icons.military_tech_rounded, AppTheme.gold, 'Pruebas personales', '${b.tests} pruebas · ${r('perTest', '15')} pts c/u (máx. ${r('maxTestsPerDay', '3')}/día)', b.testsPoints),
-            const Divider(color: AppTheme.border),
+            Divider(color: AppTheme.border),
             Row(
               children: [
                 Text('Total', style: AppTheme.titleMedium.copyWith(color: AppTheme.grey)),

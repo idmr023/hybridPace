@@ -84,7 +84,7 @@ class _AutoStepsCardState extends State<AutoStepsCard> {
           builder: (context, steps, _) {
             return Row(
               children: [
-                const Icon(Icons.directions_walk, color: AppTheme.tertiary),
+                Icon(Icons.directions_walk, color: AppTheme.tertiary),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(

@@ -198,6 +198,25 @@ function climb({ mountain, days = [], gearSince = {}, idleBefore = 0 }) {
   };
 }
 
+/**
+ * Último día en que entrenar evita que el avatar empiece a bajar (para el aviso
+ * de la app), o null si no hay nada que avisar: ya hizo cumbre, ya está bajando,
+ * no tiene altura que perder o la semana acaba antes.
+ *   state     salida de climb(), con los días de hoy incluidos
+ *   dayKeys   los 7 días de la semana, de lunes a domingo
+ */
+function lastRestDay({ mountain, state, todayKey, dayKeys }) {
+  if (state.summited || state.fatigued) return null;
+  if (state.frac <= campFloor(zonesOf(mountain), state.peak) + 1e-9) return null;
+  const today = dayKeys.indexOf(todayKey);
+  // Hoy activo (idle 0): descansa REST_DAYS días enteros desde mañana. Si no,
+  // ya gastó `idleDays` y hoy es uno más.
+  const left = REST_DAYS - state.idleDays + (state.todayActive ? 1 : 0);
+  const key = dayKeys[today + left];
+  // Lo que se baja al acabar el domingo ya no cuenta: el lunes cambia el cerro.
+  return today < 0 || !key || key === dayKeys[dayKeys.length - 1] ? null : key;
+}
+
 /** Forma del avatar (0 a 4) según los días con actividad de los últimos 28. */
 function bodyStage(activeDays) {
   const d = Math.max(0, activeDays || 0);
@@ -220,5 +239,5 @@ function rankClimbers(climbers) {
 module.exports = {
   DAY_CAP, FULL_DAY_POINTS, NO_GEAR_FACTOR, REST_DAYS, SLIDE, DUEL_BONUS, MAX_DUEL_BONUS, SUMMIT_REWARD,
   DAY_POINTS, GEAR, ZONE_KINDS, MOUNTAINS,
-  mountainForWeek, zonesOf, zoneAt, gearFor, dayPoints, advance, campFloor, climb, bodyStage, rankClimbers,
+  mountainForWeek, zonesOf, zoneAt, gearFor, dayPoints, advance, campFloor, climb, lastRestDay, bodyStage, rankClimbers,
 };
