@@ -57,6 +57,7 @@ const OWNED = {
   Shoe: 'user',
   StepEntry: 'user',
   StravaState: 'user',
+  SummitStop: 'user',
   TrainingPlan: 'user',
   TrainingProfile: 'user',
   TrainingSession: 'user',

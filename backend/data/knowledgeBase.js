@@ -132,7 +132,7 @@ Haz **1–2 sesiones de calidad por semana**, nunca días seguidos.`,
 | Z4 | 80–90 % | pocas palabras | umbral, intervalos |
 | Z5 | 90–100 % | sin aliento | sprints |
 
-En **Explorar → Entrenamiento** puedes guardar tu FC máx y en reposo para un análisis más fino.`,
+En **Menú → Entrenar → Entrenamiento** puedes guardar tu FC máx y en reposo para un análisis más fino.`,
   },
   {
     id: 'cadencia-tecnica',
@@ -213,7 +213,7 @@ Los estiramientos estáticos largos mejor **después**, no antes de correr rápi
 - No pongas dos sesiones duras seguidas.
 - Señales de exceso: pulso en reposo más alto de lo normal, mal sueño, piernas pesadas varios días, desgano. Si aparecen, toma 2–3 días suaves.
 
-En **Explorar → Entrenamiento** el análisis de carga (ACWR/TSB) te avisa si estás subiendo demasiado rápido.`,
+En **Menú → Entrenar → Entrenamiento** el análisis de carga (ACWR/TSB) te avisa si estás subiendo demasiado rápido.`,
   },
   {
     id: 'agujetas',
@@ -495,20 +495,21 @@ Consejo: activa "sin restricción de batería" cuando la app lo pida para que el
     title: 'Monedero de pasos y tienda',
     tags: ['monedero', 'saldo', 'tienda', 'comprar', 'skins', 'portadas', 'stickers', 'moneda'],
     questions: ['para que sirven mis pasos', 'como compro en la tienda', 'cuanto saldo tengo', 'como gano pasos', 'cuanto me dan por correr'],
-    answer: `Tus pasos registrados son **moneda**: el saldo sube con tus pasos (máximo por día entre retos) y con **cada actividad**: correr 1.500 por km, trail 1.800, montaña 1.500, bici 300, natación 4.000 y gimnasio 500 por entrenamiento. Al correr se paga por km y no por los pasos de esa salida, para no cobrar dos veces la misma distancia. Lo gastas en la **tienda**: skins y estelas del Sprint, portadas premium y packs de stickers. También sirve para **apostar** en retos. Lo ves en **Explorar → Monedero**, con el detalle en *¿Cómo se gana?*.`,
+    answer: `Tus pasos registrados son **moneda**: el saldo sube con tus pasos (máximo por día entre retos) y con **cada actividad**: correr 1.500 por km, trail 1.800, montaña 1.500, bici 300, natación 4.000 y gimnasio 500 por entrenamiento. Al correr se paga por km y no por los pasos de esa salida, para no cobrar dos veces la misma distancia. Lo gastas en la **tienda**: equipo, ropa y estela para tu avatar de la montaña, portadas premium y packs de stickers. También sirve para **apostar** en retos. Lo ves en **Menú → Jugar y compartir → Billetera**, con el detalle en *¿Cómo se gana?*.`,
   },
   {
     id: 'app-cumbre',
     category: 'app',
     title: 'La Expedición: la montaña de la semana',
     tags: ['expedicion', 'cumbre', 'cerro', 'montana', 'competencia', 'avatar', 'equipo', 'abrigo', 'crampones', 'cuerda', 'amigos', 'escalar'],
-    questions: ['que es la expedicion', 'como subo la montana', 'que es la cumbre', 'como subo el cerro', 'para que sirve el equipo', 'por que mi avatar baja', 'por que subo lento', 'donde veo a mis amigos en la expedicion'],
-    answer: `**La Expedición** (en Hoy o en Menú → Jugar y compartir) es una montaña del Perú distinta cada semana que subes **entrenando**: pasos, correr, trail, bici, natación, gimnasio y pruebas.
+    questions: ['que es la expedicion', 'como subo la montana', 'que es la cumbre', 'como subo el cerro', 'para que sirve el equipo', 'por que mi avatar baja', 'por que subo lento', 'donde veo a mis amigos en la expedicion', 'que son las paradas', 'como paso una parada', 'quien gana la expedicion'],
+    answer: `**La Expedición** (en Hoy, arriba) es una montaña del Perú distinta cada semana que subes **entrenando**: pasos, correr, trail, bici, natación, gimnasio, pruebas, duelos y cumplir tu plan. Gana quien llega primero, y si subes por tu cuenta también cobras.
 - Un día sube como mucho el **20 %** de la montaña: la cumbre pide constancia (unos **5 días activos**), no un solo día enorme.
+- En el camino hay **paradas**. Para seguir eliges: un reto corto moviéndote de verdad (saltar, marchar en tu sitio o aguantar en un pie, con el celular en la mano) o una tarea de la app (crear un afiche, anotar lo que comes, una prueba…). Mientras esperas no pierdes nada: lo que entrenes se guarda y lo subes al pasar.
 - Cada tramo (calor, lluvia, frío, nieve, pared) pide una **pieza** que compras con pasos en la billetera. El equipo **no te hace más rápido**: sin la pieza subes **a la mitad** en ese tramo.
 - Puedes descansar **2 días**. Desde el tercero sin entrenar, tu avatar se cansa y **baja un 4 % al día**, nunca por debajo del último campamento.
-- Ves a tus amigos (o a tu grupo de liga) cada uno a su altura: puedes **animarlos** o **retarlos**. Ganar un duelo da un empujón extra; perder no te baja.
-- Todos pueden hacer cumbre: plantas tu bandera y cobras **3.000 pasos**.
+- Compites **con tus amigos** o **con gente de tu nivel**: puedes animarlos o retarlos. Ganar un duelo da un empujón extra; perder no te baja.
+- Todos pueden hacer cumbre: plantas tu bandera y cobras **3.000 pasos**, y los tres primeros suman 2.000, 1.000 o 500 más.
 - El cuerpo de tu avatar sigue tus últimos 28 días: más días activos, más en forma.`,
   },
   {
@@ -534,13 +535,15 @@ Consejo: activa "sin restricción de batería" cuando la app lo pida para que el
 - Si te quedas sin datos, los puntos se guardan y se suben al volver la señal.`,
   },
   {
-    id: 'app-sprint-ligas',
+    id: 'app-ligas',
     category: 'app',
-    title: 'Juego Sprint y ligas semanales',
-    tags: ['sprint', 'juego', 'ligas', 'liga', 'ranking', 'leaderboard', 'intentos', 'divisiones'],
-    questions: ['como juego sprint', 'como funcionan las ligas', 'como consigo intentos'],
-    answer: `- **Sprint:** juego dentro de **Explorar**. Cada **2.000 pasos** de hoy = 1 intento; con ≥ 8.000 pasos tienes **escudo**.
-- **Ligas:** cada semana compites en un grupo por puntos; los mejores **ascienden** de división y los últimos descienden. Se cierran el domingo (hora de Lima).`,
+    title: 'Ligas y puntos de nivel',
+    tags: ['ligas', 'liga', 'ranking', 'puesto', 'divisiones', 'bronce', 'plata', 'oro', 'nivel', 'sprint', 'juego'],
+    questions: ['como funcionan las ligas', 'donde veo mi liga', 'como subo de liga', 'que paso con el juego sprint'],
+    answer: `La liga y **La Expedición** ahora son lo mismo: una sola competencia.
+- Tu **liga** sale de tu nivel: cada 10 niveles, una (Bronce, Plata, Oro, Platino, Diamante, Leyenda). Tu nivel sube con todo lo que entrenas.
+- En la montaña, toca **Puestos → De mi nivel** para ver a gente de tu liga. El domingo por la noche (hora de Lima) los primeros **suman** puntos de nivel y los últimos, o quien no entrenó, **pierden** algunos.
+- El juego **Sprint** ya no está: ahora los retos se hacen de verdad en las **paradas** de la montaña. Lo que compraste para Sprint viste a tu avatar y pinta su camino.`,
   },
   {
     id: 'app-sos',
@@ -549,7 +552,7 @@ Consejo: activa "sin restricción de batería" cuando la app lo pida para que el
     tags: ['sos', 'emergencia', 'seguridad', 'whatsapp', 'caida', 'accidente', 'contactos', 'ayuda', 'inactividad'],
     questions: ['como funciona el sos', 'como aviso si me pasa algo', 'como agrego contactos de emergencia', 'detecta caidas'],
     answer: `🆘 **SOS mientras corres:**
-- Agrega hasta **3 contactos** en **Explorar → Seguridad SOS**.
+- Agrega hasta **3 contactos** en **Menú → Entrenar → Seguridad**.
 - En la carrera, el botón **SOS** abre WhatsApp con tu **ubicación (Google Maps)** y el **enlace en vivo** para que te sigan.
 - Si activas la **detección automática**, la app te pregunta *"¿Estás bien?"* cuando detecta una **caída** (acelerómetro) o que llevas **X minutos sin moverte**. Si no respondes en 30 s, avisa sola a tus contactos y a tus espectadores.`,
   },
@@ -569,7 +572,7 @@ Consejo: activa "sin restricción de batería" cuando la app lo pida para que el
     title: 'Coach de maratón: perfil, check-in del domingo y bitácora del running',
     tags: ['coach', 'check-in', 'veredicto', 'lesion', 'dolor', 'rodilla', 'tobillo', 'fc suave', 'semana tipo', 'hoja', 'importar plan', 'bitacora'],
     questions: ['como funciona el check-in', 'como registro mis lesiones', 'como importo mi plan', 'como decide el coach', 'que pasa si me duele'],
-    answer: `🏃 En **Explorar → Coach de maratón**:
+    answer: `🏃 En **Menú → Entrenar → Plan de carrera**:
 
 - **Mi perfil**: marcas, lesiones (zona, lado, diagnóstico, qué las empeora), FC máx y tu **rango suave en ppm** (si tu suave es 140–155, la app no lo trata como "zona 3"), sueño, objetivo, ritmos, **semana tipo** (qué día es calidad, fondo, gym), días especiales, aprendizajes y nutrición.
 - **Check-in del domingo**: la app junta sola tu Entrenamiento (ACWR, CTL/ATL/TSB, VDOT), tus sesiones, el riesgo de Mi progreso, km vs plan y zapatillas. Tú pones el **dolor 0–10** de cada lesión, sueño, si estás enfermo y las carreras de la semana siguiente.
@@ -584,7 +587,7 @@ Consejo: activa "sin restricción de batería" cuando la app lo pida para que el
     title: 'Plan de entrenamiento con calendario',
     tags: ['plan', 'calendario', 'carrera objetivo', 'maraton', 'media maraton', '10k', '5k', 'hoy toca', 'semanas'],
     questions: ['como hago un plan', 'como preparo mi carrera', 'que me toca hoy', 'como se marcan las sesiones'],
-    answer: `📅 En **Explorar → Plan de carrera** eliges **5K, 10K, 21K o 42K**, la **fecha** y cuántos **días por semana** puedes correr. Armo el plan semana a semana (base → construcción → afinamiento) con rodajes, series, tempo y fondo.
+    answer: `📅 En **Menú → Entrenar → Plan de carrera** eliges **5K, 10K, 21K o 42K**, la **fecha** y cuántos **días por semana** puedes correr. Armo el plan semana a semana (base → construcción → afinamiento) con rodajes, series, tempo y fondo.
 
 - Al abrir la app verás **"Hoy toca"**.
 - Si corres ese día con el tracking, la sesión se **marca sola** ✅.
@@ -596,7 +599,7 @@ Consejo: activa "sin restricción de batería" cuando la app lo pida para que el
     title: 'Clubes, feed y retos solidarios',
     tags: ['club', 'clubes', 'grupo', 'equipo', 'amigos', 'feed', 'reacciones', 'solidario', 'causa', 'donacion', 'salida grupal'],
     questions: ['como creo un club', 'como me uno a un club', 'que es el reto solidario', 'donde veo las carreras de mis amigos'],
-    answer: `👥 **Clubes** (Explorar → Clubes): crea uno y comparte el **código**. Tienen **ranking del mes**, **meta colectiva** de km, **salidas grupales** y ves quién está **corriendo en vivo**.
+    answer: `👥 **Clubes** (Menú → Mi gente → Clubes): crea uno y comparte el **código**. Tienen **ranking del mes**, **meta colectiva** de km, **salidas grupales** y ves quién está **corriendo en vivo**.
 
 💚 **Reto solidario:** el club elige una **causa** y una meta de km; los km de todos suman (ej. *"1 km = 1 sol para el albergue"*).
 
@@ -610,7 +613,7 @@ Consejo: activa "sin restricción de batería" cuando la app lo pida para que el
     questions: ['cuando cambio mis zapatillas', 'cuantos km duran las zapatillas', 'como registro mis zapatillas'],
     answer: `👟 Las zapatillas de running duran **600–800 km** (menos si pesas más o corres en asfalto). Después la espuma pierde amortiguación y sube el riesgo de lesión.
 
-En **Explorar → Zapatillas** registra las tuyas: cada carrera suma km a la **activa**. Te aviso a los **600 km** y te recomiendo cambiarlas a los **800 km**.`,
+En **Menú → Entrenar → Zapatillas** registra las tuyas: cada carrera suma km a la **activa**. Te aviso a los **600 km** y te recomiendo cambiarlas a los **800 km**.`,
   },
   {
     id: 'app-clima',
@@ -650,7 +653,7 @@ Si el micrófono no está disponible, al tocarlo te leo el resumen completo.`,
     title: 'Dashboard de progreso y riesgo de lesión',
     tags: ['progreso', 'dashboard', 'estadisticas', 'km por semana', 'tendencia', 'acwr', 'lesion', 'carga', 'hora favorita'],
     questions: ['donde veo mi progreso', 'que es el acwr', 'como se calcula el riesgo de lesion', 'estoy mejorando'],
-    answer: `📈 En **Explorar → Mi progreso** ves **km por semana**, la **tendencia de tu ritmo**, tu **ACWR** (carga de 7 días ÷ media de 28 días), en qué **meses** y a qué **hora** corres más.
+    answer: `📈 En **Menú → Mi cuerpo → Mi panel** ves **km por semana**, la **tendencia de tu ritmo**, tu **ACWR** (carga de 7 días ÷ media de 28 días), en qué **meses** y a qué **hora** corres más.
 
 ⚠️ **Riesgo de lesión:** si tu carga de la semana sube **más de 30 %** frente a tu media y además tu ritmo **empeora**, te aviso (señal de fatiga). Ideal: subir ≤ 10 % por semana y ACWR entre 0.8 y 1.3.`,
   },

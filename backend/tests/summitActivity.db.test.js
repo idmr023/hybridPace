@@ -9,6 +9,7 @@ const SkillAttempt = require('../models/SkillAttempt');
 const TrackingSession = require('../models/TrackingSession');
 const TrainingSession = require('../models/TrainingSession');
 const Duel = require('../models/Duel');
+const DailyCheck = require('../models/DailyCheck');
 const Wallet = require('../models/Wallet');
 const Friendship = require('../models/Friendship');
 const S = require('../utils/summit');
@@ -44,17 +45,21 @@ test('La Expedición junta la actividad real por persona y día de Lima', { skip
   await raw(SkillAttempt, { user: ana._id, createdAt: new Date('2027-01-06T16:30:00Z') });
   await raw(Duel, { status: 'done', winner: 'rival', challenger: { user: ana._id }, rival: { user: beto._id }, updatedAt: new Date('2027-01-05T18:00:00Z') });
 
+  await raw(DailyCheck, { user: ana._id, date: '2027-01-05', status: 'done' });
+  await raw(DailyCheck, { user: beto._id, date: '2027-01-05', status: 'skipped' });
+
   const days = await summit.activityByDay([ana._id, beto._id], '2026-12-20', NOW);
   const a = days.get(String(ana._id));
   assert.equal(a.get('2027-01-04').steps, 15000);
   assert.deepEqual(a.get('2027-01-05').km, { run: 5.2, ride: 20 });
-  assert.equal(a.get('2027-01-05').duelWins, 0);
+  assert.deepEqual([a.get('2027-01-05').duelWins, a.get('2027-01-05').duels, a.get('2027-01-05').checks], [0, 1, 1]);
+  assert.equal(days.get(String(beto._id)).get('2027-01-05').checks, 0);
   assert.deepEqual([a.get('2027-01-06').workouts, a.get('2027-01-06').games, a.get('2027-01-06').tests], [1, 1, 1]);
   assert.equal(days.get(String(beto._id)).get('2027-01-05').duelWins, 1);
 
   const data = await summit.getCurrent(ana._id, NOW);
   assert.equal(data.climbers[0].name, 'Ana');
-  assert.ok(Math.abs(data.climbers.find((c) => c.name === 'Beto').frac - S.DUEL_BONUS) < 1e-9);
+  assert.ok(Math.abs(data.climbers.find((c) => c.name === 'Beto').frac - (S.DUEL_BONUS + (S.DAY_POINTS.perDuel / S.FULL_DAY_POINTS) * S.DAY_CAP)) < 1e-9); // jugarlo suma y ganarlo empuja
   assert.ok(data.me.frac > 0.2);
 
   // Cumbre del domingo 3, cobrada en la semana del 4: se paga una sola vez.

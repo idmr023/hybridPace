@@ -13,6 +13,9 @@ const Friendship = require('../models/Friendship');
 const LeagueGroup = require('../models/LeagueGroup');
 const Wallet = require('../models/Wallet');
 const SummitCheer = require('../models/SummitCheer');
+const SummitStop = require('../models/SummitStop');
+const DailyCheck = require('../models/DailyCheck');
+const NutritionDay = require('../models/NutritionDay');
 const leagues = require('../services/leagueService');
 const wallet = require('../services/walletService');
 const summit = require('../services/summitService');
@@ -31,8 +34,8 @@ const chain = (value) => {
 const NOW = new Date('2027-01-06T20:00:00Z');
 const stepDate = (d) => new Date(2027, 0, d);
 
-function setup(t, { friends = [], group = [], users, steps = [], workouts = [], live = [], sessions = [], duels = [], wallets = [], sent = [], received = [] }) {
-  const calls = { created: [], ops: [] };
+function setup(t, { friends = [], group = [], users, steps = [], workouts = [], live = [], sessions = [], duels = [], wallets = [], sent = [], received = [], checks = [], stops = [], done = 0, result = null }) {
+  const calls = { created: [], ops: [], stops: [], users: [] };
   const swap = (obj, name, fn) => {
     const original = obj[name];
     obj[name] = fn;
@@ -51,6 +54,13 @@ function setup(t, { friends = [], group = [], users, steps = [], workouts = [], 
   swap(Duel, 'find', () => chain(duels));
   swap(Wallet, 'find', () => chain(wallets));
   swap(SummitCheer, 'find', (filter) => chain(filter.from ? sent : received));
+  swap(DailyCheck, 'find', () => chain(checks));
+  swap(SummitStop, 'find', () => chain(stops));
+  swap(SummitStop, 'create', async (doc) => { calls.stops.push(doc); stops.push(doc); });
+  swap(SummitStop, 'insertMany', async (docs) => { calls.stops.push(...docs); });
+  swap(User, 'updateOne', async (_f, u) => { calls.users.push(u.$set); });
+  for (const M of [NutritionDay, SkillAttempt, DailyCheck, SummitCheer, Duel]) swap(M, 'countDocuments', async () => calls.done ?? done);
+  swap(leagues, 'pendingResult', async () => result);
   swap(SummitCheer, 'create', async (doc) => { calls.created.push(doc); });
   swap(wallet, 'applyOp', async (_user, op) => { calls.ops.push(op); return { applied: true, balance: 9000 }; });
   return calls;
@@ -198,4 +208,148 @@ test('animar: solo a quien sube en mi montaña, y una vez al día', async (t) =>
   assert.equal(calls.created[0].week, '2027-W01');
   SummitCheer.create = async () => { const e = new Error('dup'); e.code = 11000; throw e; };
   await assert.rejects(() => summit.cheer(me, ana, NOW), /Ya lo animaste/);
+});
+
+// ───── Paradas, premio por puesto y tabla única ─────
+
+const allGear = Object.keys(S.GEAR).map((g) => ({ t: 'purchase', r: g, at: new Date('2026-12-01T12:00:00Z') }));
+const full = (u, ...days) => days.map((d) => ({ _id: { u, d: stepDate(d) }, steps: 15000 }));
+const WEEK = leagues.weekInfo(NOW).key;
+const MOUNTAIN = S.mountainForWeek(leagues.weekInfo(NOW).start);
+
+test('en una parada se espera sin perder nada, y al pasarla se sube de golpe', async (t) => {
+  const me = id();
+  const second = MOUNTAIN.stops[1].at;
+  const calls = setup(t, {
+    users: [{ _id: me, displayName: 'Yo', summitStopsFrom: '2026-W50' }],
+    steps: full(me, 4, 5, 6), // tres días llenos: 60 % de la montaña
+    wallets: [{ user: me, ops: allGear }],
+  });
+  const at = await summit.getCurrent(me, NOW, { stops: true });
+  assert.equal(at.me.stop.index, 0);
+  assert.equal(at.me.stop.title, MOUNTAIN.stops[0].title);
+  assert.equal(at.me.stop.goal, S.GAMES[MOUNTAIN.stops[0].game].goal);
+  assert.ok(at.me.frac < MOUNTAIN.stops[0].at && at.me.frac > MOUNTAIN.stops[0].at - 0.01);
+  assert.ok(at.me.stop.waitingM > 0);
+  assert.equal(at.me.trainBy, null);
+  assert.deepEqual(at.mountain.stops.map((s) => s.passed), MOUNTAIN.stops.map(() => false));
+
+  await assert.rejects(summit.passStop(me, { stop: 1, how: 'game' }, NOW), /ya la pasaste/);
+  const after = await summit.passStop(me, { stop: 0, how: 'game' }, NOW);
+  assert.deepEqual(calls.stops.map((s) => [s.stop, s.how, s.week, s.day]), [[0, 'game', WEEK, '2027-01-06']]);
+  assert.ok(after.me.frac > at.me.frac + 0.1);
+  assert.equal(after.mountain.stops[0].passed, true);
+  if (second <= 0.6) assert.equal(after.me.stop.index, 1);
+  else assert.ok(Math.abs(after.me.frac - 0.6) < 1e-9 && after.me.stop === null);
+});
+
+test('la tarea de la parada pide haberla hecho; el afiche lo sabe la app', async (t) => {
+  const me = id();
+  const calls = setup(t, {
+    users: [{ _id: me, displayName: 'Yo', summitStopsFrom: '2026-W50' }],
+    steps: full(me, 4, 5, 6), wallets: [{ user: me, ops: allGear }],
+  });
+  const { task } = (await summit.getCurrent(me, NOW, { stops: true })).me.stop;
+  assert.ok(S.TASKS[task.id]);
+  await assert.rejects(summit.passStop(me, { stop: 0, how: 'otra' }, NOW), /no es de esta parada/);
+  if (task.id !== 'poster') {
+    await assert.rejects(summit.passStop(me, { stop: 0, how: task.id }, NOW), /Todavía falta/);
+    calls.done = 5;
+  }
+  await summit.passStop(me, { stop: 0, how: task.id }, NOW);
+  assert.equal(calls.stops[0].how, task.id);
+});
+
+test('quien actualiza la app a mitad de semana no baja; quien no la tiene no se detiene', async (t) => {
+  const me = id();
+  const old = id();
+  const calls = setup(t, {
+    friends: [{ a: me, b: old }],
+    users: [{ _id: me, displayName: 'Yo' }, { _id: old, displayName: 'Ana' }],
+    steps: [...full(me, 4, 5, 6), ...full(old, 4, 5, 6)],
+    wallets: [{ user: me, ops: allGear }, { user: old, ops: allGear }],
+  });
+  const before = await summit.getCurrent(me, NOW); // app anterior
+  assert.equal(before.me.stop, null);
+  assert.deepEqual(before.mountain.stops, []);
+  const now = await summit.getCurrent(me, NOW, { stops: true });
+  assert.equal(now.me.frac, before.me.frac);
+  assert.deepEqual(calls.users, [{ summitStopsFrom: WEEK }]);
+  assert.ok(calls.stops.length >= 1 && calls.stops.every((s) => s.how === 'before'));
+  assert.ok(Math.abs(now.climbers.find((c) => c.name === 'Ana').frac - 0.6) < 1e-9);
+});
+
+test('ganar: primero quien llega antes; el mismo día, quien planta antes', async (t) => {
+  const me = id(); const ana = id(); const beto = id(); const caro = id();
+  const friday = new Date('2027-01-08T20:00:00Z');
+  const planted = { t: 'summit_reward', k: `summit:${WEEK}`, r: MOUNTAIN.key, at: new Date('2027-01-08T15:00:00Z') };
+  const calls = setup(t, {
+    friends: [{ a: me, b: ana }, { a: me, b: beto }, { a: me, b: caro }],
+    users: [me, ana, beto, caro].map((_id, i) => ({ _id, displayName: ['Yo', 'Ana', 'Beto', 'Caro'][i] })),
+    steps: [...full(me, 4, 5, 6, 7, 8), ...full(ana, 4, 5, 6, 7, 8), ...full(beto, 4, 5, 6, 7, 8), ...full(caro, 4)],
+    wallets: [{ user: me, ops: allGear }, { user: ana, ops: [...allGear, planted] }, { user: beto, ops: allGear }],
+  });
+  const data = await summit.getCurrent(me, friday);
+  assert.equal(data.climbers[0].name, 'Ana');
+  assert.equal(data.me.placeBonus, S.PLACE_BONUS[1]); // Ana ya plantó; Beto todavía no
+  const res = await summit.claim(me, friday);
+  assert.deepEqual([res.position, res.racers, res.bonus, res.reward], [2, 4, 1000, S.SUMMIT_REWARD + 1000]);
+  assert.equal(calls.ops[0].amount, S.SUMMIT_REWARD + 1000);
+});
+
+test('subiendo en solitario también se cobra, sin premio por puesto', async (t) => {
+  const me = id();
+  setup(t, { users: [{ _id: me, displayName: 'Yo' }], steps: full(me, 4, 5, 6, 7, 8), wallets: [{ user: me, ops: allGear }] });
+  const res = await summit.claim(me, new Date('2027-01-08T20:00:00Z'));
+  assert.deepEqual([res.bonus, res.reward], [0, S.SUMMIT_REWARD]);
+});
+
+test('todo suma: cumplir el plan, jugar un duelo, y lo comprado en la tienda se ve', async (t) => {
+  const me = id(); const ana = id();
+  setup(t, {
+    friends: [{ a: me, b: ana }],
+    users: [{ _id: me, displayName: 'Yo' }, { _id: ana, displayName: 'Ana' }],
+    checks: [{ user: me, date: '2027-01-05' }],
+    duels: [{ winner: 'rival', challenger: { user: me }, rival: { user: ana }, updatedAt: new Date('2027-01-06T15:00:00Z') }],
+    wallets: [{ user: ana, ops: [], equipped: { skin: 'skin_oro', trail: 'trail_fuego' } }, { user: me, ops: [], equipped: { skin: 'skin_classic' } }],
+  });
+  const data = await summit.getCurrent(me, NOW);
+  assert.equal(data.me.points, S.DAY_POINTS.perCheck + S.DAY_POINTS.perDuel);
+  const her = data.climbers.find((c) => c.name === 'Ana');
+  assert.equal(her.points, S.DAY_POINTS.perDuel);
+  assert.ok(her.frac > data.me.frac); // el duelo ganado empuja más
+  assert.deepEqual([her.look.outfit, her.trail], ['skin_oro', 'trail_fuego']);
+  assert.equal(data.me.look.outfit, undefined);
+});
+
+test('con muchos amigos, la app nueva también ve a la gente de su nivel', async (t) => {
+  const me = id(); const friends = Array.from({ length: 6 }, id); const other = id();
+  setup(t, {
+    friends: friends.map((f) => ({ a: me, b: f })), group: [me, other, friends[0]],
+    users: [me, ...friends, other].map((_id, i) => ({ _id, displayName: `P${i}`, summitStopsFrom: '2026-W50' })),
+    result: { finalRank: 2, pointsDelta: 250 },
+  });
+  const data = await summit.getCurrent(me, NOW, { stops: true });
+  const by = Object.fromEntries(data.climbers.map((c) => [c.id, c]));
+  assert.equal(by[String(other)].isRival, true);
+  assert.equal(by[String(friends[0])].isRival && by[String(friends[0])].isFriend, true);
+  assert.equal(by[String(friends[1])].isRival, false);
+  assert.equal(data.me.isRival, false);
+  assert.equal(data.group.size, 3);
+  assert.equal(data.result.pointsDelta, 250);
+});
+
+test('la tabla con gente de tu nivel usa la altura de la montaña', async (t) => {
+  const a = id(); const b = id(); const c = id();
+  // Mucho en un solo día sube menos que tres días parejos.
+  setup(t, { users: [{ _id: a }, { _id: b }, { _id: c }], steps: [{ _id: { u: a, d: stepDate(4) }, steps: 30000 }, ...full(b, 4, 5, 6)] });
+  const week = leagues.weekInfo(NOW);
+  const states = await summit.raceStates([a, b, c], week, NOW);
+  const order = S.rankClimbers([a, b, c].map((i) => ({ id: String(i), ...states.get(String(i)) }))).map((r) => r.id);
+  assert.equal(order[0], String(b));
+  assert.equal(order[1], String(a));
+  assert.equal(states.get(String(c)).points, 0);
+  // Con la semana cerrada se calcula hasta el domingo inclusive.
+  const closed = await summit.raceStates([b], week, new Date('2027-01-20T12:00:00Z'));
+  assert.equal(closed.get(String(b)).idleDays, 4);
 });

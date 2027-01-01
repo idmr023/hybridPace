@@ -62,6 +62,8 @@ const userSchema = new mongoose.Schema({
   },
   // Tema de la app elegido en Menú → Jugar y compartir → Temas (utils/appTheme.js). Sin valor =
   // el clásico.
+  // Semana desde la que le tocan las paradas de La Expedición (apps que las tienen).
+  summitStopsFrom: { type: String, default: undefined },
   theme: { type: String, enum: APP_THEMES, default: undefined },
   xp: {
     type: Number,

@@ -169,3 +169,42 @@ test('aspecto del avatar: solo índices dentro de cada paleta', () => {
   assert.deepEqual(lookOf({}), DEFAULT_LOOK);
   assert.deepEqual(lookOf({ look: { color: 3 } }), { ...DEFAULT_LOOK, color: 3 });
 });
+
+test('cada montaña tiene una parada al final de cada tramo menos el último', () => {
+  for (const m of S.MOUNTAINS) {
+    assert.deepEqual(m.stops.map((s) => s.at), m.zones.slice(0, -1).map((z) => z.to), m.key);
+    assert.equal(new Set(m.stops.map((s) => s.game)).size, m.stops.length, `${m.key} repite juego`);
+    for (const s of m.stops) assert.ok(S.GAMES[s.game] && s.title && s.text);
+  }
+});
+
+test('la tarea de cada parada cambia por semana, no se repite y respeta lo que usa la cuenta', () => {
+  const monday = new Date('2027-01-04T05:00:00Z');
+  const seen = new Set();
+  for (let w = 0; w < 12; w++) {
+    const weekStart = new Date(monday.getTime() + w * 7 * 86400000);
+    const ids = [0, 1, 2].map((stop) => S.taskFor({ weekStart, stop, features: ['steps', 'nutrition'], company: 5 }));
+    assert.equal(new Set(ids).size, 3);
+    ids.forEach((i) => seen.add(i));
+    for (const stop of [0, 1, 2]) {
+      const gym = S.taskFor({ weekStart, stop, features: ['gym'], company: 0 });
+      assert.ok(['poster', 'checkin'].includes(gym)); // siempre hay una que se puede hacer a solas
+    }
+  }
+  assert.equal(seen.size, Object.keys(S.TASKS).length);
+});
+
+test('premio por puesto: solo con competencia y solo el podio', () => {
+  assert.deepEqual([1, 2, 3, 4].map((p) => S.placeBonus(p, 5)), [2000, 1000, 500, 0]);
+  assert.equal(S.placeBonus(1, 2), 0);
+});
+
+test('llega arriba el día que pasa la última parada, no el que juntó los puntos', () => {
+  const mountain = S.MOUNTAINS[0];
+  const state = { frac: 1, peak: 1, summited: true, summitDay: '2027-01-08', altitudeM: mountain.summitM };
+  const passed = { 0: '2027-01-05', 1: '2027-01-06', 2: '2027-01-09' };
+  assert.equal(S.applyStops({ mountain, state, passed }).summitDay, '2027-01-09');
+  const waiting = S.applyStops({ mountain, state, passed: { 0: '2027-01-05' } });
+  assert.deepEqual([waiting.stop, waiting.summited, waiting.summitDay], [1, false, null]);
+  assert.ok(waiting.waitingM > 0);
+});

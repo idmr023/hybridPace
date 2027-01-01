@@ -17,14 +17,14 @@ const ACTIVITY_CREDIT_FROM = '2026-12-30';
 // ───────────── Catálogo (definido en el servidor, precios en pasos) ─────────────
 // slot: hueco equipable ('skin' | 'trail'); los demás tipos solo se desbloquean.
 const CATALOG = [
-  // Sprint: equipaciones del corredor
-  { id: 'skin_classic', type: 'skin', slot: 'skin', name: 'Clásica', description: 'Equipación azul de serie', price: 0 },
+  // Ropa del avatar (nació con el juego Sprint; ahora viste al de La Expedición)
+  { id: 'skin_classic', type: 'skin', slot: 'skin', name: 'Clásica', description: 'La ropa que elegiste para tu avatar', price: 0 },
   { id: 'skin_fuego', type: 'skin', slot: 'skin', name: 'Fuego', description: 'Camiseta roja y zapatillas naranjas', price: 5000 },
   { id: 'skin_oceano', type: 'skin', slot: 'skin', name: 'Océano', description: 'Turquesa con detalles blancos', price: 5000 },
   { id: 'skin_selva', type: 'skin', slot: 'skin', name: 'Selva', description: 'Verde esmeralda de trail running', price: 8000 },
   { id: 'skin_neon', type: 'skin', slot: 'skin', name: 'Neón', description: 'Magenta fluorescente para correr de noche', price: 15000 },
   { id: 'skin_oro', type: 'skin', slot: 'skin', name: 'Oro olímpico', description: 'Dorado de campeón', price: 25000 },
-  // Sprint: estelas
+  // Estelas: pintan el camino que ya subiste en la montaña
   { id: 'trail_chispas', type: 'trail', slot: 'trail', name: 'Chispas', description: 'Estela de chispas doradas', price: 6000 },
   { id: 'trail_fuego', type: 'trail', slot: 'trail', name: 'Fuego', description: 'Estela de llamas', price: 9000 },
   { id: 'trail_arcoiris', type: 'trail', slot: 'trail', name: 'Arcoíris', description: 'Estela multicolor', price: 12000 },

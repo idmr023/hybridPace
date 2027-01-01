@@ -17,6 +17,7 @@ const TrackingSession = require('../models/TrackingSession');
 const SkillAttempt = require('../models/SkillAttempt');
 const User = require('../models/User');
 const { tierForLevel, getUserXpData, weeklyPointsDelta } = require('./xpService');
+const { rankClimbers } = require('../utils/summit');
 
 const TIMEZONE = 'America/Lima';
 const TZ_OFFSET_MS = -5 * 60 * 60 * 1000; // Lima = UTC-5 todo el año
@@ -33,6 +34,10 @@ const DIVISIONS = [
   { index: 5, key: 'leyenda', name: 'Leyenda', color: '#A855F7' },
 ];
 const MAX_DIVISION = DIVISIONS.length - 1;
+
+// Desde esta semana el puesto lo da la montaña (quien va más alto, y arriba
+// quien llegó antes), no una suma de puntos aparte. Ver docs/EXPEDICION.md.
+const RACE_FROM = '2027-W01';
 
 const MAX_GROUP_SIZE = 20;
 const MAX_ZONE = 5; // máximo de ascensos / descensos por grupo
@@ -231,21 +236,26 @@ function zoneFor(rank, size, division, points) {
 }
 
 // memberships: documentos LeagueMembership de un grupo.
-async function rankGroup(group, memberships, week) {
+async function rankGroup(group, memberships, week, now = new Date()) {
   const cacheKey = String(group._id);
   const cached = standingsCache.get(cacheKey);
   if (CACHE_MS > 0 && cached && Date.now() - cached.at < CACHE_MS && cached.size === memberships.length) {
     return cached.rows;
   }
-  const points = await computePoints(memberships.map((m) => m.user), week);
-  const rows = memberships
-    .map((m) => ({ membership: m, breakdown: points.get(String(m.user)) || emptyBreakdown() }))
-    .sort((a, b) => (b.breakdown.total - a.breakdown.total)
-      || (new Date(a.membership.joinedAt) - new Date(b.membership.joinedAt))
-      || String(a.membership.user).localeCompare(String(b.membership.user)));
+  const ids = memberships.map((m) => m.user);
+  const race = week.key >= RACE_FROM;
+  const [points, states] = await Promise.all([
+    computePoints(ids, week),
+    // require aquí: summitService también usa este servicio.
+    race ? require('./summitService').raceStates(ids, week, now) : null,
+  ]);
+  let rows = memberships.map((m) => ({ id: String(m.user), membership: m, breakdown: points.get(String(m.user)) || emptyBreakdown(), ...(states && states.get(String(m.user))) }));
+  rows = race ? rankClimbers(rows) : rows.sort((a, b) => (b.breakdown.total - a.breakdown.total)
+    || (new Date(a.membership.joinedAt) - new Date(b.membership.joinedAt))
+    || a.id.localeCompare(b.id));
   rows.forEach((r, i) => {
     r.rank = i + 1;
-    r.zone = zoneFor(r.rank, rows.length, group.division, r.breakdown.total);
+    r.zone = zoneFor(r.rank, rows.length, group.division, Math.max(r.breakdown.total, r.points || 0));
   });
   if (CACHE_MS > 0) {
     if (standingsCache.size > 500) standingsCache.clear();
@@ -266,7 +276,7 @@ async function finalizeGroup(groupId, now) {
   if (week.end > now) return; // la semana aún no termina
 
   standingsCache.delete(String(group._id));
-  const rows = await rankGroup(group, memberships, week);
+  const rows = await rankGroup(group, memberships, week, now);
   const users = new Map((await User.find({ _id: { $in: rows.map((r) => r.membership.user) } }).select('level xp').lean())
     .map((u) => [String(u._id), u]));
   for (const r of rows) {
@@ -277,7 +287,7 @@ async function finalizeGroup(groupId, now) {
     // result:null → idempotente: un resultado ya congelado nunca se reescribe
     const res = await LeagueMembership.updateOne(
       { _id: r.membership._id, result: null },
-      { $set: { finalPoints: r.breakdown.total, finalRank: r.rank, result, nextDivision: group.division, pointsDelta } },
+      { $set: { finalPoints: r.points ?? r.breakdown.total, finalRank: r.rank, result, nextDivision: group.division, pointsDelta } },
     );
     if (res.modifiedCount && pointsDelta) {
       await User.updateOne({ _id: r.membership.user }, { $inc: { rankAdjust: pointsDelta, xp: pointsDelta } });
@@ -374,11 +384,18 @@ function resultPayload(m) {
   };
 }
 
+/** Resultado de la última semana cerrada que la persona aún no vio, o null. */
+async function pendingResult(userId, now) {
+  return resultPayload(await LeagueMembership.findOne({
+    user: userId, weekStart: { $lt: weekInfo(now).start }, result: { $ne: null }, resultSeen: false,
+  }).sort({ weekStart: -1 }));
+}
+
 async function getCurrent(userId, now) {
   const { membership, week } = await ensureMembership(userId, now);
   const group = await LeagueGroup.findById(membership.group);
   const memberships = await LeagueMembership.find({ group: group._id });
-  const rows = await rankGroup(group, memberships, week);
+  const rows = await rankGroup(group, memberships, week, now);
 
   const users = await User.find({ _id: { $in: memberships.map((m) => m.user) } })
     .select('username displayName avatar level').lean();
@@ -401,9 +418,6 @@ async function getCurrent(userId, now) {
   });
   const me = standings.find((s) => s.isMe) || null;
 
-  const pending = await LeagueMembership.findOne({
-    user: userId, weekStart: { $lt: week.start }, result: { $ne: null }, resultSeen: false,
-  }).sort({ weekStart: -1 });
 
   const zones = zoneCounts(standings.length, group.division);
   return {
@@ -425,7 +439,7 @@ async function getCurrent(userId, now) {
     pointsRules: POINTS,
     me,
     standings,
-    pendingResult: resultPayload(pending),
+    pendingResult: await pendingResult(userId, now),
   };
 }
 
@@ -473,6 +487,7 @@ module.exports = {
   zoneFor,
   finalizeGroup,
   ensureMembership,
+  pendingResult,
   getCurrent,
   getHistory,
   ackResult,
