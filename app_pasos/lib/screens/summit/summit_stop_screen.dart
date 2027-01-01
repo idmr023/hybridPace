@@ -426,7 +426,7 @@ class _SummitStopScreenState extends State<SummitStopScreen> with TickerProvider
     final up = after?.me == null || _data.me == null ? 0 : after!.me!.altitudeM - _data.me!.altitudeM;
     final seconds = _watch.elapsed.inSeconds;
     return ListView(children: [
-      _scene(height: (MediaQuery.sizeOf(context).height * 0.34).clamp(160.0, 320.0)),
+      _scene(height: (MediaQuery.sizeOf(context).height * 0.46).clamp(160.0, 420.0)),
       Padding(
         padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

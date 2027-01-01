@@ -6,6 +6,7 @@ import 'package:app_pasos/services/summit_api.dart';
 import 'package:app_pasos/services/summit_live.dart';
 import 'package:app_pasos/utils/summit_3d.dart';
 import 'package:app_pasos/utils/summit_place.dart';
+import 'package:app_pasos/widgets/summit_3d_view.dart';
 import 'package:app_pasos/widgets/summit_hero.dart';
 import 'package:app_pasos/widgets/climber_avatar.dart';
 import 'package:app_pasos/utils/summit_text.dart';
@@ -503,6 +504,25 @@ void main() {
       for (final id in ['ana', 'beto']) {
         expect(find.byKey(ValueKey('climber_$id')), findsOneWidget);
       }
+    });
+
+    testWidgets('si subo mientras me miran, la cámara sube conmigo', (tester) async {
+      Widget at(double frac) {
+        final json = _state(suffering: false);
+        json['climbers'] = [json['me'] = _climber('me', 'Iván', frac, me: true)];
+        final s = SummitState.fromJson(json);
+        return SizedBox(width: 390, height: 520, child: SummitMountain3D(mountain: s.mountain, climbers: s.climbers, onTap: (_) {}));
+      }
+
+      await _open(tester, Scaffold(body: at(0.5)), size: const Size(390, 760));
+      expect(find.text('Ver toda'), findsOneWidget);
+      // Pasar una parada puede subirme un buen trecho de golpe.
+      await tester.pumpWidget(MaterialApp(home: Scaffold(body: at(0.85))));
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(MaterialApp(home: Scaffold(body: at(0.99))));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('climber_me')), findsOneWidget);
+      expect(find.text('Ver toda'), findsOneWidget);
     });
 
     testWidgets('tocar a alguien en la montaña abre su ficha y se le puede dar ánimo', (tester) async {

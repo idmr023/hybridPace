@@ -126,6 +126,8 @@ class _SummitMountain3DState extends State<SummitMountain3D> with SingleTickerPr
 
   /// Ya movió la montaña: sobra la ayuda.
   bool _moved = false;
+  late SummitView _was; // dónde estaba yo con los datos anteriores
+  double _level = 0;
   double _pinch = 1;
 
   @override
@@ -145,13 +147,14 @@ class _SummitMountain3DState extends State<SummitMountain3D> with SingleTickerPr
   void didUpdateWidget(SummitMountain3D old) {
     super.didUpdateWidget(old);
     if (old.mountain == widget.mountain && old.climbers == widget.climbers) return;
-    final near = _view.distanceTo(_mine) < 0.3;
+    final near = _view.distanceTo(_was) < 0.3;
+    final rise = _level;
     _build();
     if (widget.still) {
       _view = _stillView;
     } else if (old.mountain.key != widget.mountain.key || near) {
       // Si me estaba mirando y subí, la cámara sube conmigo.
-      _goTo(_mine, const Duration(milliseconds: 900));
+      _goTo(_mine, Duration(milliseconds: _level - rise > 0.02 ? 1600 : 900));
     }
   }
 
@@ -175,6 +178,7 @@ class _SummitMountain3DState extends State<SummitMountain3D> with SingleTickerPr
       zoneColor: _place.zone,
     );
     final me = widget.climbers.indexWhere((c) => c.isMe);
+    _level = me < 0 ? 0 : widget.climbers[me].frac;
     _angles = climberAngles(_shape, [for (final c in widget.climbers) c.frac], me: me < 0 ? null : me, spacing: 0.09, heightGap: 0.13, lean: SummitView.side);
     final needed = {for (final z in m.zones) if (z.gear != null) z.gear!.id};
     _feet = [];
@@ -191,6 +195,7 @@ class _SummitMountain3DState extends State<SummitMountain3D> with SingleTickerPr
         lean: c.fatigued ? 0.3 : 0,
       ));
     }
+    _was = _mine;
   }
 
   // ───── Cámara ─────
