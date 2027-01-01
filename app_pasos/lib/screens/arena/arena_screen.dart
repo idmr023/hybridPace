@@ -242,7 +242,7 @@ class _ArenaScreenState extends State<ArenaScreen> {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(overall == null ? 'Sin nivel aún' : 'Nivel general: ${overall['name']}', style: AppTheme.titleMedium),
                     const SizedBox(height: 2),
-                    Text('Supera tu marca en cada prueba para subir de Bronce a Leyenda. Cada prueba suma 15 pts a tu liga (máx. 3 al día).',
+                    Text('Supera tu marca en cada prueba para subir de Bronce a Leyenda. Cada prueba también te sube en La Expedición (máx. 3 al día).',
                         style: AppTheme.bodySmall.copyWith(color: AppTheme.grey)),
                   ]),
                 ),

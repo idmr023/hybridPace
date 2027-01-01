@@ -44,6 +44,10 @@ class MainShell extends StatefulWidget {
   final int initialTab;
   const MainShell({super.key, this.initialTab = 0});
 
+  /// Pide una pestaña desde una pantalla de encima, que está fuera de
+  /// [MainShellScope]: después hay que cerrar esa pantalla.
+  static final request = ValueNotifier<int?>(null);
+
   static const tabHome = 0;
   static const tabRun = 1;
   static const tabGym = 2;
@@ -217,6 +221,7 @@ class _MainShellState extends State<MainShell>
 
   @override
   void dispose() {
+    MainShell.request.removeListener(_onRequest);
     CoachReminders.instance.tapped.removeListener(_onReminderTap);
     _fade.dispose();
     super.dispose();
@@ -261,6 +266,14 @@ class _MainShellState extends State<MainShell>
     });
     SharedPreferences.getInstance().then((p) => _lastTrain ??= p.getInt(_trainKey)).ignore();
     CoachReminders.instance.tapped.addListener(_onReminderTap);
+    MainShell.request.addListener(_onRequest);
+  }
+
+  void _onRequest() {
+    final tab = MainShell.request.value;
+    if (tab == null || !mounted) return;
+    MainShell.request.value = null;
+    _goToTab(tab);
   }
 
   /// Tocar un recordatorio del coach: su pestañita (donde pregunta "¿cómo te

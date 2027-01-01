@@ -96,12 +96,12 @@ Future<void> doReps(WidgetTester tester, FakeSource cam, int n) async {
 }
 
 void main() {
-  testWidgets('pantalla de duelos: liga, puntos en juego, récord e historial', (tester) async {
+  testWidgets('pantalla de duelos: nivel, puntos en juego, récord e historial', (tester) async {
     await tester.pumpWidget(MaterialApp(home: DuelsScreen(api: FakeApi())));
     await tester.pumpAndSettle();
-    expect(find.text('Liga Plata · nivel 12'), findsOneWidget);
+    expect(find.text('Plata · nivel 12'), findsOneWidget);
     expect(find.text('Cada duelo: ±650 puntos de rango'), findsOneWidget);
-    expect(find.text('3 retos de tu liga esperan rival'), findsOneWidget);
+    expect(find.text('3 retos de tu nivel esperan rival'), findsOneWidget);
     await tester.scrollUntilVisible(find.textContaining('30 vs 22'), 200, scrollable: find.byType(Scrollable).first);
     expect(find.textContaining('30 vs 22 · Lu · +650 puntos'), findsOneWidget);
   });

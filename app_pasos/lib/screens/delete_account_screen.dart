@@ -27,7 +27,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
     'Tu perfil, tus pasos, tu nivel y tus recompensas.',
     'Tus carreras con su recorrido GPS, tus entrenamientos y tus récords.',
     'Tus rutinas, planes, peso, medidas, nutrición y conversaciones con el coach.',
-    'Tu lugar en clubes, ligas y retos. Si un club queda vacío, se borra con sus eventos.',
+    'Tu lugar en clubes, retos y La Expedición. Si un club queda vacío, se borra con sus eventos.',
   ];
 
   @override

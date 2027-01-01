@@ -10,7 +10,20 @@ class ClimberLook {
   final int hairColor;
   final int color;
 
-  const ClimberLook({this.skin = 1, this.face = 0, this.hair = 1, this.hairColor = 0, this.color = 0});
+  /// Ropa comprada en la tienda (`skin_*`): va por encima del color elegido. Solo
+  /// la manda el servidor con cada escalador; no se guarda con el aspecto.
+  final String? outfit;
+
+  const ClimberLook({this.skin = 1, this.face = 0, this.hair = 1, this.hairColor = 0, this.color = 0, this.outfit});
+
+  /// Color de cada ropa de la tienda (backend: walletService.CATALOG, tipo skin).
+  static const outfits = <String, Color>{
+    'skin_fuego': Color(0xFFEF4444),
+    'skin_oceano': Color(0xFF14B8A6),
+    'skin_selva': Color(0xFF10B981),
+    'skin_neon': Color(0xFFEC4899),
+    'skin_oro': Color(0xFFFFD166),
+  };
 
   static const skins = <Color>[
     Color(0xFFF6D7BD),
@@ -48,7 +61,7 @@ class ClimberLook {
 
   Color get skinColor => skins[skin.clamp(0, skins.length - 1)];
   Color get hairTint => hairColors[hairColor.clamp(0, hairColors.length - 1)];
-  Color get clothes => colors[color.clamp(0, colors.length - 1)];
+  Color get clothes => outfits[outfit] ?? colors[color.clamp(0, colors.length - 1)];
 
   factory ClimberLook.fromJson(dynamic json) {
     if (json is! Map) return const ClimberLook();
@@ -63,6 +76,7 @@ class ClimberLook {
       hair: pick('hair', hairCount, 1),
       hairColor: pick('hairColor', hairColors.length, 0),
       color: pick('color', colors.length, 0),
+      outfit: outfits.containsKey(json['outfit']) ? json['outfit'] as String : null,
     );
   }
 
@@ -74,6 +88,7 @@ class ClimberLook {
         hair: hair ?? this.hair,
         hairColor: hairColor ?? this.hairColor,
         color: color ?? this.color,
+        outfit: outfit,
       );
 
   @override
@@ -83,8 +98,9 @@ class ClimberLook {
       other.face == face &&
       other.hair == hair &&
       other.hairColor == hairColor &&
-      other.color == color;
+      other.color == color &&
+      other.outfit == outfit;
 
   @override
-  int get hashCode => Object.hash(skin, face, hair, hairColor, color);
+  int get hashCode => Object.hash(skin, face, hair, hairColor, color, outfit);
 }

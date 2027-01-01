@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../config/theme.dart';
 import '../models/app_features.dart';
+import '../models/user.dart';
 import '../providers/auth_provider.dart';
 import '../providers/challenge_provider.dart';
 import '../providers/route_provider.dart';
@@ -14,12 +15,13 @@ import '../widgets/home_challenges.dart';
 import '../widgets/home_places.dart';
 import '../widgets/motion.dart';
 import '../widgets/player_avatar.dart';
-import '../widgets/summit_home_card.dart';
-import '../widgets/theme_scene.dart';
+import '../widgets/summit_hero.dart';
 import '../widgets/today_card.dart';
+import '../widgets/ui_kit.dart';
 import '../services/app_places.dart';
 import 'main_shell.dart';
 import 'menu_screen.dart';
+import 'panel/coach_panel_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -28,9 +30,9 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-/// «Hoy» tiene un solo trabajo: decirte qué toca y dejarte empezar. Debajo, tu
-/// club, la expedición y lo que más usas; lo demás está en Menú. Ver
-/// docs/INICIO.md.
+/// «Hoy»: la montaña de portada y, enseguida, lo que te hace subirla: qué toca
+/// entrenar hoy. Debajo, tus atletas (si eres coach), tu club y lo que más usas;
+/// lo demás está en Menú. Ver docs/INICIO.md.
 class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   final _challengesKey = GlobalKey<HomeChallengesState>();
 
@@ -38,6 +40,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    SummitLive.instance.loadRivals();
   }
 
   @override
@@ -90,12 +93,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             child: CustomScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
-                SliverToBoxAdapter(child: _buildHeader(user)),
-                // Lo primero: qué toca hoy.
+                SliverToBoxAdapter(child: SummitHero(header: (_, ink) => _buildHeader(user, ink))),
+                // A un toque, siempre: qué toca entrenar hoy.
                 const SliverToBoxAdapter(child: TodayCard()),
+                if (user?.isCoach ?? false) SliverToBoxAdapter(child: Appear(index: 1, child: _coachRow())),
                 // Modo club: lo del team, enseguida.
                 if (user?.club != null) SliverToBoxAdapter(child: Appear(index: 1, child: ClubHomeCard(club: user!.club!))),
-                const SliverToBoxAdapter(child: Appear(index: 2, child: SummitHomeCard())),
                 if (friends) SliverToBoxAdapter(child: HomeChallenges(key: _challengesKey)),
                 const SliverToBoxAdapter(child: Appear(index: 3, child: HomePlaces())),
                 const SliverToBoxAdapter(child: SizedBox(height: 96)),
@@ -107,45 +110,45 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
-  Widget _buildHeader(user) {
-    const days = ['LUNES', 'MARTES', 'MIÉRCOLES', 'JUEVES', 'VIERNES', 'SÁBADO', 'DOMINGO'];
-    const months = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC'];
+  /// Quien entrena a otros: su panel, sin buscarlo en el Menú.
+  Widget _coachRow() => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+        child: RowGroup(children: [
+          NavRow(
+            key: const ValueKey('home-coach'),
+            icon: Icons.assignment_ind_outlined,
+            title: 'Mis atletas',
+            subtitle: 'Sus planes, su carga y qué cumplieron',
+            onTap: () => pushScreen(context, const CoachHomeScreen()),
+          ),
+        ]),
+      );
+
+  Widget _buildHeader(User? user, Color ink) {
+    const days = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+    const months = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
     final now = DateTime.now();
-    final scene = AppTheme.palette.scene.isNotEmpty;
-    final greeting = Padding(
-      // Con paisaje, el saludo va en el cielo y las montañas asoman debajo.
-      padding: EdgeInsets.fromLTRB(20, 20, 16, scene ? 64 : 4),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('${days[now.weekday - 1]} ${now.day} ${months[now.month - 1]}', style: AppTheme.labelLarge),
-                const SizedBox(height: 4),
-                Text('Hola, ${user?.displayName ?? 'atleta'}', style: AppTheme.displayMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
-              ],
-            ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 12, 12, 6),
+      child: Row(children: [
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Hola, ${user?.displayName ?? 'atleta'}', style: AppTheme.headlineLarge.copyWith(color: ink), maxLines: 1, overflow: TextOverflow.ellipsis),
+            Text('${days[now.weekday - 1]} ${now.day} de ${months[now.month - 1]}', style: AppTheme.bodyMedium.copyWith(color: ink)),
+          ]),
+        ),
+        Semantics(
+          button: true,
+          label: 'Mi cuenta',
+          child: InkResponse(
+            onTap: () {
+              MainShellScope.of(context)?.goToTab(MainShell.tabProfile);
+              MenuScreen.open.value = PlaceGroup.account;
+            },
+            child: Padding(padding: const EdgeInsets.all(4), child: PlayerAvatar(radius: 22, avatarType: user?.avatar ?? 'runner', displayName: null)),
           ),
-          Semantics(
-            button: true,
-            label: 'Mi cuenta',
-            child: InkResponse(
-              onTap: () {
-                MainShellScope.of(context)?.goToTab(MainShell.tabProfile);
-                MenuScreen.open.value = PlaceGroup.account;
-              },
-              child: Padding(padding: const EdgeInsets.all(4), child: PlayerAvatar(radius: 22, avatarType: user?.avatar ?? 'runner', displayName: null)),
-            ),
-          ),
-        ],
-      ),
+        ),
+      ]),
     );
-    if (!scene) return greeting;
-    return Stack(children: [
-      Positioned.fill(top: 40, child: ThemeScene(palette: AppTheme.palette)),
-      greeting,
-    ]);
   }
 }

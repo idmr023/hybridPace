@@ -5,13 +5,13 @@ import 'package:app_pasos/screens/summit/summit_share_screen.dart';
 import 'package:app_pasos/services/summit_api.dart';
 import 'package:app_pasos/services/summit_live.dart';
 import 'package:app_pasos/utils/summit_3d.dart';
-import 'package:app_pasos/utils/summit_layout.dart';
 import 'package:app_pasos/utils/summit_place.dart';
-import 'package:app_pasos/widgets/summit_home_card.dart';
+import 'package:app_pasos/widgets/summit_hero.dart';
 import 'package:app_pasos/widgets/climber_avatar.dart';
-import 'package:app_pasos/widgets/summit_mountain.dart';
+import 'package:app_pasos/utils/summit_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 Map<String, dynamic> _gear(String id, String name, {bool owned = false, bool neededNow = false}) =>
     {'id': id, 'name': name, 'description': 'Para su tramo', 'price': 6000, 'owned': owned, 'neededNow': neededNow};
@@ -41,7 +41,7 @@ Map<String, dynamic> _climber(String id, String name, double frac, {bool me = fa
       ...extra,
     };
 
-Map<String, dynamic> _state({bool canClaim = false, bool suffering = true}) {
+Map<String, dynamic> _state({bool canClaim = false, bool suffering = true, bool claimed = false, Map<String, dynamic>? gate}) {
   final me = _climber('me', 'Iván', canClaim ? 1 : 0.31, me: true, extra: {
     'position': canClaim ? 1 : 2,
     'suffering': suffering && !canClaim,
@@ -57,32 +57,32 @@ Map<String, dynamic> _state({bool canClaim = false, bool suffering = true}) {
         {'kind': 'nieve', 'label': 'Nieve', 'from': 0.5, 'to': 0.8, 'fromM': 4909, 'toM': 6024, 'gear': _gear('gear_crampones', 'Crampones')},
         {'kind': 'pared', 'label': 'Pared empinada', 'from': 0.8, 'to': 1, 'fromM': 6024, 'toM': 6768, 'gear': _gear('gear_cuerda', 'Cuerda')},
       ],
+      'stops': [
+        for (final (i, at) in const [0.25, 0.5, 0.8].indexed) {'index': i, 'at': at, 'atM': 4000, 'title': 'Grieta $i', 'game': 'jump', 'passed': i == 0},
+      ],
     },
     'next': {'key': 'cerro_blanco', 'name': 'Gran Duna', 'place': 'Nazca', 'kind': 'duna', 'gear': [_gear('gear_gorro', 'Gorro y cantimplora'), _gear('gear_cuerda', 'Cuerda', owned: true)]},
     'me': {
       ...me,
-      'warnings': suffering && !canClaim
-          ? [
-              {'kind': 'gear', 'gear': 'gear_abrigo', 'text': 'Sin abrigo tu avatar tirita y sube a la mitad en el tramo de frío.'},
-            ]
-          : [],
+      'stop': gate,
       'todayFilled': 0.5,
       'restLeft': 2,
       'reward': 3000,
-      'canClaim': canClaim,
-      'claimed': false,
+      'canClaim': canClaim && !claimed,
+      'claimed': claimed,
     },
     'climbers': [
       _climber('ana', 'Ana', 0.62, friend: true),
       me,
-      _climber('beto', 'Beto', 0, extra: {'position': 3, 'fatigued': true, 'idleDays': 4}),
+      _climber('beto', 'Beto', 0, friend: true, extra: {'position': 3, 'fatigued': true, 'idleDays': 4}),
+      _climber('zoe', 'Zoe', 0, extra: {'position': 4, 'isRival': true}),
     ],
+    'group': {'size': 2, 'promote': 1, 'demote': 0},
     'gear': [_gear('gear_abrigo', 'Abrigo', neededNow: suffering && !canClaim), _gear('gear_crampones', 'Crampones', owned: true), _gear('gear_cuerda', 'Cuerda')],
-    'rival': canClaim ? null : {'id': 'ana', 'name': 'Ana', 'gapM': 1152},
     'cheers': [
       {'name': 'Ana', 'at': '2027-01-06T20:00:00Z'},
     ],
-    'rules': {'dayCap': 0.2, 'noGearFactor': 0.5, 'restDays': 2, 'slide': 0.04, 'duelBonus': 0.03, 'maxDuelBonus': 5, 'reward': 3000},
+    'rules': {'fullDayPoints': 150, 'placeBonus': [2000, 1000, 500], 'dayCap': 0.2, 'noGearFactor': 0.5, 'restDays': 2, 'slide': 0.04, 'duelBonus': 0.03, 'maxDuelBonus': 5, 'reward': 3000},
   };
 }
 
@@ -95,10 +95,14 @@ class _FakeApi extends SummitApi {
   @override
   Future<SummitState> current() async => SummitState.fromJson(state);
   @override
-  Future<int> claim({bool lastWeek = false}) async {
+  Future<SummitPrize> claim({bool lastWeek = false}) async {
     lastWeek ? lastClaims++ : claims++;
-    return 3000;
+    return lastWeek ? const SummitPrize(reward: 3000) : const SummitPrize(reward: 4000, bonus: 1000, position: 2, racers: 4);
   }
+
+  final seen = <String>[];
+  @override
+  Future<void> seenResult(String week) async => seen.add(week);
 
   @override
   Future<void> cheer(String userId) async => cheered.add(userId);
@@ -112,18 +116,18 @@ Future<void> _open(WidgetTester tester, Widget screen, {Size size = const Size(4
   await tester.pumpAndSettle();
 }
 
-/// Sube la hoja de detalles.
-Future<void> _details(WidgetTester tester) async {
-  await tester.tap(find.byKey(const ValueKey('summitDetails')));
-  await tester.pumpAndSettle();
-}
-
 Future<void> _tapKey(WidgetTester tester, String key) async {
   await tester.tap(find.byKey(ValueKey(key)));
   await tester.pumpAndSettle();
 }
 
 void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    SummitLive.instance.rivals.value = null;
+    SummitLive.instance.state.value = null;
+  });
+
   group('aspecto del avatar', () {
     test('lee solo índices válidos y vuelve al de serie con lo demás', () {
       expect(ClimberLook.fromJson(null), const ClimberLook());
@@ -131,6 +135,13 @@ void main() {
           const ClimberLook(skin: 5, face: 4, hair: 0, hairColor: 5, color: 5));
       expect(ClimberLook.fromJson({'skin': 99, 'face': -1, 'color': 'rojo'}), const ClimberLook());
       expect(ClimberLook.fromJson(const ClimberLook(color: 3).toJson()), const ClimberLook(color: 3));
+    });
+
+    test('la ropa de la tienda va por encima del color elegido y no se guarda', () {
+      final look = ClimberLook.fromJson({'color': 2, 'outfit': 'skin_oro'});
+      expect(look.clothes, ClimberLook.outfits['skin_oro']);
+      expect(look.toJson().containsKey('outfit'), isFalse);
+      expect(ClimberLook.fromJson({'color': 2, 'outfit': 'skin_rara'}).clothes, ClimberLook.colors[2]);
     });
 
     test('las paletas tienen el mismo tamaño que en el servidor', () {
@@ -186,39 +197,6 @@ void main() {
       await tester.pump();
       expect(look.hair, 0);
       expect(find.byKey(const ValueKey('look_hairColor_0')), findsNothing);
-    });
-  });
-
-  group('geometría de la montaña', () {
-    const layout = SummitLayout(size: Size(360, 440));
-
-    test('la base queda abajo, la cumbre arriba y el sendero dentro del dibujo', () {
-      expect(layout.yOf(0), layout.baseY);
-      expect(layout.yOf(1), layout.peakY);
-      expect(layout.yOf(0.5), closeTo((layout.baseY + layout.peakY) / 2, 0.001));
-      for (var i = 0; i <= 20; i++) {
-        final p = layout.trail(i / 20);
-        expect((p.dx - layout.centerX).abs(), lessThanOrEqualTo(layout.halfWidthAt(i / 20)));
-      }
-      expect(layout.trail(1).dx, closeTo(layout.centerX, 0.001));
-    });
-
-    test('veinte escaladores a la misma altura no se tapan', () {
-      final spots = layout.place(List.filled(20, 0.0));
-      for (var i = 0; i < spots.length; i++) {
-        expect(spots[i].dx, inInclusiveRange(layout.avatar.width / 2, 360 - layout.avatar.width / 2));
-        expect(spots[i].dy, layout.baseY);
-      }
-      // En 360 px caben 15 sin tocarse; los demás se aprietan, pero nadie queda
-      // exactamente encima de otro.
-      expect(spots.map((p) => p.dx.round()).toSet().length, 20);
-    });
-
-    test('cada uno queda a su altura y en el orden recibido', () {
-      final spots = layout.place([0.2, 1, 0.6]);
-      expect(spots[1].dy, lessThan(spots[2].dy));
-      expect(spots[2].dy, lessThan(spots[0].dy));
-      expect(spots[1].dy, layout.peakY);
     });
   });
 
@@ -306,7 +284,7 @@ void main() {
       for (final e in server.entries) {
         final p = SummitPlace.of(e.key, e.value);
         expect(p.key, e.key);
-        expect(p.zones.keys, containsAll(summitZoneColors.keys));
+        expect(p.zones.keys, containsAll(['base', 'calor', 'lluvia', 'frio', 'nieve', 'pared']));
       }
       expect({for (final p in SummitPlace.all) p.sky.last}.length, server.length);
       expect({for (final p in SummitPlace.all) p.ground}.length, server.length);
@@ -335,17 +313,103 @@ void main() {
     expect(summitReminderAt(at(null), DateTime(2027, 1, 6)), isNull);
   });
 
-  testWidgets('la tarjeta de Inicio dice cuánto llevo subido', (tester) async {
-    addTearDown(SummitLive.instance.clear);
-    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: SingleChildScrollView(child: SummitHomeCard()))));
-    expect(find.text('La Expedición'), findsOneWidget);
-    SummitLive.instance.update(SummitState.fromJson(_state()));
-    await tester.pump();
-    expect(find.text('Expedición Huascarán'), findsOneWidget);
-    expect(find.textContaining('Vas al 31 %.'), findsOneWidget);
-    SummitLive.instance.update(SummitState.fromJson(_state(canClaim: true)));
-    await tester.pump();
-    expect(find.textContaining('Cobra tu premio'), findsOneWidget);
+  group('la portada de Hoy', () {
+    Widget hero() => MaterialApp(home: Scaffold(body: ListView(children: [SummitHero(header: (_, ink) => Text('Hola', style: TextStyle(color: ink)))])));
+    String line() => (find.byKey(const ValueKey('home-summit-line')).evaluate().single.widget as Text).data!;
+
+    testWidgets('sin datos invita; con datos dice mi puesto y quién va arriba', (tester) async {
+      await tester.pumpWidget(hero());
+      expect(find.text('La Expedición'), findsOneWidget);
+      SummitLive.instance.update(SummitState.fromJson(_state(suffering: false)));
+      await tester.pumpAndSettle();
+      expect(find.text('Expedición Huascarán'), findsOneWidget);
+      expect(line(), 'Vas 2.º de 3. Ana va 1.152 metros más arriba.');
+      expect(find.text('TÚ'), findsOneWidget);
+      SummitLive.instance.update(SummitState.fromJson(_state(canClaim: true)));
+      await tester.pumpAndSettle();
+      expect(line(), '¡Llegaste a la cima! Planta tu bandera.');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('dice cuánto subí desde la última vez, solo una vez', (tester) async {
+      SharedPreferences.setMockInitialValues({'summit_seen': 'me|huascaran|4000'});
+      SummitLive.instance.state.value = SummitState.fromJson(_state(suffering: false));
+      await tester.pumpWidget(hero());
+      await tester.pumpAndSettle();
+      expect(line(), 'Subiste 203 m. Vas 2.º de 3.');
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(hero());
+      await tester.pumpAndSettle();
+      expect(line(), startsWith('Vas 2.º'));
+    });
+
+    testWidgets('lo de otra cuenta u otra montaña no cuenta como subida', (tester) async {
+      SharedPreferences.setMockInitialValues({'summit_seen': 'otra|huascaran|3100'});
+      SummitLive.instance.state.value = SummitState.fromJson(_state(suffering: false));
+      await tester.pumpWidget(hero());
+      await tester.pumpAndSettle();
+      expect(line(), startsWith('Vas 2.º'));
+    });
+  });
+
+  group('con quién compito', () {
+    SummitState crew({int friends = 0, int level = 0}) => SummitState.fromJson({
+          ..._state(),
+          'climbers': [
+            for (var i = 0; i < friends; i++) _climber('f$i', 'F$i', 0.9 - i / 100, friend: true),
+            _climber('me', 'Yo', 0.3, me: true),
+            for (var i = 0; i < level; i++) _climber('l$i', 'L$i', 0.2, extra: {'isRival': true}),
+          ],
+        });
+
+    test('con dos amigos o más salen ellos; con menos, gente de mi nivel', () {
+      expect(rivalsShown(crew(friends: 2, level: 5), null), Rivals.friends);
+      expect(rivalsShown(crew(friends: 1, level: 5), null), Rivals.level);
+      expect(rivalsShown(crew(friends: 1, level: 5), Rivals.friends), Rivals.friends);
+      expect(rivalsShown(crew(friends: 3, level: 5), Rivals.level), Rivals.level);
+      // Sin nadie de mi nivel no hay nada que elegir; sin amigos tampoco.
+      expect(rivalsShown(crew(friends: 3), Rivals.level), Rivals.friends);
+      expect(rivalsShown(crew(level: 5), Rivals.friends), Rivals.level);
+      expect(rivalsShown(crew(), null), Rivals.friends);
+    });
+
+    test('en la montaña caben doce: yo, los tres primeros y los más cercanos', () {
+      final all = crew(friends: 20, level: 9);
+      final shown = onMountain([for (final c in all.climbers) c]);
+      expect(shown.length, 12);
+      expect(shown.map((c) => c.id), containsAll(['f0', 'f1', 'f2', 'me', 'f19', 'l0']));
+      expect(shown.map((c) => c.id).toList(), [for (final c in all.climbers) if (shown.contains(c)) c.id]); // en orden
+    });
+  });
+
+  group('la línea que lo resume', () {
+    String line(Map<String, dynamic> s) {
+      final d = SummitState.fromJson(s);
+      return summitLine(d, crewOf(d, null));
+    }
+
+    test('dice lo más importante primero', () {
+      expect(line(_state()), 'Te falta abrigo: estás subiendo a la mitad.');
+      expect(line(_state(gate: {'index': 1, 'title': 'La grieta', 'waitingM': 320, 'game': 'jump', 'goal': 8})), 'Parada: La grieta. Pásala y subes 320 m de golpe.');
+      expect(line({..._state(canClaim: true), 'lastWeek': {'key': 'x', 'mountain': {'name': 'Alpamayo'}, 'reward': 3000}}), contains('semana pasada'));
+      expect(line(_state(canClaim: true, claimed: true)), 'Tu bandera está en la cima. El lunes: Expedición Gran Duna.');
+    });
+
+    test('a solas dice cuánto falta, sin inventar puestos', () {
+      final alone = _state(suffering: false);
+      alone['climbers'] = [alone['me']];
+      expect(line(alone), 'Vas al 31 %. Te faltan 2.565 m para la cima.');
+    });
+
+    test('lo de hoy dice cuánto me sube, con el tope del día', () {
+      final s = SummitState.fromJson(_state(suffering: false)); // ya llevo medio día
+      expect(climbPromise(s, {'kind': 'run', 'km': 2}), 'Hacerlo te sube unos 300 m.');
+      expect(climbPromise(s, {'kind': 'run', 'km': 30}), 'Hacerlo te sube unos 350 m.');
+      expect(climbPromise(s, {'kind': 'gym'}), 'Hacerlo te sube unos 350 m.');
+      expect(climbPromise(s, {'kind': 'rest'}), isNull);
+      expect(climbPromise(null, {'kind': 'run', 'km': 5}), isNull);
+      expect(climbPromise(SummitState.fromJson(_state(gate: {'index': 1})), {'kind': 'run', 'km': 5}), isNull);
+    });
   });
 
   test('el estado se lee del servidor', () {
@@ -355,11 +419,12 @@ void main() {
     expect(s.mountain.zones[1].gear!.id, 'gear_abrigo');
     expect(s.me!.isMe, isTrue);
     expect(s.me!.missingGear, 'gear_abrigo');
-    expect(s.warnings.single.kind, 'gear');
     expect(s.todayFilled, 0.5);
-    expect(s.climbers.length, 3);
-    expect(s.climbers.last.fatigued, isTrue);
-    expect(s.rival!.gapM, 1152);
+    expect(s.climbers.length, 4);
+    expect(s.climbers[2].fatigued, isTrue);
+    expect(s.mountain.stops.map((p) => p.passed), [true, false, false]);
+    expect(s.gate, isNull);
+    expect((s.groupUp, s.groupDown), (1, 0));
     expect(s.next!.gear.map((g) => g.owned), [false, true]);
     expect(s.cheers, ['Ana']);
     expect(summitMeters(6768), '6.768');
@@ -368,109 +433,102 @@ void main() {
   });
 
   group('pantalla', () {
-    testWidgets('muestra la montaña, a todos subiendo, mi estado, el aviso y el equipo', (tester) async {
-      await _open(tester, SummitScreen(api: _FakeApi(_state()), buy: (_, _) async => false));
-      expect(find.byKey(const ValueKey('summitName')), findsOneWidget);
+    Widget screen(SummitApi api) => SummitScreen(api: api, buy: (_, _) async => false);
+
+    testWidgets('solo la montaña, una línea y un botón; puestos y mochila se piden', (tester) async {
+      await _open(tester, screen(_FakeApi(_state())), size: const Size(390, 760));
       expect(find.text('Expedición Huascarán'), findsOneWidget);
-      expect(find.textContaining('QUEDAN 4 DÍAS'), findsOneWidget);
-      expect(find.text('Vas al 31 %. Te faltan 2.565 m para la cima.'), findsOneWidget);
-      expect(find.text('TÚ'), findsOneWidget);
-      await _tapKey(tester, 'summit3dAll');
-      for (final id in ['me', 'ana', 'beto']) {
-        expect(find.byKey(ValueKey('climber_$id')), findsOneWidget);
+      expect(find.text('Quedan 4 días'), findsOneWidget);
+      expect(find.text('Te falta abrigo: estás subiendo a la mitad.'), findsOneWidget);
+      expect(find.byType(FilledButton), findsOneWidget);
+      expect(find.byKey(const ValueKey('summitTrain')), findsOneWidget);
+      // La montaña se lleva más de media pantalla.
+      expect(tester.getSize(find.byKey(const ValueKey('summit3d'))).height, greaterThan(380));
+      expect(find.text('Ana'), findsNothing);
+
+      await _tapKey(tester, 'summitStandings');
+      for (final id in ['ana', 'me', 'beto']) {
+        expect(find.byKey(ValueKey('summitRow_$id')), findsOneWidget);
       }
-      await _details(tester);
-      expect(find.textContaining('Hoy llevas el 50 %'), findsOneWidget);
-      expect(find.byKey(const ValueKey('summitWarning_gear')), findsOneWidget);
-      expect(find.textContaining('sube a la mitad'), findsWidgets);
-      expect(find.byKey(const ValueKey('summitGear_gear_abrigo')), findsOneWidget);
-      expect(find.text('Ana, a 1.152 m'), findsOneWidget);
-      expect(find.text('Gran Duna · duna en Nazca'), findsOneWidget);
-      expect(find.text('Lleva: Gorro y cantimplora, Cuerda ✓'), findsOneWidget);
+      expect(find.byKey(const ValueKey('summitRow_zoe')), findsNothing);
+      expect(find.textContaining('2.000 pasos extra'), findsOneWidget);
       expect(find.byKey(const ValueKey('summitCheers')), findsOneWidget);
-      expect(find.byKey(const ValueKey('summitClaim')), findsNothing);
+      // Gente de mi nivel: cambia la tabla y también la montaña.
+      await _tapKey(tester, 'rivalsLevel');
+      expect(find.byKey(const ValueKey('summitRow_zoe')), findsOneWidget);
+      expect(find.byKey(const ValueKey('summitRow_ana')), findsNothing);
+      expect(find.textContaining('el primer puesto gana puntos de nivel'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('tocar a alguien en la montaña abre su ficha y se le puede animar', (tester) async {
+    testWidgets('sin amigos, los puestos invitan a traer a alguien', (tester) async {
+      final alone = _state();
+      alone['climbers'] = [alone['me']];
+      await _open(tester, screen(_FakeApi(alone)), size: const Size(390, 760));
+      await _tapKey(tester, 'summitStandings');
+      expect(find.byKey(const ValueKey('summitInvite')), findsOneWidget);
+      expect(find.byKey(const ValueKey('rivalsLevel')), findsNothing);
+    });
+
+    testWidgets('abre cerca de mí; un botón muestra toda y me devuelve', (tester) async {
+      await _open(tester, screen(_FakeApi(_state())), size: const Size(390, 760));
+      final me = find.byKey(const ValueKey('climber_me'));
+      expect(tester.getSize(me).height, greaterThan(90)); // de cerca
+      expect(find.byKey(const ValueKey('summit3dHint')), findsOneWidget);
+      expect(find.text('Ver toda'), findsOneWidget);
+
+      await tester.drag(find.byKey(const ValueKey('summit3d')), const Offset(0, 330));
+      await tester.pumpAndSettle();
+      expect(me, findsNothing);
+      expect(find.byKey(const ValueKey('summit3dHint')), findsNothing);
+      expect(find.text('Volver a mí'), findsOneWidget);
+      await _tapKey(tester, 'summit3dView');
+      expect(me, findsOneWidget);
+
+      await _tapKey(tester, 'summit3dView');
+      expect(find.text('Volver a mí'), findsOneWidget);
+      expect(tester.getSize(me).height, lessThan(70));
+      for (final id in ['ana', 'beto']) {
+        expect(find.byKey(ValueKey('climber_$id')), findsOneWidget);
+      }
+    });
+
+    testWidgets('tocar a alguien en la montaña abre su ficha y se le puede dar ánimo', (tester) async {
       final api = _FakeApi(_state());
-      await _open(tester, SummitScreen(api: api, buy: (_, _) async => false));
-      await _tapKey(tester, 'summit3dAll');
+      await _open(tester, screen(api), size: const Size(390, 760));
+      await _tapKey(tester, 'summit3dView');
       await _tapKey(tester, 'climber_ana');
       expect(find.byKey(const ValueKey('climberSheetName')), findsOneWidget);
-      expect(find.byKey(const ValueKey('climberChallenge')), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('climberCheer')));
-      await tester.pumpAndSettle();
+      expect(find.text('Retar'), findsOneWidget);
+      await _tapKey(tester, 'climberCheer');
       expect(api.cheered, ['ana']);
       expect(find.text('Le mandaste ánimo a Ana'), findsOneWidget);
     });
 
-    testWidgets('abre cerca de mí; se recorre con el dedo y «Yo» me devuelve', (tester) async {
-      await _open(tester, SummitScreen(api: _FakeApi(_state()), buy: (_, _) async => false), size: const Size(390, 760));
-      bool on(String key) => tester.widget<Semantics>(find.descendant(of: find.byKey(ValueKey(key)), matching: find.byType(Semantics)).first).properties.selected!;
-      final me = find.byKey(const ValueKey('climber_me'));
-      expect(on('summit3dBack'), isTrue);
-      expect(tester.getSize(me).height, greaterThan(90)); // de cerca
-      expect(find.byKey(const ValueKey('summit3dHint')), findsOneWidget);
-
-      // Subir la mirada: dejo de verme y desaparece la ayuda.
-      await tester.drag(find.byKey(const ValueKey('summit3d')), const Offset(0, 330));
-      await tester.pumpAndSettle();
-      expect(me, findsNothing);
-      expect(on('summit3dBack'), isFalse);
-      expect(find.byKey(const ValueKey('summit3dHint')), findsNothing);
-      await _tapKey(tester, 'summit3dBack');
-      expect(me, findsOneWidget);
-
-      // Girar.
-      await tester.drag(find.byKey(const ValueKey('summit3d')), const Offset(330, 0));
-      await tester.pumpAndSettle();
-      expect(on('summit3dBack'), isFalse);
-
-      // Toda: me veo chico, con todos.
-      await _tapKey(tester, 'summit3dAll');
-      expect(on('summit3dAll'), isTrue);
-      expect(tester.getSize(me).height, lessThan(70));
-      await _tapKey(tester, 'summit3dTop');
-      expect(on('summit3dTop'), isTrue);
+    testWidgets('mi ficha no ofrece animarme ni retarme', (tester) async {
+      await _open(tester, screen(_FakeApi(_state())), size: const Size(390, 760));
+      await _tapKey(tester, 'climber_me');
+      expect(find.text('Iván (tú)'), findsOneWidget);
+      expect(find.byKey(const ValueKey('climberCheer')), findsNothing);
+      expect(find.byKey(const ValueKey('climberChallenge')), findsNothing);
     });
 
-    testWidgets('si alguien va más arriba y no se ve, el botón lleva hasta él', (tester) async {
-      await _open(tester, SummitScreen(api: _FakeApi(_state()), buy: (_, _) async => false), size: const Size(390, 760));
-      expect(find.byKey(const ValueKey('climber_ana')), findsNothing);
-      expect(find.text('Ana, más arriba'), findsOneWidget);
-      await _tapKey(tester, 'summit3dNext');
-      expect(find.byKey(const ValueKey('climber_ana')), findsOneWidget);
-      expect(find.byKey(const ValueKey('summit3dNext')), findsNothing);
-    });
-
-    testWidgets('sin animaciones abre de frente a mí, y en pantalla ancha todo a la vista', (tester) async {
+    testWidgets('en computadora los puestos van al lado, sin abrir nada', (tester) async {
       tester.view.physicalSize = const Size(1280, 800);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(MediaQuery(
         data: const MediaQueryData(size: Size(1280, 800), disableAnimations: true),
-        child: MaterialApp(home: SummitScreen(api: _FakeApi(_state()), buy: (_, _) async => false)),
+        child: MaterialApp(home: screen(_FakeApi(_state()))),
       ));
-      await tester.pump();
-      await tester.pump();
-      await tester.pump();
+      await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('climber_me')), findsOneWidget);
-      expect(find.byKey(const ValueKey('summitStatus')), findsOneWidget); // sin hoja
-      expect(find.byKey(const ValueKey('summitDetails')), findsNothing);
+      expect(find.byKey(const ValueKey('summitRow_ana')), findsOneWidget);
+      expect(find.byKey(const ValueKey('summitStandings')), findsNothing);
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('mi ficha no ofrece animarme ni retarme', (tester) async {
-      await _open(tester, SummitScreen(api: _FakeApi(_state()), buy: (_, _) async => false));
-      await tester.tap(find.byKey(const ValueKey('climber_me')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('climberSheetName')), findsOneWidget);
-      expect(find.text('Iván (tú)'), findsWidgets);
-      expect(find.byKey(const ValueKey('climberCheer')), findsNothing);
-    });
-
-    testWidgets('comprar la pieza que falta desde el aviso recarga la montaña', (tester) async {
+    testWidgets('la pieza que falta se compra desde la mochila y la línea cambia', (tester) async {
       final api = _FakeApi(_state());
       final bought = <String>[];
       await _open(
@@ -483,74 +541,95 @@ void main() {
             return true;
           },
         ),
+        size: const Size(390, 760),
       );
-      await _details(tester);
-      await tester.tap(find.byKey(const ValueKey('summitWarningBuy')));
-      await tester.pumpAndSettle();
+      await _tapKey(tester, 'summitBag');
+      expect(find.text('Te hace falta ahora'), findsOneWidget);
+      expect(find.text('PARA LA PRÓXIMA: GRAN DUNA'), findsOneWidget);
+      await _tapKey(tester, 'summitGear_gear_abrigo');
       expect(bought, ['gear_abrigo']);
-      expect(find.byKey(const ValueKey('summitWarning_gear')), findsNothing);
+      expect(find.text('Te hace falta ahora'), findsNothing);
+      expect(find.textContaining('Vas 2.º de 3'), findsOneWidget);
     });
 
-    testWidgets('en la cumbre se cobra el premio', (tester) async {
+    testWidgets('en la cima: planto mi bandera, me dice el puesto y lo comparto', (tester) async {
       final api = _FakeApi(_state(canClaim: true));
-      await _open(tester, SummitScreen(api: api, buy: (_, _) async => false));
-      expect(find.byKey(const ValueKey('summitRival')), findsNothing);
-      await _details(tester);
-      await tester.tap(find.byKey(const ValueKey('summitClaim')));
-      await tester.pumpAndSettle();
+      await _open(tester, screen(api), size: const Size(390, 760));
+      expect(find.byKey(const ValueKey('summitTrain')), findsNothing);
+      api.state = _state(canClaim: true, claimed: true);
+      await _tapKey(tester, 'summitClaim');
       expect(api.claims, 1);
-      expect(find.textContaining('+3.000 pasos'), findsOneWidget);
+      expect(find.byKey(const ValueKey('summitWon')), findsOneWidget);
+      expect(find.text('Llegaste en el puesto 2 de 4. Ganaste 4.000 pasos, 1.000 de ellos por tu puesto.'), findsOneWidget);
+      await tester.tap(find.text('Listo'));
+      await tester.pumpAndSettle();
+      await _tapKey(tester, 'summitShare');
+      expect(find.byType(SummitPoster), findsOneWidget);
+      expect(find.text('HICE CUMBRE'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
 
-    testWidgets('el premio de la semana pasada se puede cobrar', (tester) async {
+    testWidgets('el premio de la semana pasada se cobra antes que nada', (tester) async {
       final api = _FakeApi({
         ..._state(),
         'lastWeek': {'key': '2026-W53', 'mountain': {'key': 'alpamayo', 'name': 'Alpamayo'}, 'reward': 3000},
       });
-      await _open(tester, SummitScreen(api: api, buy: (_, _) async => false));
-      expect(find.textContaining('hiciste cumbre en Alpamayo'), findsOneWidget);
+      await _open(tester, screen(api), size: const Size(390, 760));
+      expect(find.text('Cobrar 3.000 pasos'), findsOneWidget);
       api.state = _state();
-      await _details(tester);
-      await tester.tap(find.byKey(const ValueKey('summitClaimLast')));
-      await tester.pumpAndSettle();
+      await _tapKey(tester, 'summitClaimLast');
       expect((api.lastClaims, api.claims), (1, 0));
-      expect(find.byKey(const ValueKey('summitLastWeek')), findsNothing);
+      expect(find.byKey(const ValueKey('summitClaimLast')), findsNothing);
+      expect(find.byKey(const ValueKey('summitTrain')), findsOneWidget);
     });
 
-    testWidgets('la cumbre se comparte como afiche', (tester) async {
-      await _open(tester, SummitScreen(api: _FakeApi(_state(canClaim: true)), buy: (_, _) async => false));
-      await _details(tester);
-      await tester.tap(find.byKey(const ValueKey('summitShare')));
-      await tester.pumpAndSettle();
-      expect(find.byType(SummitPoster), findsOneWidget);
-      expect(find.text('HICE CUMBRE'), findsOneWidget);
-      expect(find.byKey(const ValueKey('summitShareNow')), findsOneWidget);
-      expect(tester.takeException(), isNull);
+    testWidgets('cómo quedó la semana pasada se cuenta una sola vez', (tester) async {
+      final api = _FakeApi({..._state(), 'result': {'week': '2026-W53', 'finalRank': 2, 'pointsDelta': 40}});
+      await _open(tester, screen(api), size: const Size(390, 760));
+      expect(find.text('Quedaste en el puesto 2'), findsOneWidget);
+      expect(find.textContaining('Ganaste 40 puntos de nivel.'), findsOneWidget);
+      expect(api.seen, isEmpty);
+      await _tapKey(tester, 'summitResultOk');
+      expect(api.seen, ['2026-W53']);
+      expect(find.byKey(const ValueKey('summitResult')), findsNothing);
     });
 
-    testWidgets('las reglas explican equipo, descanso y duelos con los números del servidor', (tester) async {
-      await _open(tester, SummitScreen(api: _FakeApi(_state()), buy: (_, _) async => false));
-      await tester.tap(find.byKey(const ValueKey('summitRules')));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('sin ella subes al 50 %'), findsOneWidget);
-      expect(find.textContaining('Puedes descansar 2 días'), findsOneWidget);
-      expect(find.textContaining('cobra 3.000 pasos'), findsOneWidget);
+    testWidgets('con una parada, el botón lleva a pasarla', (tester) async {
+      final gate = {'index': 1, 'title': 'La grieta', 'text': 'El hielo se abrió.', 'waitingM': 320, 'game': 'jump', 'goal': 8};
+      await _open(tester, screen(_FakeApi(_state(gate: gate))), size: const Size(390, 760));
+      await _tapKey(tester, 'summitStop');
+      expect(find.byKey(const ValueKey('stop-title')), findsOneWidget);
+      expect(find.text('Saltar 8 veces'), findsOneWidget);
     });
 
-    testWidgets('cabe en 320 px con letra grande', (tester) async {
-      for (final (size, claim) in const [(Size(320, 3600), false), (Size(320, 568), false), (Size(320, 568), true), (Size(640, 360), false)]) {
+    testWidgets('las reglas se explican con los números del servidor', (tester) async {
+      await _open(tester, screen(_FakeApi(_state())), size: const Size(390, 1200));
+      await _tapKey(tester, 'summitRules');
+      expect(find.textContaining('como mucho el 20 %'), findsOneWidget);
+      expect(find.textContaining('parar 2 días seguidos'), findsOneWidget);
+      expect(find.textContaining('da 3.000 pasos'), findsOneWidget);
+    });
+
+    testWidgets('cabe en 320 px con letra al doble, también las hojas', (tester) async {
+      for (final (size, claim) in const [(Size(320, 568), false), (Size(320, 568), true), (Size(640, 360), false)]) {
         tester.view.physicalSize = size;
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);
         await tester.pumpWidget(MediaQuery(
           key: ValueKey('$size$claim'),
-          data: MediaQueryData(size: size, textScaler: const TextScaler.linear(1.6)),
-          child: MaterialApp(home: SummitScreen(api: _FakeApi(_state(canClaim: claim)), buy: (_, _) async => false)),
+          data: MediaQueryData(size: size, textScaler: const TextScaler.linear(2)),
+          child: MaterialApp(home: screen(_FakeApi(_state(canClaim: claim)))),
         ));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull, reason: '$size');
-        await _details(tester);
-        expect(tester.takeException(), isNull, reason: '$size');
+        for (final k in ['summitStandings', 'summitBag', 'summitRules']) {
+          await tester.ensureVisible(find.byKey(ValueKey(k)));
+          await tester.pumpAndSettle();
+          await _tapKey(tester, k);
+          expect(tester.takeException(), isNull, reason: '$size $k');
+          await tester.tapAt(const Offset(10, 4));
+          await tester.pumpAndSettle();
+        }
       }
     });
   });

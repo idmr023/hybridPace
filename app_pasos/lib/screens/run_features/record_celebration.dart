@@ -9,6 +9,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../config/theme.dart';
 import '../../services/medal_image.dart';
 import '../../services/tts_service.dart';
+import '../../services/poster_log.dart';
 import 'rf_common.dart';
 
 /// Récord nuevo devuelto por POST /tracking/:code/close (newRecords).
@@ -85,12 +86,14 @@ class _CelebrationDialogState extends State<_CelebrationDialog> with SingleTicke
       if (save && !kIsWeb) {
         if (!await Gal.hasAccess(toAlbum: true)) await Gal.requestAccess(toAlbum: true);
         await Gal.putImageBytes(bytes, album: 'HybridPace', name: name);
+        PosterLog.made();
         if (mounted) rfSnack(context, 'Medalla guardada en tu galería 🏅');
       } else {
         await Share.shareXFiles(
           [XFile.fromData(bytes, mimeType: 'image/png', name: '$name.png')],
           text: '¡Nuevo récord personal en ${r.label}: ${fmtSec(r.seconds)}! 🏅 #HybridPace',
         );
+        PosterLog.made();
       }
     } catch (e) {
       if (mounted) rfSnack(context, save ? 'No se pudo guardar (permite el acceso a la galería)' : 'No se pudo compartir');

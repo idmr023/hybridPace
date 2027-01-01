@@ -17,6 +17,7 @@ import '../services/coach_reminders.dart';
 import '../services/sport_choice.dart';
 import '../services/summit_live.dart';
 import '../services/today_live.dart';
+import '../utils/summit_text.dart';
 import '../utils/today_text.dart';
 import 'coach_avatar.dart';
 import 'motion.dart';
@@ -144,7 +145,7 @@ class _TodayCardState extends State<TodayCard> {
   Widget build(BuildContext context) {
     final user = context.watch<AuthProvider?>()?.user;
     return ListenableBuilder(
-      listenable: Listenable.merge([_live.state, _live.failed]),
+      listenable: Listenable.merge([_live.state, _live.failed, SummitLive.instance.state]),
       builder: (context, _) {
         final d = _live.state.value;
         final failed = _live.failed.value;
@@ -228,6 +229,7 @@ class _TodayCardState extends State<TodayCard> {
   Widget _startCard(Map planned, Map card) {
     final detail = todayDetail(planned, minutes: (card['minutes'] as num?)?.toInt());
     final gym = planned['kind'] == 'run' ? routineShortName('${planned['gym'] ?? ''}') : '';
+    final climb = climbPromise(SummitLive.instance.state.value, planned);
     final body = AppTheme.bodyLarge.copyWith(fontSize: 16);
     final quiet = TextButton.styleFrom(
       foregroundColor: AppTheme.white,
@@ -267,6 +269,14 @@ class _TodayCardState extends State<TodayCard> {
         ]),
         if (detail.isNotEmpty) ...[const SizedBox(height: 10), Text(detail, maxLines: 4, overflow: TextOverflow.ellipsis, style: body)],
         if (gym.isNotEmpty) ...[const SizedBox(height: 6), Text('Después, gimnasio: $gym.', style: body.copyWith(color: AppTheme.white, fontWeight: FontWeight.w600))],
+        if (climb != null) ...[
+          const SizedBox(height: 10),
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Icon(Icons.terrain, size: 20, color: AppTheme.primary),
+            const SizedBox(width: 8),
+            Expanded(child: Text(climb, key: const ValueKey('today-climb'), style: body)),
+          ]),
+        ],
         const SizedBox(height: 14),
         PressScale(
           child: FilledButton(

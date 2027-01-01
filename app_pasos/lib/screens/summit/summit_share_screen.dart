@@ -7,7 +7,8 @@ import 'package:share_plus/share_plus.dart';
 import '../../config/theme.dart';
 import '../../models/summit.dart';
 import '../../widgets/summit_3d_view.dart';
-import '../../widgets/summit_mountain.dart';
+import '../../utils/summit_text.dart';
+import '../../services/poster_log.dart';
 import '../run_features/rf_common.dart';
 
 /// Mi cumbre como imagen vertical (1080 × 1920) para historias.
@@ -37,6 +38,7 @@ class _SummitShareScreenState extends State<SummitShareScreen> with AlwaysDark {
         [XFile.fromData(data.buffer.asUint8List(), mimeType: 'image/png', name: 'hybridpace-cumbre.png')],
         text: 'Hice cumbre en ${widget.data.mountain.name} entrenando con HybridPace',
       );
+      PosterLog.made();
     } catch (e) {
       if (mounted) rfSnack(context, 'No se pudo compartir: ${rfError(e)}');
     } finally {

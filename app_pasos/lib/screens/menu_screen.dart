@@ -243,7 +243,7 @@ class _Identity extends StatelessWidget {
                     Text(user?.displayName ?? 'Atleta', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.titleLarge),
                     if (xp != null) ...[
                       const SizedBox(height: 2),
-                      Text('Nivel ${xp.level} · Liga ${xp.tierName}', key: const ValueKey('rank-line'), style: AppTheme.bodyMedium.copyWith(color: AppTheme.grey, fontWeight: FontWeight.w600)),
+                      Text('Nivel ${xp.level} · ${xp.tierName}', key: const ValueKey('rank-line'), style: AppTheme.bodyMedium.copyWith(color: AppTheme.grey, fontWeight: FontWeight.w600)),
                       const SizedBox(height: 8),
                       LinearProgressIndicator(value: percent, minHeight: 4, color: xp.tierColor, borderRadius: BorderRadius.circular(AppTheme.radiusSmall)),
                     ],

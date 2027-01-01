@@ -12,6 +12,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'package:app_pasos/config/api.dart';
 import 'package:app_pasos/config/theme.dart';
+import 'package:app_pasos/services/poster_log.dart';
 import 'package:app_pasos/services/route_3d_export.dart';
 import 'package:app_pasos/utils/contour_bands.dart';
 import 'package:app_pasos/utils/run_analysis.dart';
@@ -275,6 +276,7 @@ class _Route3DScreenState extends State<Route3DScreen> with AlwaysDark, SingleTi
           await Gal.requestAccess(toAlbum: true);
         }
         await Gal.putImageBytes(bytes, album: 'HybridPace', name: name.replaceAll('.png', ''));
+        PosterLog.made();
         HapticFeedback.mediumImpact();
         _snack(kind == Route3DExport.story ? 'Historia guardada en tu galería 📸' : 'Sticker guardado en tu galería ✨');
       } else {
@@ -283,6 +285,7 @@ class _Route3DScreenState extends State<Route3DScreen> with AlwaysDark, SingleTi
           [XFile.fromData(bytes, mimeType: 'image/png', name: name)],
           text: '${widget.stats.title} · ${widget.stats.distanceKm.toStringAsFixed(2)} km en 3D con HybridPace 🏃‍♀️⛰️',
         );
+        PosterLog.made();
       }
     } catch (e) {
       _snack(save ? 'No se pudo guardar (permite el acceso a la galería)' : 'No se pudo compartir: $e', error: true);

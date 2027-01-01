@@ -8,6 +8,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../config/theme.dart';
 import '../../services/rewind_video.dart';
+import '../../services/poster_log.dart';
 
 /// Compartir el póster animado (Rewind y resumen en video): video .mp4
 /// grabado cuadro a cuadro, guardarlo en la galería o la imagen. La pantalla
@@ -82,6 +83,7 @@ mixin PosterShare<T extends StatefulWidget> on State<T> {
           await Gal.requestAccess(toAlbum: true);
         }
         await Gal.putVideo(path, album: 'HybridPace');
+        PosterLog.made();
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
@@ -93,6 +95,7 @@ mixin PosterShare<T extends StatefulWidget> on State<T> {
         await Share.shareXFiles([
           XFile(path, mimeType: 'video/mp4', name: '$shareName.mp4'),
         ], text: shareText);
+        PosterLog.made();
       }
     } catch (e) {
       if (mounted) {
@@ -198,6 +201,7 @@ mixin PosterShare<T extends StatefulWidget> on State<T> {
           name: '$shareName.png',
         ),
       ], text: shareText);
+      PosterLog.made();
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(

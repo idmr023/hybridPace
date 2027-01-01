@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../config/theme.dart';
-import '../../games/sprint/sprint_cosmetics.dart';
 import '../../models/wallet.dart';
 import '../../providers/wallet_provider.dart';
 import '../../widgets/animated_counter.dart';
 import '../../widgets/wallet_widgets.dart';
+import '../../utils/shop_colors.dart';
 
 /// Monedero de pasos: saldo, tienda, inventario (equipar) e historial.
 ///
@@ -20,8 +20,8 @@ class WalletScreen extends StatefulWidget {
 
 class _WalletScreenState extends State<WalletScreen> {
   static const _sections = [
-    ('skin', 'Equipaciones del Sprint', Icons.checkroom_rounded),
-    ('trail', 'Estelas del Sprint', Icons.auto_awesome_rounded),
+    ('skin', 'Ropa para tu personaje', Icons.checkroom_rounded),
+    ('trail', 'Estelas para tu camino', Icons.auto_awesome_rounded),
     ('cover', 'Portadas premium', Icons.auto_awesome_mosaic_rounded),
     ('stickers', 'Packs de stickers', Icons.emoji_emotions_rounded),
     ('gear', 'Equipo de expedición', Icons.terrain_rounded),
@@ -241,7 +241,7 @@ class _WalletScreenState extends State<WalletScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
         children: [
-          Text('Toca una equipación o estela para equiparla en el Sprint.',
+          Text('Toca una ropa o una estela para ponértela en La Expedición.',
               style: AppTheme.bodySmall.copyWith(color: AppTheme.grey)),
           for (final s in _sections)
             if (owned.any((i) => i.type == s.$1)) ...[
@@ -382,21 +382,19 @@ class _WalletScreenState extends State<WalletScreen> {
 
   Widget _preview(WalletItem item) {
     if (item.type == 'skin') {
-      final skin = SprintSkin.byId(item.id);
+      final color = ShopColors.outfit(item.id) ?? AppTheme.primary;
       return Container(
         width: 34,
         height: 34,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: skin.jersey,
-          border: Border.all(color: skin.shoeAccent, width: 3),
+          color: color,
         ),
-        child: Icon(Icons.directions_run_rounded, size: 18, color: skin.shorts),
+        child: Icon(Icons.checkroom_rounded, size: 18, color: AppTheme.inkOn(color)),
       );
     }
     if (item.type == 'trail') {
-      final trail = SprintTrail.byId(item.id);
-      final colors = trail?.colors ?? const [Colors.white, Colors.white];
+      final colors = ShopColors.trail(item.id) ?? const [Colors.white, Colors.white];
       return Container(
         width: 44,
         height: 14,

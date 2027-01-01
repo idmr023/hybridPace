@@ -202,13 +202,6 @@ class ZoneBand {
   const ZoneBand(this.to, this.color);
 }
 
-/// Suelo: un polígono ancho bajo la base. Va aparte y se pinta antes que el
-/// montaña: ordenada con sus caras, le comía la base a picos.
-List<Face3> groundFaces(Color color, {int segments = 36, double radius = 0.72}) {
-  V3 at(int s) => V3(radius * math.cos(s * 2 * math.pi / segments), -0.002, radius * math.sin(s * 2 * math.pi / segments));
-  return [for (var s = 0; s < segments; s++) Face3([const V3(0, -0.002, 0), at(s + 1), at(s)], color, flat: true)];
-}
-
 /// Malla de la montaña: anillos de abajo arriba (uno exacto en cada límite de
 /// tramo, para que los colores corten limpio).
 List<Face3> mountainFaces(MountainShape shape, List<ZoneBand> zones, {int segments = 28, int rings = 16}) {

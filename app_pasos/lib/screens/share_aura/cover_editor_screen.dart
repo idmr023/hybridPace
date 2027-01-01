@@ -22,6 +22,7 @@ import '../../widgets/route_texture_renderer.dart';
 import '../../widgets/template_selector.dart';
 import '../../widgets/wallet_widgets.dart';
 import '../../services/video_cover_renderer.dart';
+import '../../services/poster_log.dart';
 import 'video_cover_sheet.dart';
 
 /// Editor de portadas (Share Aura v4).
@@ -362,6 +363,7 @@ class _CoverEditorScreenState extends State<CoverEditorScreen> with AlwaysDark, 
         name: 'hybridpace_${t.id}_${DateTime.now().millisecondsSinceEpoch}.png',
       );
       await Share.shareXFiles([xfile], text: 'Mi entrenamiento en HybridPace');
+      PosterLog.made();
       return true;
     } catch (e) {
       _snack('Error al compartir: $e', error: true);
@@ -383,6 +385,7 @@ class _CoverEditorScreenState extends State<CoverEditorScreen> with AlwaysDark, 
         await Gal.requestAccess(toAlbum: true);
       }
       await Gal.putImageBytes(bytes, album: 'HybridPace');
+      PosterLog.made();
       _snack(t.isTransparent ? 'Guardado sin fondo en la galería' : 'Guardado en la galería');
       return true;
     } catch (_) {

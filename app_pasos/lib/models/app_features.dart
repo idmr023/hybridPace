@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 /// Un uso de la app que cada cuenta activa o desactiva (al crear la cuenta y
-/// luego en Menú → Mi cuenta → Funciones de la app). Los minijuegos, la billetera y el
+/// luego en Menú → Mi cuenta → Funciones de la app). La Expedición, la billetera y el
 /// coach no están aquí: vienen siempre activos.
 ///
 /// Mantener los ids sincronizados con `FEATURES` de `backend/utils/signup.js`.

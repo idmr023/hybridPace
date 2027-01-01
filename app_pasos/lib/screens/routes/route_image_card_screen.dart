@@ -9,6 +9,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../config/theme.dart';
 import '../../models/route.dart';
+import '../../services/poster_log.dart';
 
 /// Pantalla "Card con Imagen": permite subir una imagen de fondo y
 /// superpone los datos de la ruta en un panel translúcido abajo-centro.
@@ -84,6 +85,7 @@ class _RouteImageCardScreenState extends State<RouteImageCardScreen> with Always
         await Gal.requestAccess(toAlbum: true);
       }
       await Gal.putImageBytes(bytes, album: 'HybridPace');
+      PosterLog.made();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -116,6 +118,7 @@ class _RouteImageCardScreenState extends State<RouteImageCardScreen> with Always
         name: 'ruta_${DateTime.now().millisecondsSinceEpoch}.png',
       );
       await Share.shareXFiles([xfile], text: widget.route.title);
+      PosterLog.made();
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

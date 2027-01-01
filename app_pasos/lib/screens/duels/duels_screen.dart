@@ -10,7 +10,7 @@ import '../../widgets/ui_kit.dart';
 import '../run_features/rf_common.dart';
 import 'rep_session_screen.dart';
 
-/// Duelos: series de 60 s contadas con la cámara contra alguien de tu liga.
+/// Duelos: series de 60 s contadas con la cámara contra alguien de tu nivel.
 /// Diferido (dejas tu marca y tiene 24 h para batirla) o en vivo (los dos a la
 /// vez). El que gana suma puntos de rango y el que pierde resta. Ver docs/DUELS.md.
 class DuelsScreen extends StatefulWidget {
@@ -100,8 +100,8 @@ class _DuelsScreenState extends State<DuelsScreen> {
         final go = await showDialog<bool>(
           context: context,
           builder: (c) => AlertDialog(
-            title: const Text('Nadie de tu liga ahora'),
-            content: Text('Haz tu serie de ${_seconds}s: tu marca queda como reto abierto 24 h para alguien de tu liga. Si gana, suma; si pierde, sumas tú.'),
+            title: const Text('Nadie de tu nivel ahora'),
+            content: Text('Haz tu serie de ${_seconds}s: tu marca queda como reto abierto 24 h para alguien de tu nivel. Si gana, suma; si pierde, sumas tú.'),
             actions: [
               TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Ahora no')),
               FilledButton(key: const ValueKey('duelOpenConfirm'), onPressed: () => Navigator.pop(c, true), child: const Text('Hacer mi serie')),
@@ -253,7 +253,7 @@ class _DuelsScreenState extends State<DuelsScreen> {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                     child: Text(
-                      'Buscar rival: aceptas un reto de tu liga o dejas el tuyo 24 h. En vivo: contra alguien conectado ahora, a la vez.',
+                      'Buscar rival: aceptas un reto de alguien de tu nivel o dejas el tuyo 24 h. En vivo: contra alguien conectado ahora, a la vez.',
                       style: AppTheme.bodySmall.copyWith(color: AppTheme.grey),
                     ),
                   ),
@@ -285,7 +285,7 @@ class _DuelsScreenState extends State<DuelsScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Liga ${_tier['name']} · nivel ${_data?['level'] ?? 0}', style: AppTheme.titleMedium.copyWith(color: AppTheme.white, fontWeight: FontWeight.w700)),
+                    Text('${_tier['name']} · nivel ${_data?['level'] ?? 0}', style: AppTheme.titleMedium.copyWith(color: AppTheme.white, fontWeight: FontWeight.w700)),
                     const SizedBox(height: 2),
                     Text('Cada duelo: ±$_stake puntos de rango', style: AppTheme.bodyMedium.copyWith(color: AppTheme.grey)),
                   ],
@@ -304,7 +304,7 @@ class _DuelsScreenState extends State<DuelsScreen> {
           if (waiting > 0) ...[
             const SizedBox(height: 12),
             Text(
-              waiting == 1 ? '1 reto de tu liga espera rival' : '$waiting retos de tu liga esperan rival',
+              waiting == 1 ? '1 reto de tu nivel espera rival' : '$waiting retos de tu nivel esperan rival',
               key: const ValueKey('duelWaiting'),
               style: AppTheme.bodySmall.copyWith(color: AppTheme.secondary),
             ),
@@ -460,7 +460,7 @@ class _LiveWaitDialogState extends State<_LiveWaitDialog> {
       } else if (s == 'expired' || s == 'cancelled') {
         _t?.cancel();
         Navigator.pop(context);
-        rfSnack(context, widget.untilDone ? 'El duelo venció' : 'Nadie de tu liga se conectó. Prueba «Buscar rival»: tu reto queda 24 h.');
+        rfSnack(context, widget.untilDone ? 'El duelo venció' : 'Nadie de tu nivel se conectó. Prueba «Buscar rival»: tu reto queda 24 h.');
       } else {
         setState(() {});
       }
@@ -478,7 +478,7 @@ class _LiveWaitDialogState extends State<_LiveWaitDialog> {
   @override
   Widget build(BuildContext context) => AlertDialog(
         key: const ValueKey('duelLiveWait'),
-        title: Text(widget.untilDone ? 'Esperando la serie de tu rival…' : 'Buscando rival de tu liga…'),
+        title: Text(widget.untilDone ? 'Esperando la serie de tu rival…' : 'Buscando a alguien de tu nivel…'),
         content: Row(children: [
           const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2)),
           const SizedBox(width: 16),

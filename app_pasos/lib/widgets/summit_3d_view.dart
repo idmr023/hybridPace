@@ -7,11 +7,16 @@ import 'package:flutter/material.dart';
 import '../config/theme.dart';
 import '../models/climber_look.dart';
 import '../models/summit.dart';
+import '../utils/shop_colors.dart';
 import '../utils/summit_3d.dart';
 import '../utils/summit_place.dart';
+import '../utils/summit_text.dart';
 import 'climber_avatar.dart';
 import 'summit_backdrop.dart';
-import 'summit_mountain.dart';
+
+/// Cómo se le ve: cansancio, sin equipo o bien.
+ClimberMood summitMood(SummitClimber c) =>
+    c.fatigued ? ClimberMood.tired : (c.suffering ? ClimberMood.suffering : ClimberMood.ok);
 
 Mood3 _mood3(ClimberMood m) => switch (m) {
       ClimberMood.tired => Mood3.tired,
@@ -27,9 +32,13 @@ class _ScenePainter extends CustomPainter {
 
   /// El tramo del sendero que ya subí.
   final List<List<Offset>> doneLines;
+
+  /// Color de cada trozo de [doneLines] (se repiten: una estela de la tienda
+  /// puede tener varios).
+  final List<Color> doneColors;
   final double lineWidth;
   final List<Tri2> front;
-  _ScenePainter({required this.back, this.lines = const [], this.doneLines = const [], this.lineWidth = 1.4, this.front = const []});
+  _ScenePainter({required this.back, this.lines = const [], this.doneLines = const [], this.doneColors = const [], this.lineWidth = 1.4, this.front = const []});
 
   void _tris(Canvas canvas, List<Tri2> tris) {
     if (tris.isEmpty) return;
@@ -46,14 +55,14 @@ class _ScenePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     canvas.clipRect(Offset.zero & size);
     _tris(canvas, back);
-    for (final (paths, color) in [(lines, Colors.white.withValues(alpha: 0.8)), (doneLines, AppTheme.brand)]) {
+    for (final (paths, colors) in [(lines, [Colors.white.withValues(alpha: 0.8)]), (doneLines, doneColors)]) {
       final line = Paint()
-        ..color = color
         ..style = PaintingStyle.stroke
         ..strokeWidth = lineWidth
         ..strokeJoin = StrokeJoin.round
         ..strokeCap = StrokeCap.round;
-      for (final l in paths) {
+      for (final (i, l) in paths.indexed) {
+        line.color = colors[i % colors.length];
         if (l.length > 1) canvas.drawPath(Path()..addPolygon(l, false), line);
       }
     }
@@ -66,8 +75,8 @@ class _ScenePainter extends CustomPainter {
 
 /// La montaña de la semana en 3D, con el paisaje del lugar. Abre mostrando la
 /// montaña entera y baja hasta ti; desde ahí se recorre con el dedo (arriba,
-/// abajo y alrededor), con dos dedos se aleja y los botones llevan a ti, a la
-/// cima o a verla toda.
+/// abajo y alrededor), con dos dedos se aleja y un botón alterna entre verla
+/// toda y volver a ti. En Hoy ([preview]) es solo la foto de dónde vas.
 class SummitMountain3D extends StatefulWidget {
   final SummitMountain mountain;
   final List<SummitClimber> climbers;
@@ -77,8 +86,11 @@ class SummitMountain3D extends StatefulWidget {
   /// Imagen quieta para compartir: sin giro, sin ayuda y sin etiquetas.
   final bool still;
 
-  /// Lo que tapa la hoja de detalles por abajo.
-  final double bottom;
+  /// Como portada de Hoy: de cerca y sin gestos (tocarla abre La Expedición).
+  final bool preview;
+
+  /// Dónde me vio la última vez: la cámara sube desde ahí (solo [preview]).
+  final double? riseFrom;
 
   const SummitMountain3D({
     super.key,
@@ -87,7 +99,8 @@ class SummitMountain3D extends StatefulWidget {
     required this.onTap,
     this.height = 480,
     this.still = false,
-    this.bottom = 0,
+    this.preview = false,
+    this.riseFrom,
   });
 
   @override
@@ -119,8 +132,9 @@ class _SummitMountain3DState extends State<SummitMountain3D> with SingleTickerPr
   void initState() {
     super.initState();
     _build();
-    _view = widget.still ? _stillView : _all;
-    if (!widget.still) {
+    final from = widget.riseFrom;
+    _view = widget.still ? _stillView : (widget.preview ? (from == null ? _mine : SummitView(yaw: _shape.trailAngle(from) + SummitView.side, level: from)) : _all);
+    if (!widget.still && !(widget.preview && from == null)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _goTo(_mine, const Duration(milliseconds: 1900));
       });
@@ -189,7 +203,6 @@ class _SummitMountain3DState extends State<SummitMountain3D> with SingleTickerPr
     return i < 0 ? SummitView(yaw: _shape.trailAngle(0) + SummitView.side) : _at(i);
   }
 
-  SummitView get _top => SummitView(yaw: _mine.yaw + 0.6, level: 1);
   SummitView get _all => SummitView(yaw: _mine.yaw, level: _mine.level, zoom: 1);
 
   /// En el afiche, más cerca que la montaña entera: se me ve con la bandera.
@@ -269,6 +282,21 @@ class _SummitMountain3DState extends State<SummitMountain3D> with SingleTickerPr
     return [for (var k = 0; k < 4; k++) Face3([base[k], top, base[(k + 1) % 4]], k.isEven ? AppTheme.brand : const Color(0xFFF2F2F2))];
   }
 
+  /// Parada sin pasar: dos postes con una barra roja y blanca que cierra el paso.
+  List<Face3> _barrier(double frac) {
+    final angle = _shape.trailAngle(frac);
+    final c = _shape.surface(frac, angle, lift: 0.008);
+    final out = V3(math.cos(angle), 0, math.sin(angle));
+    final a = c + out * -0.02, b = c + out * 0.05;
+    List<Face3> post(V3 p) => box(p + const V3(-0.005, 0, -0.005), p + const V3(0.005, 0.075, 0.005), const Color(0xFF2A2A2D));
+    final bar = <Face3>[];
+    for (var k = 0; k < 5; k++) {
+      final p = a + (b - a) * (k / 5), q = a + (b - a) * ((k + 1) / 5);
+      bar.add(Face3([p + const V3(0, 0.045, 0), p + const V3(0, 0.066, 0), q + const V3(0, 0.066, 0), q + const V3(0, 0.045, 0)], k.isEven ? const Color(0xFFD93A2B) : const Color(0xFFFFFFFF), twoSided: true, flat: true));
+    }
+    return [...post(a), ...post(b), ...bar];
+  }
+
   /// Bandera de la cumbre.
   List<Face3> _flag() {
     final peak = V3(0, _shape.height + _shape.topRadius * 0.25, 0);
@@ -281,8 +309,8 @@ class _SummitMountain3DState extends State<SummitMountain3D> with SingleTickerPr
   /// Dónde cae en la pantalla la línea del suelo.
   double _horizon(Camera3 cam) => cam.project(V3(-2 * math.cos(_view.yaw), 0, -2 * math.sin(_view.yaw))).dy;
 
-  /// Alto que tapan los botones de abajo: la montaña entera cabe encima.
-  double get _foot => widget.still ? 0 : 64 + widget.bottom;
+  /// Alto que tapa el botón de abajo: la montaña entera cabe encima.
+  double get _foot => widget.still || widget.preview ? 0 : 64;
 
   @override
   Widget build(BuildContext context) {
@@ -290,16 +318,19 @@ class _SummitMountain3DState extends State<SummitMountain3D> with SingleTickerPr
       height: widget.height,
       child: LayoutBuilder(builder: (context, box) {
         final size = _size = Size(box.maxWidth, widget.height);
-        final cam = _view.camera(size, _shape, foot: _foot, centerY: widget.still ? 0.56 : null);
+        final cam = _view.camera(size, _shape, foot: _foot, centerY: widget.still ? 0.56 : (widget.preview ? 0.6 : null));
         final near = _view.zoom < 0.5;
         final climbers = widget.climbers;
         final yaw = _view.yaw;
 
         // Sendero: solo lo que mira a la cámara; lo ya subido, del color de la marca.
-        final mine = climbers.where((c) => c.isMe).firstOrNull?.frac ?? 0;
+        final me = climbers.where((c) => c.isMe).firstOrNull;
+        final mine = me?.frac ?? 0;
+        final colors = ShopColors.trail(me?.trail) ?? [AppTheme.brand];
         final done = <List<Offset>>[], left = <List<Offset>>[];
         List<Offset>? run;
         bool? runDone;
+        var runLength = 0;
         for (var i = 0; i <= 320; i++) {
           final f = i / 320;
           if (!facesCamera(_shape.trailAngle(f), f, yaw)) {
@@ -308,13 +339,15 @@ class _SummitMountain3DState extends State<SummitMountain3D> with SingleTickerPr
           }
           final p = cam.project(_shape.trail(f));
           final isDone = f <= mine;
-          if (run == null || runDone != isDone) {
+          if (run == null || runDone != isDone || (isDone && colors.length > 1 && runLength >= 3)) {
             run = [if (run != null) run.last, p];
             runDone = isDone;
+            runLength = 0;
             (isDone ? done : left).add(run);
           } else {
             run.add(p);
           }
+          runLength++;
         }
 
         // Detrás del borde y delante de la montaña, cada grupo de lejos a cerca.
@@ -330,7 +363,11 @@ class _SummitMountain3DState extends State<SummitMountain3D> with SingleTickerPr
         for (final p in _props) {
           add(p.angle, p.frac, p.feet, p.faces);
         }
-        for (final z in widget.mountain.zones) {
+        final stops = widget.mountain.stops;
+        for (final p in stops) {
+          add(_shape.trailAngle(p.at), p.at, _shape.trail(p.at), p.passed ? _tent(p.at) : _barrier(p.at));
+        }
+        for (final z in stops.isEmpty ? widget.mountain.zones : const <SummitZone>[]) {
           if (z.to < 1) add(_shape.trailAngle(z.to), z.to, _shape.trail(z.to), _tent(z.to));
         }
         ahead.add((cam.depth(V3(0, _shape.height, 0)), _flag()));
@@ -353,20 +390,21 @@ class _SummitMountain3DState extends State<SummitMountain3D> with SingleTickerPr
                 back: [for (final g in behind) ...renderFaces(g.$2, cam), ...renderFaces(_mountain, cam)],
                 lines: left,
                 doneLines: done,
+                doneColors: colors,
                 lineWidth: (0.009 * _view.scale(size, _shape, foot: _foot)).clamp(1.6, 7.0),
                 front: [for (final g in ahead) ...renderFaces(g.$2, cam)],
               ),
             ),
           ),
           if (!widget.still) ...[
-            for (final z in widget.mountain.zones) ..._zoneTags(cam, z, size),
+            if (!widget.preview) for (final z in widget.mountain.zones) ..._zoneTags(cam, z, size),
             for (final i in visible)
               if (_onScreen(cam, i, size)) _target(cam, climbers[i], _feet[i], near),
-            _above(cam, size),
-            Positioned(left: 8, right: 8, bottom: 8 + widget.bottom, child: _controls(climbers.length - visible.length)),
+            if (!widget.preview) Positioned(left: 8, right: 8, bottom: 8, child: _controls(climbers.length - visible.length)),
           ],
         ]);
         if (widget.still) return scene;
+        if (widget.preview) return IgnorePointer(child: RepaintBoundary(child: scene));
         return Listener(
           onPointerSignal: _wheel,
           child: GestureDetector(
@@ -384,7 +422,9 @@ class _SummitMountain3DState extends State<SummitMountain3D> with SingleTickerPr
 
   bool _onScreen(Camera3 cam, int i, Size size) {
     final p = cam.project(_feet[i]);
-    return p.dy > 0 && p.dy < size.height + 40 && p.dx > -30 && p.dx < size.width + 30;
+    // En la portada no se puede mover: mejor sin nombres cortados por el borde.
+    final side = widget.preview ? -34 : 30;
+    return p.dy > 0 && p.dy < size.height + 40 && p.dx > -side && p.dx < size.width + side;
   }
 
   /// Nombre y altura del tramo, en el borde donde termina.
@@ -397,65 +437,24 @@ class _SummitMountain3DState extends State<SummitMountain3D> with SingleTickerPr
     ];
   }
 
-  /// Quién va más arriba y no se ve: tocarlo lleva la cámara hasta él.
-  Widget _above(Camera3 cam, Size size) {
-    int? next;
-    if (_view.zoom < 0.5) {
-      for (var i = 0; i < widget.climbers.length; i++) {
-        final c = widget.climbers[i];
-        if (c.isMe || cam.project(_feet[i]).dy > 20) continue;
-        if (next == null || c.frac < widget.climbers[next].frac) next = i;
-      }
-    }
-    final i = next;
-    return Positioned(
-      left: 8,
-      right: 8,
-      top: 8,
-      child: Align(
-        alignment: Alignment.topLeft,
-        child: AnimatedSwitcher(
-          duration: Duration(milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 200),
-          child: i == null
-              ? const SizedBox.shrink()
-              : _SceneButton(
-                  key: const ValueKey('summit3dNext'),
-                  icon: Icons.arrow_upward,
-                  label: '${widget.climbers[i].name.split(' ').first}, más arriba',
-                  onTap: () {
-                    _moved = true;
-                    _goTo(_at(i));
-                  },
-                ),
-        ),
-      ),
-    );
-  }
-
   Widget _controls(int hidden) {
     final onMe = _view.distanceTo(_mine) < 0.12;
-    final onTop = _view.distanceTo(_top) < 0.12 && !onMe;
     final onAll = _view.zoom > 0.96;
-    void go(SummitView v) {
-      _moved = true;
-      _goTo(v);
-    }
-
-    return Column(mainAxisSize: MainAxisSize.min, children: [
-      if (!_moved && onMe) ...[
-        const _Tag('Arrastra para recorrer la montaña', key: ValueKey('summit3dHint')),
-        const SizedBox(height: 8),
-      ] else if (onAll && hidden > 0) ...[
-        _Tag(hidden == 1 ? 'Hay 1 persona al otro lado' : 'Hay $hidden personas al otro lado'),
-        const SizedBox(height: 8),
-      ],
-      Row(children: [
-        Expanded(child: _SceneButton(key: const ValueKey('summit3dBack'), icon: Icons.person_pin_circle_outlined, label: 'Yo', selected: onMe, onTap: () => go(_mine))),
-        const SizedBox(width: 8),
-        Expanded(child: _SceneButton(key: const ValueKey('summit3dTop'), icon: Icons.flag_outlined, label: 'La cima', selected: onTop, onTap: () => go(_top))),
-        const SizedBox(width: 8),
-        Expanded(child: _SceneButton(key: const ValueKey('summit3dAll'), icon: Icons.terrain_outlined, label: 'Toda', selected: onAll, onTap: () => go(_all))),
-      ]),
+    final hint = !_moved && onMe
+        ? const _Tag('Arrastra para recorrer la montaña', key: ValueKey('summit3dHint'))
+        : (onAll && hidden > 0 ? _Tag(hidden == 1 ? 'Hay 1 persona al otro lado' : 'Hay $hidden personas al otro lado') : null);
+    return Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+      Expanded(child: Align(alignment: Alignment.centerLeft, child: hint ?? const SizedBox.shrink())),
+      const SizedBox(width: 8),
+      _SceneButton(
+        key: const ValueKey('summit3dView'),
+        icon: onMe ? Icons.terrain_outlined : Icons.person_pin_circle_outlined,
+        label: onMe ? 'Ver toda' : 'Volver a mí',
+        onTap: () {
+          _moved = true;
+          _goTo(onMe ? _all : _mine);
+        },
+      ),
     ]);
   }
 
@@ -528,21 +527,17 @@ class _Tag extends StatelessWidget {
 class _SceneButton extends StatelessWidget {
   final IconData icon;
   final String label;
-  final bool selected;
   final VoidCallback onTap;
-  const _SceneButton({super.key, required this.icon, required this.label, required this.onTap, this.selected = false});
+  const _SceneButton({super.key, required this.icon, required this.label, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
-    final bg = selected ? AppTheme.primary : AppTheme.surface;
-    final ink = selected ? AppTheme.inkOn(bg) : AppTheme.white;
+    final ink = AppTheme.white;
     return Semantics(
       button: true,
-      selected: selected,
       child: Material(
-        color: bg,
-        animationDuration: const Duration(milliseconds: 200),
-        shape: RoundedRectangleBorder(borderRadius: AppTheme.corners, side: BorderSide(color: selected ? bg : AppTheme.border)),
+        color: AppTheme.surface,
+        shape: RoundedRectangleBorder(borderRadius: AppTheme.corners, side: BorderSide(color: AppTheme.border)),
         child: InkWell(
           borderRadius: AppTheme.corners,
           onTap: onTap,
@@ -575,6 +570,9 @@ class ClimberAvatar3D extends StatefulWidget {
   final ClimberMood mood;
   final bool flag;
 
+  /// Desde dónde se ve al empezar: π/2 es de frente.
+  final double yaw;
+
   const ClimberAvatar3D({
     super.key,
     required this.look,
@@ -583,6 +581,7 @@ class ClimberAvatar3D extends StatefulWidget {
     this.gear = const {},
     this.mood = ClimberMood.ok,
     this.flag = false,
+    this.yaw = math.pi / 2 - 0.5,
   });
 
   @override
@@ -590,8 +589,7 @@ class ClimberAvatar3D extends StatefulWidget {
 }
 
 class _ClimberAvatar3DState extends State<ClimberAvatar3D> {
-  // De frente es π/2; arranca en tres cuartos.
-  double _yaw = math.pi / 2 - 0.5;
+  late double _yaw = widget.yaw;
 
   @override
   Widget build(BuildContext context) {

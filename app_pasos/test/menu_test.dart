@@ -1,7 +1,6 @@
 import 'package:app_pasos/config/theme.dart';
 import 'package:app_pasos/models/user.dart';
 import 'package:app_pasos/providers/auth_provider.dart';
-import 'package:app_pasos/providers/league_provider.dart';
 import 'package:app_pasos/providers/xp_provider.dart';
 import 'package:app_pasos/screens/body/body_screen.dart';
 import 'package:app_pasos/screens/menu_screen.dart';
@@ -49,7 +48,6 @@ class _Api implements RunFeaturesApi {
 Widget _app(Widget child, {double scale = 1, User? user, bool still = false}) => MultiProvider(
       providers: [
         ChangeNotifierProvider<AuthProvider>.value(value: _Auth(user ?? _user(null))),
-        ChangeNotifierProvider(create: (_) => LeagueProvider()),
         ChangeNotifierProvider(create: (_) => XpProvider()),
       ],
       child: MaterialApp(

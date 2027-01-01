@@ -41,7 +41,7 @@ class _HomePlacesState extends State<HomePlaces> {
     final user = context.watch<AuthProvider?>()?.user;
     final tabs = MainShell.visibleTabs(user, wide: false);
     final places = PlaceUses.top(_uses, user, hidden: {
-      'summit', // ya tiene su tarjeta
+      'summit', // ya es la portada
       'coach', // su botón está en todas las pestañas
       for (final p in AppPlaces.all) if (p.tab != null && tabs.contains(p.tab)) p.id,
     });

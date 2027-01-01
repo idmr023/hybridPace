@@ -66,7 +66,7 @@ class _FeaturesScreenState extends State<FeaturesScreen> {
                     ),
                   const SizedBox(height: 4),
                   Text(
-                    'Los minijuegos, la billetera y el coach vienen siempre activos.',
+                    'La Expedición, la billetera y el coach vienen siempre activos.',
                     style: AppTheme.bodySmall.copyWith(color: AppTheme.grey),
                   ),
                 ],

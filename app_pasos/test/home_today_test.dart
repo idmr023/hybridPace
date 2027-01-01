@@ -1,13 +1,19 @@
+import 'dart:io';
+
 import 'package:app_pasos/config/theme.dart';
 import 'package:app_pasos/models/user.dart';
+import 'package:app_pasos/models/summit.dart';
 import 'package:app_pasos/providers/auth_provider.dart';
+import 'package:app_pasos/screens/home_screen.dart';
 import 'package:app_pasos/services/app_places.dart';
 import 'package:app_pasos/services/run_features_api.dart';
+import 'package:app_pasos/services/summit_live.dart';
 import 'package:app_pasos/services/today_live.dart';
 import 'package:app_pasos/utils/today_text.dart';
 import 'package:app_pasos/widgets/home_places.dart';
 import 'package:app_pasos/widgets/today_card.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -282,6 +288,65 @@ void main() {
     }
   });
 
+  group('Hoy completo', () {
+    SummitState mountain({bool gate = false}) => SummitState.fromJson({
+          'mountain': {'key': 'misti', 'name': 'Misti', 'kind': 'volcan', 'baseM': 3400, 'summitM': 5822},
+          'me': {'id': 'u1', 'isMe': true, 'frac': 0.3, 'altitudeM': 4127, if (gate) 'stop': {'index': 0, 'title': 'La roca', 'game': 'jump', 'goal': 8}},
+          'climbers': [{'id': 'u1', 'name': 'Ana', 'isMe': true, 'frac': 0.3, 'altitudeM': 4127}],
+          'rules': {'fullDayPoints': 150, 'dayCap': 0.2},
+        });
+    tearDown(() => SummitLive.instance.state.value = null);
+
+    // La letra de las pruebas es más ancha que la real y aquí importa qué cabe.
+    setUpAll(() async {
+      final inter = FontLoader('InterTight');
+      for (final f in Directory('assets/fonts').listSync().whereType<File>().where((f) => f.path.contains('Inter'))) {
+        inter.addFont(Future.value(ByteData.sublistView(f.readAsBytesSync())));
+      }
+      await inter.load();
+    });
+
+    Future<void> home(WidgetTester t, {Size size = const Size(360, 700), bool coach = false}) async {
+      t.view.physicalSize = size;
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final user = User.fromJson({'_id': 'u1', 'username': 'ana', 'displayName': 'Ana', 'features': ['run'], if (coach) 'accountType': 'coach'});
+      SummitLive.instance.state.value = mountain();
+      await t.pumpWidget(ChangeNotifierProvider<AuthProvider>.value(value: _Auth(user), child: MaterialApp(theme: AppTheme.themeData, home: const HomeScreen())));
+      await TodayLive.instance.refresh();
+      await t.pumpAndSettle();
+    }
+
+    testWidgets('la montaña de portada y «Empezar» a la vista, sin deslizar', (t) async {
+      for (final size in const [Size(320, 568), Size(360, 640), Size(360, 720), Size(360, 780), Size(412, 890)]) {
+        await t.pumpWidget(const SizedBox());
+        await home(t, size: size);
+        expect(find.text('Expedición Misti'), findsOneWidget);
+        expect(t.takeException(), isNull);
+        // Por encima de la barra de abajo (65 px).
+        if (size.height >= 700) expect(t.getBottomLeft(find.byKey(const ValueKey('today-go'))).dy, lessThanOrEqualTo(size.height - 65), reason: '$size');
+      }
+      expect(find.byKey(const ValueKey('home-coach')), findsNothing);
+    });
+
+    testWidgets('quien entrena a otros tiene sus atletas a un toque', (t) async {
+      await home(t, size: const Size(360, 1400), coach: true);
+      expect(find.byKey(const ValueKey('home-coach')), findsOneWidget);
+    });
+
+    testWidgets('lo de hoy dice cuánto me sube; con una parada pendiente no promete', (t) async {
+      SummitLive.instance.state.value = mountain();
+      await show(t, _today(planned: {..._run, 'km': 5}));
+      expect(find.text('Hacerlo te sube unos 400 m.'), findsOneWidget);
+      SummitLive.instance.state.value = mountain(gate: true);
+      await t.pumpAndSettle();
+      expect(find.byKey(const ValueKey('today-climb')), findsNothing);
+      SummitLive.instance.state.value = null;
+      await t.pumpAndSettle();
+      expect(find.byKey(const ValueKey('today-climb')), findsNothing);
+    });
+  });
+
   group('encontrar las cosas', () {
     List<String> ids(String q, [User? u]) => [for (final p in AppPlaces.search(q, u)) p.id];
 
@@ -289,7 +354,7 @@ void main() {
       for (final (q, id) in [
         ('kilos', 'body'), ('dieta', 'nutrition'), ('agua', 'nutrition'), ('colores', 'themes'), ('maratón', 'plan'), ('MARATON', 'plan'), ('garmin', 'upload'),
         ('amigos', 'friends'), ('video', 'posters'), ('montaña', 'summit'), ('expedición', 'summit'), ('cumbre', 'summit'), ('cerro', 'summit'), ('competencia', 'summit'), ('tienda', 'wallet'), ('pesas', 'gym'), ('récords', 'dashboard'),
-        ('quiero anotar mi peso', 'body'), ('contraseña', 'profile'), ('emergencia', 'safety'), ('estirar', 'warmups'), ('ranking', 'league'), ('zapatillas', 'shoes'),
+        ('quiero anotar mi peso', 'body'), ('contraseña', 'profile'), ('emergencia', 'safety'), ('estirar', 'warmups'), ('ranking', 'summit'), ('liga', 'summit'), ('juego', 'summit'), ('zapatillas', 'shoes'),
         ('apuesta', 'bet'), ('pruebas', 'tests'), ('nadar', 'sports'), ('retos', 'arena'), ('código', 'join'), ('correr', 'live'), ('entrenamientos', 'training'),
       ]) {
         expect(ids(q), isNotEmpty, reason: q);

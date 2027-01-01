@@ -10,10 +10,8 @@ import '../screens/body/body_screen.dart';
 import '../screens/dashboard/dashboard_screen.dart';
 import '../screens/duels/duels_screen.dart';
 import '../screens/features_screen.dart';
-import '../screens/games/game_hub_screen.dart';
 import '../screens/gym/exercise_library_screen.dart';
 import '../screens/gym/warmup_player_screen.dart' show WarmupsScreen;
-import '../screens/leagues/league_screen.dart';
 import '../screens/main_shell.dart';
 import '../screens/nutrition/nutrition_screen.dart';
 import '../screens/posters/posters_screen.dart';
@@ -153,11 +151,11 @@ class AppPlaces {
         short: 'Cómo estoy', hint: 'Forma, récords y recuperación', words: 'récords marcas progreso estadísticas músculos sueño cansancio cómo voy', screen: DashboardScreen.mine),
     // ── Mi gente ──
     AppPlace('duels', PlaceGroup.people, Icons.sports_mma_outlined, 'Duelos',
-        hint: 'Flexiones y más, contra alguien de tu liga', words: 'flexiones sentadillas cámara pelea rival competir', when: _friends, screen: () => const DuelsScreen()),
+        hint: 'Flexiones y más, contra alguien de tu nivel', words: 'flexiones sentadillas cámara pelea rival competir', when: _friends, screen: () => const DuelsScreen()),
     AppPlace('arena', PlaceGroup.people, Icons.flag_outlined, 'Retos',
         hint: 'Con amigos o contigo', words: 'competir desafío kilómetros grupo crear', when: _friends, screen: () => const ArenaScreen()),
     AppPlace('bet', PlaceGroup.people, Icons.directions_walk_outlined, 'Reto de pasos con apuesta',
-        short: 'Apuesta', hint: 'Quién camina más, con algo en juego', words: 'crear apostar caminar pasos', when: _friends, route: '/challenge-create'),
+        short: 'Apuesta', hint: 'Quién camina más, apostando pasos', words: 'crear apostar caminar pasos', when: _friends, route: '/challenge-create'),
     AppPlace('join', PlaceGroup.people, Icons.login, 'Unirme a un reto de pasos',
         short: 'Unirme', hint: 'Con el código que te dieron', words: 'código invitación pasos', when: _friends, route: '/challenge-join'),
     AppPlace('friends', PlaceGroup.people, Icons.person_add_alt_1_outlined, 'Mis amigos',
@@ -168,17 +166,13 @@ class AppPlaces {
         hint: 'Tu equipo y sus salidas', words: 'team equipo grupo running eventos', screen: () => const ClubsScreen()),
     AppPlace('social', PlaceGroup.people, Icons.near_me_outlined, 'Salidas y carreras cerca de ti',
         short: 'Salidas', hint: 'Para correr con más gente', words: 'social run eventos carreras calendario lima grupo', when: _runs, screen: () => const SocialRunsScreen()),
-    AppPlace('league', PlaceGroup.people, Icons.leaderboard_outlined, 'Mi liga',
-        short: 'Liga', hint: 'Tu puesto de la semana', words: 'ranking puntos división subir puesto', screen: () => const LeagueScreen()),
     // ── Jugar y compartir ──
     AppPlace('summit', PlaceGroup.play, Icons.terrain_outlined, 'La Expedición',
-        short: 'Expedición', hint: 'Sube la montaña de la semana con tus amigos', words: 'cumbre cerro montaña subir escalar avatar competencia huascarán misti', screen: () => const SummitScreen()),
+        short: 'Expedición', hint: 'Sube la montaña y llega antes que los demás', words: 'cumbre cerro montaña subir escalar avatar competencia huascarán misti liga ranking puesto puntos división juego jugar parada saltar', screen: () => const SummitScreen()),
     AppPlace('posters', PlaceGroup.play, Icons.auto_awesome_outlined, 'Crear afiches',
         short: 'Afiches', hint: 'Fotos y videos para tus historias', words: 'foto video portada historia instagram compartir rewind resumen mes año', screen: () => const PostersScreen()),
     AppPlace('wallet', PlaceGroup.play, Icons.account_balance_wallet_outlined, 'Billetera',
         hint: 'Gasta tus pasos en la tienda', words: 'tienda comprar monedas pasos saldo', screen: () => const WalletScreen()),
-    AppPlace('sprint', PlaceGroup.play, Icons.sports_esports_outlined, 'Sprint',
-        hint: 'Juega con tus pasos', words: 'juego jugar', screen: () => const GameHubScreen()),
     AppPlace('themes', PlaceGroup.play, Icons.palette_outlined, 'Temas',
         hint: 'Cambia los colores de la app', words: 'colores apariencia oscuro claro fondo', screen: () => const ThemeScreen()),
     // ── Mi cuenta ──

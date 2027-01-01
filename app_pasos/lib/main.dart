@@ -11,9 +11,7 @@ import 'providers/gym_provider.dart';
 import 'providers/chat_provider.dart';
 import 'providers/route_provider.dart';
 import 'providers/tracking_provider.dart';
-import 'providers/game_provider.dart';
 import 'providers/wallet_provider.dart';
-import 'providers/league_provider.dart';
 import 'providers/training_provider.dart';
 import 'screens/splash_screen.dart';
 import 'screens/login_screen.dart';
@@ -60,9 +58,7 @@ class HybridPaceApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => ChatProvider()),
         ChangeNotifierProvider(create: (_) => RouteProvider()),
         ChangeNotifierProvider(create: (_) => TrackingProvider()),
-        ChangeNotifierProvider(create: (_) => GameProvider()),
         ChangeNotifierProvider(create: (_) => WalletProvider()),
-        ChangeNotifierProvider(create: (_) => LeagueProvider()),
         ChangeNotifierProvider(create: (_) => TrainingProvider()),
       ],
       // El tema se rehace cuando cambia el acento o el tema (AppTheme.apply).

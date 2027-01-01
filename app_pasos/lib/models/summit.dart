@@ -66,6 +66,66 @@ class SummitZone {
       );
 }
 
+/// Parada del camino: para seguir hay que moverse o hacer una tarea de la app.
+class SummitStop {
+  final int index;
+  final double at; // 0..1 de la subida
+  final int atM;
+  final String title;
+  final String game; // jump | march | balance
+  final bool passed;
+  const SummitStop({required this.index, required this.at, this.atM = 0, this.title = '', this.game = 'jump', this.passed = false});
+
+  factory SummitStop.fromJson(Map<String, dynamic> j) =>
+      SummitStop(index: _i(j['index']), at: _d(j['at']), atM: _i(j['atM']), title: j['title'] ?? '', game: j['game'] ?? 'jump', passed: j['passed'] == true);
+}
+
+/// Lo que se puede hacer en vez del juego, con lo que la app ya tiene.
+class SummitTask {
+  final String id; // poster | food | test | checkin | cheer | duel
+  final String title;
+  final String text;
+  final String place; // AppPlaces
+  final int need;
+  final int done;
+  const SummitTask({required this.id, required this.title, this.text = '', this.place = '', this.need = 1, this.done = 0});
+
+  bool get ready => done >= need;
+
+  factory SummitTask.fromJson(Map<String, dynamic> j) =>
+      SummitTask(id: j['id'] ?? '', title: j['title'] ?? '', text: j['text'] ?? '', place: j['place'] ?? '', need: _i(j['need']), done: _i(j['done']));
+}
+
+/// La parada en la que espero ahora.
+class SummitGate {
+  final int index;
+  final String title;
+  final String text;
+  final String game;
+  final int goal; // saltos, pasos o segundos
+  final int waitingM; // metros guardados que subo al pasar
+  final SummitTask? task;
+  const SummitGate({required this.index, this.title = '', this.text = '', this.game = 'jump', this.goal = 8, this.waitingM = 0, this.task});
+
+  factory SummitGate.fromJson(Map<String, dynamic> j) => SummitGate(
+        index: _i(j['index']),
+        title: j['title'] ?? '',
+        text: j['text'] ?? '',
+        game: j['game'] ?? 'jump',
+        goal: _i(j['goal']),
+        waitingM: _i(j['waitingM']),
+        task: j['task'] is Map ? SummitTask.fromJson(Map<String, dynamic>.from(j['task'])) : null,
+      );
+}
+
+/// Cómo quedé la semana pasada con la gente de mi nivel.
+class SummitResult {
+  final String week;
+  final int rank;
+  final int pointsDelta;
+  const SummitResult({required this.week, this.rank = 0, this.pointsDelta = 0});
+}
+
 class SummitMountain {
   final String key;
   final String name;
@@ -75,6 +135,7 @@ class SummitMountain {
   final int summitM;
   final List<SummitZone> zones;
   final List<SummitGear> gear; // solo en la montaña de la próxima semana
+  final List<SummitStop> stops;
 
   const SummitMountain({
     required this.key,
@@ -85,6 +146,7 @@ class SummitMountain {
     this.summitM = 0,
     this.zones = const [],
     this.gear = const [],
+    this.stops = const [],
   });
 
   factory SummitMountain.fromJson(Map<String, dynamic> j) => SummitMountain(
@@ -96,6 +158,7 @@ class SummitMountain {
         summitM: _i(j['summitM']),
         zones: _maps(j['zones']).map(SummitZone.fromJson).toList(),
         gear: _maps(j['gear']).map(SummitGear.fromJson).toList(),
+        stops: _maps(j['stops']).map(SummitStop.fromJson).toList(),
       );
 
   static const kindNames = {
@@ -120,7 +183,13 @@ class SummitClimber {
   final int level;
   final bool isMe;
   final bool isFriend;
+
+  /// Es de mi grupo de la semana: gente de mi nivel.
+  final bool isRival;
   final bool cheeredByMe;
+
+  /// Estela de la tienda: el color del camino que ya subió.
+  final String? trail;
   final double frac; // 0 = base, 1 = cumbre
   final int altitudeM;
   final String zone;
@@ -143,6 +212,8 @@ class SummitClimber {
     this.level = 0,
     this.isMe = false,
     this.isFriend = false,
+    this.isRival = false,
+    this.trail,
     this.cheeredByMe = false,
     this.frac = 0,
     this.altitudeM = 0,
@@ -167,6 +238,8 @@ class SummitClimber {
         level: _i(j['level']),
         isMe: j['isMe'] == true,
         isFriend: j['isFriend'] == true,
+        isRival: j['isRival'] == true,
+        trail: j['trail'] as String?,
         cheeredByMe: j['cheeredByMe'] == true,
         frac: _d(j['frac']).clamp(0, 1).toDouble(),
         altitudeM: _i(j['altitudeM']),
@@ -185,23 +258,6 @@ class SummitClimber {
       );
 }
 
-class SummitWarning {
-  final String kind; // gear | fatigue | rest
-  final String text;
-  final String? gear;
-  const SummitWarning({required this.kind, required this.text, this.gear});
-
-  factory SummitWarning.fromJson(Map<String, dynamic> j) =>
-      SummitWarning(kind: j['kind'] ?? '', text: j['text'] ?? '', gear: j['gear'] as String?);
-}
-
-class SummitRival {
-  final String id;
-  final String name;
-  final int gapM;
-  const SummitRival({required this.id, required this.name, this.gapM = 0});
-}
-
 /// Cumbre de la semana pasada sin cobrar.
 class SummitPending {
   final String mountain;
@@ -216,7 +272,6 @@ class SummitState {
   final SummitMountain mountain;
   final SummitMountain? next;
   final SummitClimber? me;
-  final List<SummitWarning> warnings;
   final double todayFilled; // 0..1 de lo que se puede subir hoy
   final int restLeft;
   final int reward;
@@ -228,7 +283,17 @@ class SummitState {
   final SummitPending? lastWeek;
   final List<SummitClimber> climbers;
   final List<SummitGear> gear;
-  final SummitRival? rival;
+
+  /// Parada en la que espero, o null si el camino está libre.
+  final SummitGate? gate;
+
+  /// Pasos extra por el puesto si planto la bandera ahora.
+  final int placeBonus;
+  final SummitResult? result;
+
+  /// Con gente de mi nivel: cuántos suman puntos y cuántos pierden.
+  final int groupUp;
+  final int groupDown;
   final List<String> cheers; // nombres de quienes me animaron esta semana
   final Map<String, dynamic> rules;
 
@@ -238,7 +303,6 @@ class SummitState {
     this.daysLeft = 0,
     this.next,
     this.me,
-    this.warnings = const [],
     this.todayFilled = 0,
     this.restLeft = 0,
     this.reward = 0,
@@ -248,23 +312,42 @@ class SummitState {
     this.lastWeek,
     this.climbers = const [],
     this.gear = const [],
-    this.rival,
+    this.gate,
+    this.placeBonus = 0,
+    this.result,
+    this.groupUp = 0,
+    this.groupDown = 0,
     this.cheers = const [],
     this.rules = const {},
   });
+
+  List<SummitClimber> get friends => [for (final c in climbers) if (c.isMe || c.isFriend) c];
+  List<SummitClimber> get level => [for (final c in climbers) if (c.isMe || c.isRival) c];
+
+  /// Metros que sube entrenar [points] hoy, con el tope del día y a la mitad si
+  /// falta el equipo del tramo. Aproximado: el tramo puede cambiar en el camino.
+  int gainFor(num points) {
+    final m = me;
+    if (m == null || m.summited || points <= 0) return 0;
+    final full = (rules['fullDayPoints'] as num?)?.toDouble() ?? 150;
+    final cap = (rules['dayCap'] as num?)?.toDouble() ?? 0.2;
+    var up = (points / full).clamp(0.0, (1 - todayFilled).clamp(0.0, 1.0)) * cap;
+    if (m.suffering) up *= (rules['noGearFactor'] as num?)?.toDouble() ?? 0.5;
+    return ((up > 1 - m.frac ? 1 - m.frac : up) * (mountain.summitM - mountain.baseM)).round();
+  }
 
   factory SummitState.fromJson(Map<String, dynamic> j) {
     final week = Map<String, dynamic>.from((j['week'] as Map?) ?? const {});
     final me = j['me'] is Map ? Map<String, dynamic>.from(j['me']) : null;
     final last = j['lastWeek'] is Map ? Map<String, dynamic>.from(j['lastWeek']) : null;
-    final rival = j['rival'] is Map ? Map<String, dynamic>.from(j['rival']) : null;
+    final result = j['result'] is Map ? Map<String, dynamic>.from(j['result']) : null;
+    final group = j['group'] is Map ? Map<String, dynamic>.from(j['group']) : const <String, dynamic>{};
     return SummitState(
       weekKey: week['key'] ?? '',
       daysLeft: _i(week['daysLeft']),
       mountain: SummitMountain.fromJson(Map<String, dynamic>.from((j['mountain'] as Map?) ?? const {})),
       next: j['next'] is Map ? SummitMountain.fromJson(Map<String, dynamic>.from(j['next'])) : null,
       me: me == null ? null : SummitClimber.fromJson(me),
-      warnings: _maps(me?['warnings']).map(SummitWarning.fromJson).toList(),
       todayFilled: _d(me?['todayFilled']).clamp(0, 1).toDouble(),
       restLeft: _i(me?['restLeft']),
       reward: _i(me?['reward']),
@@ -274,7 +357,11 @@ class SummitState {
       lastWeek: last == null ? null : SummitPending(mountain: ((last['mountain'] as Map?)?['name'] ?? '').toString(), reward: _i(last['reward'])),
       climbers: _maps(j['climbers']).map(SummitClimber.fromJson).toList(),
       gear: _maps(j['gear']).map(SummitGear.fromJson).toList(),
-      rival: rival == null ? null : SummitRival(id: rival['id'] ?? '', name: rival['name'] ?? '', gapM: _i(rival['gapM'])),
+      gate: me?['stop'] is Map ? SummitGate.fromJson(Map<String, dynamic>.from(me!['stop'])) : null,
+      placeBonus: _i(me?['placeBonus']),
+      result: result == null ? null : SummitResult(week: '${result['week'] ?? ''}', rank: _i(result['finalRank']), pointsDelta: _i(result['pointsDelta'])),
+      groupUp: _i(group['promote']),
+      groupDown: _i(group['demote']),
       cheers: _maps(j['cheers']).map((c) => (c['name'] ?? '').toString()).where((n) => n.isNotEmpty).toList(),
       rules: Map<String, dynamic>.from((j['rules'] as Map?) ?? const {}),
     );

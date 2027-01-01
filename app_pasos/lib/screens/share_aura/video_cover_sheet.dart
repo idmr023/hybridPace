@@ -15,6 +15,7 @@ import '../../models/cover_style.dart';
 import '../../models/route_card_template.dart';
 import '../../services/video_cover_renderer.dart';
 import '../../widgets/aura_card_builder.dart';
+import '../../services/poster_log.dart';
 
 /// Hoja del grupo «Sobre video»: el diseño encima del video (en bucle, sin
 /// sonido) y Descargar / Compartir el .mp4 con el diseño ya pegado.
@@ -133,6 +134,7 @@ class _VideoCoverSheetState extends State<VideoCoverSheet> {
         await Gal.requestAccess(toAlbum: true);
       }
       await Gal.putVideo(path, album: 'HybridPace');
+      PosterLog.made();
       _snack('Video guardado en la galería');
     } catch (_) {
       _snack('No se pudo guardar el video en la galería', error: true);
@@ -147,6 +149,7 @@ class _VideoCoverSheetState extends State<VideoCoverSheet> {
         [XFile(path, mimeType: 'video/mp4', name: 'hybridpace_${widget.template.id}.mp4')],
         text: 'Mi entrenamiento en HybridPace',
       );
+      PosterLog.made();
     } catch (e) {
       _snack('Error al compartir: $e', error: true);
     }
