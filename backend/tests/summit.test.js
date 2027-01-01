@@ -9,7 +9,7 @@ const huascaran = S.MOUNTAINS.find((m) => m.key === 'huascaran');
 const ALL_GEAR = Object.fromEntries(Object.keys(S.GEAR).map((g) => [g, '2000-01-01']));
 const week = (points, extra = {}) => points.map((p, i) => ({ key: `2027-01-0${4 + i}`, points: p, done: true, ...extra[i] }));
 
-test('los cerros están bien formados', () => {
+test('las montañas están bien formadas', () => {
   for (const m of S.MOUNTAINS) {
     assert.ok(m.summitM > m.baseM, m.key);
     const zones = S.zonesOf(m);
@@ -32,7 +32,7 @@ test('cada pieza del equipo está en la tienda', () => {
   for (const kind of Object.values(S.ZONE_KINDS)) if (kind.gear) assert.ok(S.GEAR[kind.gear]);
 });
 
-test('el cerro cambia cada semana y rota entre todos', () => {
+test('la montaña cambia cada semana y rota entre todas', () => {
   const monday = new Date('2027-01-04T05:00:00Z');
   const seen = new Set();
   for (let i = 0; i < S.MOUNTAINS.length; i++) {
@@ -148,7 +148,7 @@ test('la forma del avatar sigue los días activos de los últimos 28', () => {
   assert.deepEqual([0, 3, 4, 9, 10, 16, 22, 28].map(S.bodyStage), [0, 0, 1, 1, 2, 3, 4, 4]);
 });
 
-test('orden del cerro: más alto primero y, en la cumbre, quien llegó antes', () => {
+test('orden de la montaña: más alto primero y, en la cumbre, quien llegó antes', () => {
   const order = S.rankClimbers([
     { id: 'a', frac: 0.5 },
     { id: 'b', frac: 1, summitDay: '2027-01-09' },

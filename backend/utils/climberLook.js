@@ -1,4 +1,4 @@
-// Aspecto del avatar de La Cumbre: lo elige la persona al crear la cuenta y lo
+// Aspecto del avatar de La Expedición: lo elige la persona al crear la cuenta y lo
 // cambia en Editar perfil. Son índices de paletas que dibuja la app
 // (lib/models/climber_look.dart ↔ este archivo: mantener sincronizados).
 const LOOK_OPTIONS = {

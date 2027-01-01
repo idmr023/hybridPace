@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
-/// Geometría del cerro de La Cumbre (lógica pura, sin widgets): dónde cae cada
+/// Geometría de la montaña de La Expedición (lógica pura, sin widgets): dónde cae cada
 /// altura dentro del dibujo y cómo se reparten los escaladores para que no se
 /// tapen. Test: `test/summit_layout_test.dart`.
 class SummitLayout {
@@ -23,7 +23,7 @@ class SummitLayout {
   /// Altura en pantalla de una fracción de la subida (0 = base, 1 = cumbre).
   double yOf(double frac) => baseY - frac.clamp(0.0, 1.0) * (baseY - peakY);
 
-  /// Medio ancho del cerro a esa altura.
+  /// Medio ancho de la montaña a esa altura.
   double halfWidthAt(double frac) {
     final f = frac.clamp(0.0, 1.0);
     return size.width * (0.48 * (1 - f) + 0.035 * f);
@@ -35,7 +35,7 @@ class SummitLayout {
     return Offset(centerX + math.sin(f * math.pi * 4) * halfWidthAt(f) * 0.55, yOf(f));
   }
 
-  /// Silueta del cerro.
+  /// Silueta de la montaña.
   Path outline() => Path()
     ..moveTo(centerX - halfWidthAt(0), baseY)
     ..lineTo(centerX - halfWidthAt(0.5) * 1.12, yOf(0.5))
@@ -48,7 +48,7 @@ class SummitLayout {
 
   /// Posición de los pies de cada escalador, en el mismo orden que [fracs].
   /// Cada uno va en el sendero a su altura; si ahí ya hay alguien, se corre a
-  /// un lado (alrededor del cerro) hasta encontrar sitio.
+  /// un lado (alrededor de la montaña) hasta encontrar sitio.
   List<Offset> place(List<double> fracs) {
     final order = List<int>.generate(fracs.length, (i) => i)..sort((a, b) => fracs[b].compareTo(fracs[a]));
     final placed = <Offset>[];
@@ -64,7 +64,7 @@ class SummitLayout {
       final at = trail(fracs[i]);
       final home = Offset(at.dx.clamp(minX, maxX), at.dy);
       var spot = home;
-      // Primero hacia el lado con más cerro; luego se alterna. Si la fila se
+      // Primero hacia el lado con más montaña; luego se alterna. Si la fila se
       // llena, se aprietan (medio avatar de separación) antes que taparse.
       final dir = home.dx <= centerX ? 1.0 : -1.0;
       search:

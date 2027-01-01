@@ -1,5 +1,5 @@
-// La Cumbre: junta la actividad, el equipo y los escaladores del cerro de la
-// semana. Las reglas están en utils/summit.js; ver docs/CUMBRE.md.
+// La Expedición: junta la actividad, el equipo y los escaladores de la montaña de la
+// semana. Las reglas están en utils/summit.js; ver docs/EXPEDICION.md.
 const mongoose = require('mongoose');
 const User = require('../models/User');
 const StepEntry = require('../models/StepEntry');
@@ -23,7 +23,7 @@ const TZ_OFFSET_MS = -5 * 3600000; // Lima = UTC-5 todo el año
 const TZ_MONGO = '-05:00';
 const FORM_DAYS = 28;      // ventana de la forma del avatar
 const MAX_FRIENDS = 40;
-const MIN_COMPANY = 5;     // con menos amigos, el cerro se llena con el grupo de liga
+const MIN_COMPANY = 5;     // con menos amigos, la montaña se llena con el grupo de liga
 const MAX_CLIMBERS = 20;
 
 class SummitError extends Error {
@@ -140,7 +140,7 @@ async function companyOf(userId, now) {
         if (!ids.includes(String(m))) ids.push(String(m));
       }
     } catch (e) {
-      console.error('summit league:', e.message); // sin liga, el cerro sale solo con amigos
+      console.error('summit league:', e.message); // sin liga, la montaña sale solo con amigos
     }
   }
   return { ids, friends: new Set(friends) };
@@ -319,12 +319,12 @@ async function claim(userId, now = new Date(), which = 'current') {
   return { reward: S.SUMMIT_REWARD, balance: res.balance, mountain: mountain.name };
 }
 
-/** Anima a alguien que sube en mi cerro: una vez al día por persona. */
+/** Anima a alguien que sube en mi montaña: una vez al día por persona. */
 async function cheer(userId, targetId, now = new Date()) {
   if (!mongoose.isValidObjectId(targetId)) throw new SummitError(400, 'Escalador inválido');
   if (String(targetId) === String(userId)) throw new SummitError(400, 'No puedes animarte a ti mismo');
   const { ids } = await companyOf(userId, now);
-  if (!ids.includes(String(targetId))) throw new SummitError(403, 'Esa persona no sube en tu cerro');
+  if (!ids.includes(String(targetId))) throw new SummitError(403, 'Esa persona no sube en tu montaña');
   const week = leagues.weekInfo(now);
   try {
     await SummitCheer.create({ from: userId, to: targetId, week: week.key, day: limaKey(now) });

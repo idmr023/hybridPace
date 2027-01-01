@@ -2,7 +2,7 @@ import 'gpx.dart';
 
 /// Acumula la distancia de una carrera a partir de fixes GPS ruidosos.
 ///
-/// Pensado para el celular en el bolsillo con mala señal (arena, cerros):
+/// Pensado para el celular en el bolsillo con mala señal (arena, montañas):
 /// - Fixes con precisión > [maxAccuracyForDistance] no suman ni mueven el
 ///   ancla: el siguiente fix bueno "puentea" el tramo.
 /// - Huecos largos (sin señal) se puentean en línea recta si la velocidad

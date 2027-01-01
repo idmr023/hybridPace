@@ -3,7 +3,7 @@
 // la app; aquí solo se guarda cuál eligió cada cuenta.
 const APP_THEMES = ['clasico', 'nevado', 'desierto', 'volcan', 'selva', 'arcoiris', 'noche', 'semana'];
 
-/** Tema de cada cerro de La Cumbre («semana» = el del cerro que toca). */
+/** Tema de cada montaña de La Expedición («semana» = el de la montaña que toca). */
 const THEME_BY_MOUNTAIN = {
   huascaran: 'nevado',
   cerro_blanco: 'desierto',

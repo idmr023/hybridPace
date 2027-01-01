@@ -285,7 +285,7 @@ class _MainShellState extends State<MainShell>
     OutingReminders.instance.sync();
     // Lo de hoy, para la tarjeta de Inicio.
     TodayLive.instance.refresh();
-    // El cerro: avance en Inicio y aviso antes de que el avatar baje.
+    // La montaña: avance en Inicio y aviso antes de que el avatar baje.
     SummitLive.instance.refresh();
     // La cuenta pudo cambiar en otro aparato (tema, club principal).
     auth.refreshProfile().then((_) {

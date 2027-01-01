@@ -841,7 +841,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  /// Aspecto del avatar con el que se sube La Cumbre.
+  /// Aspecto del avatar con el que se sube La Expedición.
   Widget _buildLookSelector() {
     return GlassCard(
       width: double.infinity,
@@ -849,7 +849,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('AVATAR DE LA CUMBRE', style: AppTheme.labelLarge),
+          Text('AVATAR DE LA EXPEDICIÓN', style: AppTheme.labelLarge),
           const SizedBox(height: 16),
           ClimberLookPicker(look: _look, stage: 2, onChanged: (l) => setState(() => _look = l)),
         ],

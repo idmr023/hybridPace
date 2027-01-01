@@ -87,7 +87,7 @@ Wallet.findOneAndUpdate(
   único `{user, key}`) es su copia consultable para el historial. Si el proceso muere entre ambas
   escrituras, `GET /api/wallet` reconcilia las que falten. Invariante auditable:
   `saldo = earned + Σ WalletTransaction.amount`.
-- Tipos: `purchase | wager_stake | wager_win | wager_refund | summit_reward` (premio por hacer cumbre, `docs/CUMBRE.md`).
+- Tipos: `purchase | wager_stake | wager_win | wager_refund | summit_reward` (premio por hacer cumbre, `docs/EXPEDICION.md`).
 
 ## Tienda (`backend/services/walletService.js` → `CATALOG`)
 
@@ -97,7 +97,7 @@ Wallet.findOneAndUpdate(
 | `trail` (equipable) | Chispas 6.000, Fuego 9.000, Arcoíris 12.000, Cometa 15.000 | Estela detrás del corredor |
 | `cover` | Neón Nocturno 8.000, Atardecer 8.000, Podio 10.000, Dorsal Retro 10.000, Foto + Mapa 12.000 | Desbloquea la portada en el Estudio. **Gratis: Revista, Minimal, Polaroid** (y los 5 moldes clásicos) |
 | `stickers` | Pack Running 4.000, Pack Fiesta 4.000, Pack Pro 6.000 | Stickers extra en el editor de portadas |
-| `gear` | Gorro y cantimplora 5.000, Impermeable 5.000, Abrigo 6.000, Crampones 8.000, Cuerda 8.000 | Equipo de La Cumbre: evita subir a la mitad en su tramo; no da ventaja (`docs/CUMBRE.md`) |
+| `gear` | Gorro y cantimplora 5.000, Impermeable 5.000, Abrigo 6.000, Crampones 8.000, Cuerda 8.000 | Equipo de La Expedición: evita subir a la mitad en su tramo; no da ventaja (`docs/EXPEDICION.md`) |
 
 Inventario = artículos gratis + compras (derivado del diario). Equipado: `Wallet.equipped {skin, trail}`.
 Los temas de acento de la app (opcionales) no se implementaron.

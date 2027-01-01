@@ -26,7 +26,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 /// Inicio tiene un solo trabajo: decirte qué toca hoy y dejarte empezar. Debajo,
-/// tu club, el cerro, lo que más usas y el buscador con todo lo demás. Ver
+/// tu club, la expedición, lo que más usas y el buscador con todo lo demás. Ver
 /// docs/INICIO.md.
 class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   final _challengesKey = GlobalKey<HomeChallengesState>();
@@ -110,7 +110,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final now = DateTime.now();
     final scene = AppTheme.palette.scene.isNotEmpty;
     final greeting = Padding(
-      // Con paisaje, el saludo va en el cielo y los cerros asoman debajo.
+      // Con paisaje, el saludo va en el cielo y las montañas asoman debajo.
       padding: EdgeInsets.fromLTRB(20, 20, 16, scene ? 64 : 4),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,

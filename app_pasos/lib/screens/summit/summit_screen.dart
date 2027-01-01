@@ -14,9 +14,9 @@ import '../duels/duels_screen.dart';
 import '../run_features/rf_common.dart';
 import 'summit_share_screen.dart';
 
-/// La Cumbre: un cerro por semana que se sube entrenando. Salen tus amigos (y,
+/// La Expedición: una montaña por semana que se sube entrenando. Salen tus amigos (y,
 /// si son pocos, tu grupo de liga) cada uno a su altura. El equipo no da
-/// ventaja: sin la pieza de un tramo se sube a la mitad. Ver docs/CUMBRE.md.
+/// ventaja: sin la pieza de un tramo se sube a la mitad. Ver docs/EXPEDICION.md.
 class SummitScreen extends StatefulWidget {
   final SummitApi api;
 
@@ -33,7 +33,7 @@ class _SummitScreenState extends State<SummitScreen> {
   String? _error;
   bool _busy = false;
 
-  /// Cerro plano (dibujo 2D con todos a la vista) en vez del 3D que gira.
+  /// Montaña plana (dibujo 2D con todos a la vista) en vez del 3D que gira.
   bool _flat = false;
 
   static const _gearIcons = <String, IconData>{
@@ -119,7 +119,7 @@ class _SummitScreenState extends State<SummitScreen> {
     return Scaffold(
       backgroundColor: AppTheme.background,
       appBar: AppBar(
-        title: const Text('La Cumbre'),
+        title: const Text('La Expedición'),
         actions: [
           if (d != null)
             TextButton(
@@ -160,7 +160,7 @@ class _SummitScreenState extends State<SummitScreen> {
                   if (d.canClaim || d.claimed) _summitCard(d),
                   if (d.rival != null) _rivalCard(d.rival!),
                   if (d.gear.isNotEmpty) ...[
-                    const SectionLabel('Equipo para este cerro'),
+                    const SectionLabel('Equipo para esta expedición'),
                     RowGroup(children: [for (final g in d.gear) _gearRow(g)]),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
@@ -192,9 +192,9 @@ class _SummitScreenState extends State<SummitScreen> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('CERRO DE LA SEMANA · ${left.toUpperCase()}', style: AppTheme.labelLarge),
+        Text('ESTA SEMANA · ${left.toUpperCase()}', style: AppTheme.labelLarge),
         const SizedBox(height: 6),
-        Text(m.name, key: const ValueKey('summitName'), style: AppTheme.headlineLarge),
+        Text(m.expedition, key: const ValueKey('summitName'), style: AppTheme.headlineLarge),
         const SizedBox(height: 2),
         Text(
           '${m.kindName} · ${m.place} · cumbre a ${summitMeters(m.summitM)} m',
@@ -279,7 +279,7 @@ class _SummitScreenState extends State<SummitScreen> {
         const SizedBox(height: 4),
         Text(
           d.claimed
-              ? 'Premio cobrado: ${formatPasos(d.reward)} pasos. El lunes empieza otro cerro.'
+              ? 'Premio cobrado: ${formatPasos(d.reward)} pasos. El lunes empieza otra expedición.'
               : 'Llegaste arriba. Cobra tus ${formatPasos(d.reward)} pasos.',
           style: AppTheme.bodySmall.copyWith(color: AppTheme.grey),
         ),
@@ -337,7 +337,7 @@ class _SummitScreenState extends State<SummitScreen> {
         Text('${r.name}, a ${summitMeters(r.gapM)} m', style: AppTheme.titleMedium),
         const SizedBox(height: 4),
         Text(
-          'Cada duelo que ganas te da un empujón extra en el cerro. Nadie baja por perder.',
+          'Cada duelo que ganas te da un empujón extra en la expedición. Nadie baja por perder.',
           style: AppTheme.bodySmall.copyWith(color: AppTheme.grey),
         ),
         const SizedBox(height: 12),
@@ -484,8 +484,8 @@ class _SummitScreenState extends State<SummitScreen> {
     final rest = (d.rules['restDays'] as num?)?.toInt() ?? 2;
     final maxDuels = (d.rules['maxDuelBonus'] as num?)?.toInt() ?? 5;
     final lines = <String>[
-      'Cada lunes cambia el cerro. Subes con lo que entrenas: pasos, correr, trail, bici, natación, gimnasio y pruebas.',
-      'Un día sube como mucho el ${pct('dayCap', 20)} % del cerro: la cumbre pide constancia (unos 5 días), no un solo día enorme.',
+      'Cada lunes empieza una expedición a otra montaña del Perú. Subes con lo que entrenas: pasos, correr, trail, bici, natación, gimnasio y pruebas.',
+      'Un día sube como mucho el ${pct('dayCap', 20)} % de la montaña: la cumbre pide constancia (unos 5 días), no un solo día enorme.',
       'Cada tramo pide una pieza. Con ella subes normal; sin ella subes al ${pct('noGearFactor', 50)} % y tu avatar lo pasa mal. Nunca te hace más rápido.',
       'Puedes descansar $rest días seguidos. Desde el siguiente, tu avatar se cansa y baja un ${pct('slide', 4)} % al día, pero nunca por debajo del último campamento.',
       'Cada duelo ganado te da un ${pct('duelBonus', 3)} % extra (hasta $maxDuels por semana). Perder no te baja.',
@@ -501,7 +501,7 @@ class _SummitScreenState extends State<SummitScreen> {
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(24, 20, 24, 20),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('¿Cómo funciona La Cumbre?', style: AppTheme.titleLarge),
+            Text('¿Cómo funciona La Expedición?', style: AppTheme.titleLarge),
             for (final l in lines)
               Padding(
                 padding: const EdgeInsets.only(top: 12),

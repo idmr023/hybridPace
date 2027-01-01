@@ -56,7 +56,7 @@ function setup(t, { friends = [], group = [], users, steps = [], workouts = [], 
   return calls;
 }
 
-test('el cerro reúne a los amigos, calcula alturas y avisa del equipo que falta', async (t) => {
+test('la montaña reúne a los amigos, calcula alturas y avisa del equipo que falta', async (t) => {
   const me = id();
   const ana = id();
   const beto = id();
@@ -145,7 +145,7 @@ test('la cumbre del domingo se puede cobrar la semana siguiente, una sola vez', 
 
   const data = await summit.getCurrent(me, monday);
   const before = S.mountainForWeek(leagues.weekInfo(new Date('2027-01-10T15:00:00Z')).start);
-  assert.equal(data.me.canClaim, false, 'el cerro nuevo empieza de cero');
+  assert.equal(data.me.canClaim, false, 'la montaña nueva empieza de cero');
   assert.deepEqual(data.lastWeek, { key: '2027-W01', mountain: { key: before.key, name: before.name }, reward: S.SUMMIT_REWARD });
   await assert.rejects(() => summit.claim(me, monday), /Todavía no llegas/);
   const res = await summit.claim(me, monday, 'last');
@@ -176,7 +176,7 @@ test('se avisa hasta qué día entrenar para no bajar', async (t) => {
   assert.equal(saturday.me.fatigued, true);
   assert.ok(saturday.me.frac < friday.me.frac, 'bajó de verdad al día siguiente');
   assert.equal(saturday.me.trainBy, null);
-  // Si el último día cae en domingo no se avisa: el lunes cambia el cerro.
+  // Si el último día cae en domingo no se avisa: el lunes cambia la montaña.
   StepEntry.aggregate = async () => [day(4), day(5), day(7)];
   assert.equal((await at('2027-01-08T15:00:00Z')).me.trainBy, null);
   // Sin altura que perder, tampoco.
@@ -186,12 +186,12 @@ test('se avisa hasta qué día entrenar para no bajar', async (t) => {
   assert.ok(!idle.me.warnings.some((w) => w.kind === 'rest'));
 });
 
-test('animar: solo a quien sube en mi cerro, y una vez al día', async (t) => {
+test('animar: solo a quien sube en mi montaña, y una vez al día', async (t) => {
   const me = id();
   const ana = id();
   const calls = setup(t, { friends: [{ a: me, b: ana }], users: [] });
   await assert.rejects(() => summit.cheer(me, me, NOW), /ti mismo/);
-  await assert.rejects(() => summit.cheer(me, id(), NOW), /no sube en tu cerro/);
+  await assert.rejects(() => summit.cheer(me, id(), NOW), /no sube en tu montaña/);
   await assert.rejects(() => summit.cheer(me, 'x', NOW), /inválido/);
   assert.deepEqual(await summit.cheer(me, ana, NOW), { ok: true });
   assert.equal(calls.created[0].day, '2027-01-06');

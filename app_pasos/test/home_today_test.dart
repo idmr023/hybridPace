@@ -156,7 +156,7 @@ void main() {
     expect(find.text('Listo por hoy'), findsOneWidget);
     expect(find.text('¡Bien ahí!'), findsOneWidget);
     expect(find.text('Mañana toca: correr 8 km, suave'), findsOneWidget);
-    expect(find.text('Anotar mis km para el cerro'), findsOneWidget); // sin carrera grabada
+    expect(find.text('Anotar mis km para la expedición'), findsOneWidget); // sin carrera grabada
 
     api.today = _today;
     await t.tap(find.text('Cambiar respuesta'));
@@ -172,7 +172,7 @@ void main() {
     await show(t, _today(stage: 'answered', planned: {..._run, 'done': true, 'gym': 'Día 2 - Pierna'}, runs: [{'km': 8.24}], card: {'status': 'done'}));
     expect(find.text('Carrera lista'), findsOneWidget); // aún falta el gimnasio
     expect(find.text('Ahora, gimnasio: Pierna'), findsOneWidget);
-    expect(find.text('Anotar mis km para el cerro'), findsNothing);
+    expect(find.text('Anotar mis km para la expedición'), findsNothing);
   });
 
   testWidgets('«Hoy no puedo»: pasarlo a mañana, con deshacer', (t) async {
@@ -289,7 +289,7 @@ void main() {
     test('con las palabras de cada quien', () {
       for (final (q, id) in [
         ('kilos', 'body'), ('dieta', 'nutrition'), ('agua', 'nutrition'), ('colores', 'themes'), ('maratón', 'plan'), ('MARATON', 'plan'), ('garmin', 'upload'),
-        ('amigos', 'friends'), ('video', 'posters'), ('cerro', 'summit'), ('tienda', 'wallet'), ('pesas', 'gym'), ('récords', 'dashboard'),
+        ('amigos', 'friends'), ('video', 'posters'), ('montaña', 'summit'), ('expedición', 'summit'), ('cumbre', 'summit'), ('cerro', 'summit'), ('competencia', 'summit'), ('tienda', 'wallet'), ('pesas', 'gym'), ('récords', 'dashboard'),
         ('quiero anotar mi peso', 'body'), ('contraseña', 'profile'), ('emergencia', 'safety'), ('estirar', 'warmups'), ('ranking', 'league'), ('zapatillas', 'shoes'),
         ('apuesta', 'bet'), ('pruebas', 'tests'), ('nadar', 'sports'), ('retos', 'arena'), ('código', 'join'), ('correr', 'live'), ('entrenamientos', 'training'),
       ]) {

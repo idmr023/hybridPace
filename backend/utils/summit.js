@@ -1,8 +1,8 @@
-// La Cumbre: un cerro por semana que se sube entrenando. Reglas puras (sin
+// La Expedición: una montaña por semana que se sube entrenando. Reglas puras (sin
 // base de datos); los datos los junta services/summitService.js. Ver
-// docs/CUMBRE.md.
+// docs/EXPEDICION.md.
 //
-// La altura se lleva como fracción 0..1 del cerro (0 = base, 1 = cumbre) y se
+// La altura se lleva como fracción 0..1 de la montaña (0 = base, 1 = cumbre) y se
 // enseña en metros reales con baseM/summitM.
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
@@ -51,14 +51,14 @@ const ZONE_KINDS = {
   pared: { label: 'Pared empinada', gear: 'gear_cuerda', suffer: 'resbala' },
 };
 
-// Cerros (todos de Perú). `zones`: tramos de abajo arriba; `to` = dónde acaba.
+// Montañas (todas del Perú). `zones`: tramos de abajo arriba; `to` = dónde acaba.
 const MOUNTAINS = [
   {
     key: 'huascaran', name: 'Huascarán', place: 'Áncash', kind: 'nevado', baseM: 3050, summitM: 6768,
     zones: [{ kind: 'base', to: 0.25 }, { kind: 'frio', to: 0.5 }, { kind: 'nieve', to: 0.8 }, { kind: 'pared', to: 1 }],
   },
   {
-    key: 'cerro_blanco', name: 'Cerro Blanco', place: 'Nazca', kind: 'duna', baseM: 620, summitM: 2078,
+    key: 'cerro_blanco', name: 'Gran Duna', place: 'Nazca', kind: 'duna', baseM: 620, summitM: 2078,
     zones: [{ kind: 'base', to: 0.3 }, { kind: 'calor', to: 0.75 }, { kind: 'pared', to: 1 }],
   },
   {
@@ -79,7 +79,7 @@ const MOUNTAINS = [
   },
 ];
 
-/** Cerro de la semana que empieza en `weekStart`: rotan en orden. */
+/** Montaña de la semana que empieza en `weekStart`: rotan en orden. */
 function mountainForWeek(weekStart) {
   const index = Math.floor(new Date(weekStart).getTime() / WEEK_MS);
   return MOUNTAINS[((index % MOUNTAINS.length) + MOUNTAINS.length) % MOUNTAINS.length];
@@ -100,7 +100,7 @@ function zoneAt(zones, frac) {
   return zones.find((z) => frac < z.to) || zones[zones.length - 1];
 }
 
-/** Piezas que pide un cerro, de abajo arriba y sin repetir. */
+/** Piezas que pide una montaña, de abajo arriba y sin repetir. */
 function gearFor(mountain) {
   return [...new Set(zonesOf(mountain).map((z) => z.gear).filter(Boolean))];
 }
@@ -213,7 +213,7 @@ function lastRestDay({ mountain, state, todayKey, dayKeys }) {
   // ya gastó `idleDays` y hoy es uno más.
   const left = REST_DAYS - state.idleDays + (state.todayActive ? 1 : 0);
   const key = dayKeys[today + left];
-  // Lo que se baja al acabar el domingo ya no cuenta: el lunes cambia el cerro.
+  // Lo que se baja al acabar el domingo ya no cuenta: el lunes cambia la montaña.
   return today < 0 || !key || key === dayKeys[dayKeys.length - 1] ? null : key;
 }
 
@@ -227,7 +227,7 @@ function bodyStage(activeDays) {
   return 0;
 }
 
-/** Orden en el cerro: más alto primero; en la cumbre, quien llegó antes. */
+/** Orden en la montaña: más alto primero; en la cumbre, quien llegó antes. */
 function rankClimbers(climbers) {
   return [...climbers].sort((a, b) =>
     b.frac - a.frac

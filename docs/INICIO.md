@@ -9,7 +9,7 @@ De arriba abajo (`lib/screens/home_screen.dart`):
 | Saludo y avatar (abre Perfil) | `HomeScreen` | Siempre |
 | **Tarjeta de hoy** | `TodayCard` | Si la cuenta corre, monta bici o va al gimnasio, o si tiene algo planeado |
 | Tu club | `ClubHomeCard` | Si corre con un club |
-| El cerro de la semana | `SummitHomeCard` | Siempre |
+| La expedición de la semana | `SummitHomeCard` | Siempre |
 | Tus retos | `HomeChallenges` | Solo con retos en curso o invitaciones |
 | Tres accesos y **Buscar otra cosa** | `HomePlaces` → `SearchScreen` | Siempre |
 
@@ -28,7 +28,7 @@ Lee `GET /api/coach/today` (el mismo estado del coach, ver `COACH_COMPANION.md`)
 | `empty` | Sin plan ni semana tipo, o sin internet | Salir a correr, Ir al gimnasio, Armar mi plan |
 
 - **Empezar**: correr abre En vivo y arranca (`LiveHubScreen.startRequest`); gimnasio abre la rutina de hoy; otro deporte, la pestaña Deportes.
-- **Ya lo hice** marca la sesión del plan, pero no mueve el cerro: ese solo cuenta actividad registrada. Por eso ofrece anotar los km y nunca dice que subiste.
+- **Ya lo hice** marca la sesión del plan, pero no te sube en la expedición: esa solo cuenta actividad registrada. Por eso ofrece anotar los km y nunca dice que subiste.
 - **Hoy no puedo**: «Pasarlo a mañana» solo sale si el plan es propio, mañana está libre y no es la carrera ni va después de ella (`moveTarget`). Con mañana ocupado no se ofrece: lo perdido no se acumula. El plan de un grupo lo mueve su coach.
 - **Sin internet**: `TodayLive` guarda la última respuesta y la muestra si es de hoy. Si no hay, se puede empezar a entrenar igual.
 - Se pone al día al abrir la app, al volver a ella, al volver a la pestaña Inicio, al cerrar el coach y al deslizar hacia abajo.

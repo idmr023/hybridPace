@@ -56,9 +56,9 @@ class _ScenePainter extends CustomPainter {
   bool shouldRepaint(_ScenePainter old) => old.back != back || old.front != front || old.lines != lines;
 }
 
-/// El cerro de la semana en 3D: polígonos planos, tramos de colores, sendero
+/// La montaña de la semana en 3D: polígonos planos, tramos de colores, sendero
 /// en espiral, campamentos y todos los que suben, cada uno a su altura y
-/// repartidos alrededor. Arrastrar gira el cerro y «Volver a mí» lo
+/// repartidos alrededor. Arrastrar gira la montaña y «Volver a mí» la
 /// deja como al abrir.
 class SummitMountain3D extends StatefulWidget {
   final SummitMountain mountain;
@@ -83,7 +83,7 @@ class SummitMountain3D extends StatefulWidget {
 }
 
 class _SummitMountain3DState extends State<SummitMountain3D> {
-  static const _person = 0.135; // alto de un personaje frente al cerro (alto 1)
+  static const _person = 0.135; // alto de un personaje frente a la montaña (alto 1)
 
   late MountainShape _shape;
   late List<Face3> _mountain;
@@ -142,7 +142,7 @@ class _SummitMountain3DState extends State<SummitMountain3D> {
   Camera3 _camera(Size size) => Camera3(
         yaw: _yaw,
         viewport: size,
-        // Que el cerro quepa a lo ancho y a lo alto.
+        // Que la montaña quepa a lo ancho y a lo alto.
         focal: math.min((size.width - 16) * 2.95, (size.height - 70) * 2.6),
       );
 
@@ -190,7 +190,7 @@ class _SummitMountain3DState extends State<SummitMountain3D> {
         }
         if (run.isNotEmpty) lines.add(run);
 
-        // Delante del cerro: campamentos, bandera y escaladores, de lejos a cerca.
+        // Delante de la montaña: campamentos, bandera y escaladores, de lejos a cerca.
         final groups = <(double, List<Face3>)>[
           for (final z in widget.mountain.zones)
             if (z.to < 1 && facesCamera(_shape.trailAngle(z.to), z.to, _yaw)) (cam.depth(_shape.trail(z.to)), _tent(z.to)),

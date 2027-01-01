@@ -4,7 +4,7 @@ Cada persona elige cómo se ve la app en **Perfil → Cuenta → Temas** (`Theme
 
 ## Los temas
 
-Salvo el clásico, cada uno es un cerro de La Cumbre y trae su paisaje detrás del saludo de Inicio (`ThemeScene`).
+Salvo el clásico, cada uno es una montaña de La Expedición y trae su paisaje detrás del saludo de Inicio (`ThemeScene`).
 
 | Clave | Nombre | Tipo | Fondo | Acento | Texto |
 |---|---|---|---|---|---|
@@ -16,7 +16,7 @@ Salvo el clásico, cada uno es un cerro de La Cumbre y trae su paisaje detrás d
 | `arcoiris` | Arcoíris | oscuro | `#150D17` | `#E64C86` | `#F9F0F8` |
 | `noche` | Noche | oscuro | `#090F1E` | `#5B7CF8` | `#EEF2FB` |
 
-`semana` («Cambia solo») no es una paleta: cada lunes usa la del cerro de esa semana (`AppPalette.ofWeek`, misma cuenta que `mountainForWeek` del servidor).
+`semana` («Cambia solo») no es una paleta: cada lunes usa la de la montaña de esa semana (`AppPalette.ofWeek`, misma cuenta que `mountainForWeek` del servidor).
 
 ## Cómo funciona
 

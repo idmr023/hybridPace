@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 /// Colores de un tema completo de la app. Los usa [AppTheme]; las pantallas
 /// siguen pidiendo `AppTheme.surface`, `AppTheme.primary`… y cambian solas.
 ///
-/// Salvo el clásico, cada tema es un cerro de La Cumbre. Contraste mínimo
+/// Salvo el clásico, cada tema es una montaña de La Expedición. Contraste mínimo
 /// comprobado en `test/app_palette_test.dart`: 4,5:1 en todo el texto.
 class AppPalette {
   /// Clave que se guarda en la cuenta (`User.theme`). Mismas claves que
@@ -57,7 +57,7 @@ class AppPalette {
 
   bool get isLight => brightness == Brightness.light;
 
-  /// «Cambia solo»: el tema del cerro de la semana.
+  /// «Cambia solo»: el tema de la montaña de la semana.
   static const weekly = 'semana';
 
   static const classic = AppPalette(
@@ -105,7 +105,7 @@ class AppPalette {
   static const desierto = AppPalette(
     key: 'desierto',
     name: 'Desierto',
-    description: 'Claro y cálido, como Cerro Blanco en Nazca',
+    description: 'Claro y cálido, como la Gran Duna de Nazca',
     brightness: Brightness.light,
     background: Color(0xFFFBF3E4),
     surface: Color(0xFFFFFBF2),
@@ -213,15 +213,15 @@ class AppPalette {
 
   static AppPalette byKey(String? key) => all.where((p) => p.key == key).firstOrNull ?? classic;
 
-  /// Tema de cada cerro, en el mismo orden en que rotan en el servidor
+  /// Tema de cada montaña, en el mismo orden en que rotan en el servidor
   /// (`MOUNTAINS` de `backend/utils/summit.js`; lo comprueba
   /// `backend/tests/appTheme.test.js`).
   static const _byMountain = [nevado, desierto, volcan, selva, arcoiris, noche];
 
-  /// Nombre de los cerros, en el mismo orden.
-  static const mountainNames = ['Huascarán', 'Cerro Blanco', 'Misti', 'Montaña Machu Picchu', 'Vinicunca', 'Alpamayo'];
+  /// Nombre de las montañas, en el mismo orden.
+  static const mountainNames = ['Huascarán', 'Gran Duna', 'Misti', 'Montaña Machu Picchu', 'Vinicunca', 'Alpamayo'];
 
-  /// Qué cerro toca la semana de [now] (de lunes a lunes, hora de Lima).
+  /// Qué montaña toca la semana de [now] (de lunes a lunes, hora de Lima).
   static int mountainIndex(DateTime now) {
     const day = Duration.millisecondsPerDay;
     const lima = 5 * Duration.millisecondsPerHour;

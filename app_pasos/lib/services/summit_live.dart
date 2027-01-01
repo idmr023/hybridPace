@@ -6,7 +6,7 @@ import '../models/summit.dart';
 import 'coach_reminders.dart';
 import 'summit_api.dart';
 
-/// Rango de ids del aviso de La Cumbre (el coach usa < 5000, las salidas
+/// Rango de ids del aviso de La Expedición (el coach usa < 5000, las salidas
 /// 5000–5999 y el descanso del gimnasio 9000–9009).
 const kSummitReminderId = 6000;
 
@@ -19,7 +19,7 @@ DateTime? summitReminderAt(SummitState s, DateTime now) {
   return at.isAfter(now) ? at : null;
 }
 
-/// El último estado conocido del cerro (para Inicio) y su aviso local.
+/// El último estado conocido de la montaña (para Inicio) y su aviso local.
 class SummitLive {
   SummitLive._();
   static final instance = SummitLive._();
@@ -61,8 +61,8 @@ class SummitLive {
         notificationDetails: const NotificationDetails(
           android: AndroidNotificationDetails(
             'summit_reminders',
-            'La Cumbre',
-            channelDescription: 'Aviso el día antes de que tu avatar empiece a bajar del cerro',
+            'La Expedición',
+            channelDescription: 'Aviso el día antes de que tu avatar empiece a bajar de la montaña',
             styleInformation: BigTextStyleInformation(''),
           ),
           iOS: DarwinNotificationDetails(),

@@ -226,7 +226,7 @@ async function leaveArena(id) {
 async function leaveDuels(id) {
   const Duel = require('../models/Duel');
   await Duel.deleteMany({ $or: [{ 'challenger.user': id }, { 'rival.user': id }] });
-  // Ánimos de La Cumbre dados y recibidos.
+  // Ánimos de La Expedición dados y recibidos.
   const SummitCheer = require('../models/SummitCheer');
   await SummitCheer.deleteMany({ $or: [{ from: id }, { to: id }] });
 }

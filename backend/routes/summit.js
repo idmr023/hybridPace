@@ -11,12 +11,12 @@ function fail(res, error, fallback) {
   res.status(500).json({ error: fallback });
 }
 
-// GET /api/summit — el cerro de la semana: tramos, yo, quienes suben conmigo y el equipo
+// GET /api/summit — la montaña de la semana: tramos, yo, quienes suben conmigo y el equipo
 router.get('/', auth, async (req, res) => {
   try {
     res.json(await summit.getCurrent(req.userId, nowFromRequest(req)));
   } catch (error) {
-    fail(res, error, 'Error al cargar La Cumbre');
+    fail(res, error, 'Error al cargar La Expedición');
   }
 });
 
@@ -30,7 +30,7 @@ router.post('/claim', auth, async (req, res) => {
   }
 });
 
-// POST /api/summit/cheer { userId } — anima a alguien de mi cerro (una vez al día)
+// POST /api/summit/cheer { userId } — anima a alguien de mi montaña (una vez al día)
 router.post('/cheer', auth, async (req, res) => {
   try {
     res.status(201).json(await summit.cheer(req.userId, req.body && req.body.userId, nowFromRequest(req)));

@@ -10,7 +10,7 @@ import 'summit_3d_view.dart';
 /// llevar días sin entrenar.
 enum ClimberMood { ok, suffering, tired }
 
-/// Avatar de La Cumbre, dibujado por código con formas planas (sin imágenes,
+/// Avatar de La Expedición, dibujado por código con formas planas (sin imágenes,
 /// sombras ni degradados). El cuerpo cambia con [stage] (0 = fuera de forma,
 /// 4 = en plena forma) y lleva encima las piezas de [gear] (ids de la tienda).
 class ClimberAvatar extends StatelessWidget {

@@ -107,7 +107,7 @@ const Map<String, int> fallbackPrices = {
   'stickers_running': 4000,
   'stickers_fiesta': 4000,
   'stickers_pro': 6000,
-  // Equipo de La Cumbre (docs/CUMBRE.md).
+  // Equipo de La Expedición (docs/EXPEDICION.md).
   'gear_gorro': 5000,
   'gear_impermeable': 5000,
   'gear_abrigo': 6000,

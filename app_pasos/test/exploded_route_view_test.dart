@@ -32,7 +32,7 @@ import 'package:app_pasos/widgets/route_3d_painter.dart';
   return (scene, ContourBands.fromGrid(heights, n));
 }
 
-const _stats = Route3DStats(title: 'Subida al cerro', distanceKm: 1.25, duration: Duration(minutes: 8));
+const _stats = Route3DStats(title: 'Subida a la montaña', distanceKm: 1.25, duration: Duration(minutes: 8));
 
 Future<void> _pumpView(WidgetTester tester, Widget view) async {
   await tester.pumpWidget(MaterialApp(home: Scaffold(body: view)));

@@ -93,7 +93,7 @@ class MenuScreen extends StatelessWidget {
           ]),
           const SectionLabel('Comunidad'),
           RowGroup(children: [
-            NavRow(icon: Icons.terrain_outlined, title: 'La Cumbre', subtitle: 'El cerro de la semana: súbelo entrenando, con tus amigos', onTap: () => AppPlaces.byId('summit').open(context)),
+            NavRow(icon: Icons.terrain_outlined, title: 'La Expedición', subtitle: 'Una montaña por semana: súbela entrenando, con tus amigos', onTap: () => AppPlaces.byId('summit').open(context)),
             if (user?.uses(AppFeature.steps) ?? true)
               NavRow(icon: Icons.person_add_alt_1_outlined, title: 'Mis amigos', subtitle: 'Agregar, solicitudes y retos', onTap: () => AppPlaces.byId('friends').open(context)),
             NavRow(icon: Icons.people_outline, title: 'Actividad de amigos', subtitle: 'Sus carreras y reacciones', onTap: () => AppPlaces.byId('feed').open(context)),

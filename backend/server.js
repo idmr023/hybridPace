@@ -265,7 +265,7 @@ app.use((err, req, res, next) => {
 // --- Configuración de Socket.IO ---
 const powerUps = require('./utils/powerUps');
 const runnerTimers = {};
-// Carreras largas con mala señal (arena, cerros): 20 min de gracia antes de
+// Carreras largas con mala señal (arena, montañas): 20 min de gracia antes de
 // cerrar la sala; si el corredor vuelve después, se reabre (autoClosed).
 const runnerDisconnectGraceMs = Number(process.env.RUNNER_GRACE_MS) || 20 * 60 * 1000;
 

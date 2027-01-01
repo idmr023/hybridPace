@@ -293,7 +293,7 @@ class _RegisterScreenState extends State<RegisterScreen> with SingleTickerProvid
             const SizedBox(height: 24),
             Text('Crea tu avatar', style: AppTheme.labelLarge),
             const SizedBox(height: 4),
-            Text('Con él subes el cerro de cada semana. Se pone más en forma cuando entrenas.', style: AppTheme.bodySmall.copyWith(color: AppTheme.grey)),
+            Text('Con él subes la montaña de cada semana. Se pone más en forma cuando entrenas.', style: AppTheme.bodySmall.copyWith(color: AppTheme.grey)),
             const SizedBox(height: 12),
             ClimberLookPicker(look: _look, onChanged: (l) => setState(() => _look = l)),
             const SizedBox(height: 24),

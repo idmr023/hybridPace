@@ -37,7 +37,7 @@ class User {
   final String accountType;
   final String avatar;
 
-  /// Aspecto del avatar de La Cumbre (caras y colores).
+  /// Aspecto del avatar de La Expedición (caras y colores).
   final ClimberLook look;
 
   /// Tema de la app (clave de `AppPalette`, o «semana»); null = el clásico.

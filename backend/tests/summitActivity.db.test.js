@@ -15,10 +15,10 @@ const S = require('../utils/summit');
 const leagues = require('../services/leagueService');
 const summit = require('../services/summitService');
 
-// Las consultas de La Cumbre contra MongoDB de verdad (crea una base temporal y
+// Las consultas de La Expedición contra MongoDB de verdad (crea una base temporal y
 // la borra). Se salta sin TEST_MONGODB_URI. No usar la de producción:
 //   TEST_MONGODB_URI=mongodb://127.0.0.1:27017 node --test tests/summitActivity.db.test.js
-test('La Cumbre junta la actividad real por persona y día de Lima', { skip: !process.env.TEST_MONGODB_URI }, async (t) => {
+test('La Expedición junta la actividad real por persona y día de Lima', { skip: !process.env.TEST_MONGODB_URI }, async (t) => {
   await mongoose.connect(process.env.TEST_MONGODB_URI, { dbName: `cumbre_${Date.now()}` });
   t.after(async () => {
     await mongoose.connection.dropDatabase();

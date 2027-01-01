@@ -75,7 +75,7 @@ class _SummitShareScreenState extends State<SummitShareScreen> with AlwaysDark {
   }
 }
 
-/// El afiche: el cerro con mi avatar y su bandera. Lienzo fijo de 360 × 640 con
+/// El afiche: la montaña con mi avatar y su bandera. Lienzo fijo de 360 × 640 con
 /// los colores de siempre, igual en cualquier pantalla y tema.
 class SummitPoster extends StatelessWidget {
   final SummitState data;
@@ -124,7 +124,7 @@ class SummitPoster extends StatelessWidget {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(me?.name ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTheme.titleLarge.copyWith(color: c.text)),
                   const SizedBox(height: 2),
-                  Text(data.climbers.length > 1 && me != null ? 'Puesto ${me.position} de ${data.climbers.length} en el cerro' : 'Subido entrenando', style: AppTheme.bodySmall.copyWith(color: c.textSoft)),
+                  Text(data.climbers.length > 1 && me != null ? 'Puesto ${me.position} de ${data.climbers.length} en la expedición' : 'Subido entrenando', style: AppTheme.bodySmall.copyWith(color: c.textSoft)),
                 ]),
               ),
               const SizedBox(width: 12),

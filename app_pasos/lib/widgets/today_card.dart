@@ -181,7 +181,7 @@ class _TodayCardState extends State<TodayCard> {
           next: next,
           actions: [
             if (gym.isNotEmpty) (routineShortName(gym).isEmpty ? 'Ahora, el gimnasio' : 'Ahora, gimnasio: ${routineShortName(gym)}', () => _gym(gym)),
-            if (noRun) ('Anotar mis km para el cerro', () => _go(TrainingLogScreen(sport: SportChoice.instance.value == 'trail' ? 'trail' : 'run'))),
+            if (noRun) ('Anotar mis km para la expedición', () => _go(TrainingLogScreen(sport: SportChoice.instance.value == 'trail' ? 'trail' : 'run'))),
           ],
           small: ('Cambiar respuesta', _undo),
         );

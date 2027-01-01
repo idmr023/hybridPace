@@ -121,7 +121,7 @@ class _ScenePainter extends CustomPainter {
     c.drawPath(lava, Paint()..color = p.scene[4]);
   }
 
-  /// Cerros redondos y empinados de ceja de selva.
+  /// Montañas redondas y empinadas de ceja de selva.
   void _peaks(Canvas c, Size s, Color color, double base, List<double> xs, double w) {
     final path = Path()..addRect(Rect.fromLTRB(0, base * s.height, s.width, s.height));
     for (var i = 0; i < xs.length; i++) {

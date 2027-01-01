@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Aspecto del avatar de La Cumbre: índices de paletas. Se elige al crear la
+/// Aspecto del avatar de La Expedición: índices de paletas. Se elige al crear la
 /// cuenta y se cambia en Editar perfil. Mantener sincronizado con
 /// `backend/utils/climberLook.js` (mismas claves y mismo tamaño de paleta).
 class ClimberLook {

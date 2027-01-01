@@ -1,7 +1,7 @@
 const mongoose = require('mongoose');
 
-// Ánimo a otro escalador de La Cumbre: uno por pareja y día (de Lima).
-// Ver docs/CUMBRE.md.
+// Ánimo a otro escalador de La Expedición: uno por pareja y día (de Lima).
+// Ver docs/EXPEDICION.md.
 const summitCheerSchema = new mongoose.Schema({
   from: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   to: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },

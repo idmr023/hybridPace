@@ -1,6 +1,6 @@
 import 'climber_look.dart';
 
-/// Modelos de La Cumbre (backend: GET /api/summit). Ver docs/CUMBRE.md.
+/// Modelos de La Expedición (backend: GET /api/summit). Ver docs/EXPEDICION.md.
 
 double _d(dynamic v) => (v as num?)?.toDouble() ?? 0;
 int _i(dynamic v) => (v as num?)?.toInt() ?? 0;
@@ -35,7 +35,7 @@ class SummitGear {
       );
 }
 
-/// Tramo del cerro: de [from] a [to] (fracción 0..1 de la subida).
+/// Tramo de la montaña: de [from] a [to] (fracción 0..1 de la subida).
 class SummitZone {
   final String kind; // base | calor | lluvia | frio | nieve | pared
   final String label;
@@ -74,7 +74,7 @@ class SummitMountain {
   final int baseM;
   final int summitM;
   final List<SummitZone> zones;
-  final List<SummitGear> gear; // solo en el cerro de la próxima semana
+  final List<SummitGear> gear; // solo en la montaña de la próxima semana
 
   const SummitMountain({
     required this.key,
@@ -106,10 +106,13 @@ class SummitMountain {
     'puna': 'Puna',
   };
 
-  String get kindName => kindNames[kind] ?? 'Cerro';
+  /// Nombre de la competencia de esa semana: «Expedición Huascarán».
+  String get expedition => 'Expedición ${name.replaceFirst('Montaña ', '')}';
+
+  String get kindName => kindNames[kind] ?? 'Montaña';
 }
 
-/// Alguien subiendo el cerro (yo, un amigo o alguien de mi grupo de liga).
+/// Alguien subiendo la montaña (yo, un amigo o alguien de mi grupo de liga).
 class SummitClimber {
   final String id;
   final String name;
@@ -206,7 +209,7 @@ class SummitPending {
   const SummitPending({required this.mountain, this.reward = 0});
 }
 
-/// Todo lo que pinta la pantalla del cerro de la semana.
+/// Todo lo que pinta la pantalla de la montaña de la semana.
 class SummitState {
   final String weekKey;
   final int daysLeft;

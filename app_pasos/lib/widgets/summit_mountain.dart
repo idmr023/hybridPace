@@ -31,7 +31,7 @@ String summitMeters(int m) {
 ClimberMood summitMood(SummitClimber c) =>
     c.fatigued ? ClimberMood.tired : (c.suffering ? ClimberMood.suffering : ClimberMood.ok);
 
-/// El cerro de la semana con sus tramos y todos los que lo suben, cada uno a
+/// La montaña de la semana con sus tramos y todos los que la suben, cada uno a
 /// su altura. Tocar a alguien llama a [onTap].
 class SummitMountainView extends StatelessWidget {
   final SummitMountain mountain;

@@ -66,7 +66,7 @@ class AppTheme {
   static final ValueNotifier<String> active = ValueNotifier('clasico|');
 
   /// Pone el tema de la cuenta: [theme] es una clave de [AppPalette] o
-  /// [AppPalette.weekly] («cambia solo», el del cerro de la semana); null o
+  /// [AppPalette.weekly] («cambia solo», el de la montaña de la semana); null o
   /// desconocida = el clásico. [clubAccent] es el color del club principal y
   /// solo manda sobre el clásico: un tema elegido a propósito trae los suyos.
   static void apply({String? theme, String? clubAccent, DateTime? now}) {

@@ -257,7 +257,7 @@ String rewindSportTag(String kind) => switch (kind) {
   'ride' => 'BICI',
   'swim' => 'NADO',
   'walk' => 'CAMINATA',
-  'hike' => 'CERRO',
+  'hike' => 'MONTAÑA',
   _ => 'CORRER',
 };
 

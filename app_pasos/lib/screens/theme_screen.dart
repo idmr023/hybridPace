@@ -61,7 +61,7 @@ class _ThemeScreenState extends State<ThemeScreen> {
               key: const ValueKey('theme-semana'),
               palette: week,
               name: 'Cambia solo',
-              description: 'Cada lunes, el del cerro de la semana. Ahora: ${AppPalette.mountainNames[AppPalette.mountainIndex(now)]}',
+              description: 'Cada lunes, el de la montaña de la semana. Ahora: ${AppPalette.mountainNames[AppPalette.mountainIndex(now)]}',
               selected: selected == AppPalette.weekly,
               onTap: () => _choose(AppPalette.weekly),
             ),

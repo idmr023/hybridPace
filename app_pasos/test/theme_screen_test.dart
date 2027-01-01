@@ -62,7 +62,7 @@ void main() {
     expect(auth.saved, ['desierto']);
   });
 
-  testWidgets('«Cambia solo» pone el del cerro de la semana y dice cuál es', (tester) async {
+  testWidgets('«Cambia solo» pone el de la montaña de la semana y dice cuál es', (tester) async {
     final auth = _FakeAuth();
     await _open(tester, auth);
     final now = DateTime.now();

@@ -24,7 +24,7 @@ class _WalletScreenState extends State<WalletScreen> {
     ('trail', 'Estelas del Sprint', Icons.auto_awesome_rounded),
     ('cover', 'Portadas premium', Icons.auto_awesome_mosaic_rounded),
     ('stickers', 'Packs de stickers', Icons.emoji_emotions_rounded),
-    ('gear', 'Equipo de La Cumbre', Icons.terrain_rounded),
+    ('gear', 'Equipo de expedición', Icons.terrain_rounded),
   ];
 
   @override

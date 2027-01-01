@@ -1,7 +1,7 @@
 import '../models/summit.dart';
 import 'run_features_api.dart';
 
-/// La Cumbre: el cerro de la semana (backend: /api/summit). Ver docs/CUMBRE.md.
+/// La Expedición: la montaña de la semana (backend: /api/summit). Ver docs/EXPEDICION.md.
 class SummitApi {
   const SummitApi();
   RunFeaturesApi get _api => RunFeaturesApi.instance;
@@ -13,6 +13,6 @@ class SummitApi {
   Future<int> claim({bool lastWeek = false}) async =>
       ((await _api.post('/summit/claim', {if (lastWeek) 'week': 'last'}))['reward'] as num?)?.toInt() ?? 0;
 
-  /// Anima a alguien de mi cerro (una vez al día por persona).
+  /// Anima a alguien de mi montaña (una vez al día por persona).
   Future<void> cheer(String userId) => _api.post('/summit/cheer', {'userId': userId});
 }

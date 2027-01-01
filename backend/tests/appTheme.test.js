@@ -19,14 +19,14 @@ test('tema: las claves son las mismas que en la app', () => {
   assert.deepStrictEqual([...inApp, 'semana'].sort(), [...APP_THEMES].sort());
 });
 
-test('«cambia solo»: la app reparte los temas en el mismo orden que los cerros', () => {
+test('«cambia solo»: la app reparte los temas en el mismo orden que las montañas', () => {
   const order = dart.match(/_byMountain = \[([^\]]+)\]/)[1].split(',').map((s) => s.trim());
   assert.deepStrictEqual(order, MOUNTAINS.map((m) => THEME_BY_MOUNTAIN[m.key]));
   const names = [...dart.match(/mountainNames = \[([^\]]+)\]/)[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
   assert.deepStrictEqual(names, MOUNTAINS.map((m) => m.name));
 });
 
-test('«cambia solo»: la cuenta de semanas de la app da el cerro del servidor', () => {
+test('«cambia solo»: la cuenta de semanas de la app da la montaña del servidor', () => {
   // Misma fórmula que AppPalette.mountainIndex; sus casos están también en
   // app_pasos/test/app_palette_test.dart.
   const DAY = 86400000;

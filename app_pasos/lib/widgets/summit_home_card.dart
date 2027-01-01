@@ -5,8 +5,8 @@ import '../models/summit.dart';
 import '../services/app_places.dart';
 import '../services/summit_live.dart';
 
-/// El cerro de la semana en Inicio: un cerrito con dónde vas tú (y tus amigos)
-/// y quién está justo arriba. Tocarlo abre La Cumbre.
+/// La expedición de la semana en Inicio: la montaña en pequeño, con dónde vas tú
+/// (y tus amigos) y quién está justo arriba. Tocarlo abre La Expedición.
 class SummitHomeCard extends StatelessWidget {
   const SummitHomeCard({super.key});
 
@@ -57,21 +57,19 @@ class SummitHomeCard extends StatelessWidget {
   }
 }
 
-/// Título y detalle de la tarjeta del cerro.
+/// Título y detalle de la tarjeta de la expedición.
 (String, String) summitHomeLines(SummitState? s) {
-  if (s == null) return ('El cerro de la semana', 'Entrena y sube con tus amigos');
+  if (s == null) return ('La Expedición', 'Entrena y sube la montaña de la semana');
   final me = s.me;
-  final name = s.mountain.name;
+  final name = s.mountain.expedition;
   if (me == null) return (name, 'Entrena y sube con tus amigos');
   if (s.lastWeek != null) return ('Tienes un premio por cobrar', 'Hiciste cumbre la semana pasada');
-  if (s.canClaim) return ('¡Hiciste cumbre!', 'Cobra tu premio de $name');
-  if (me.summited) return ('Hiciste cumbre', s.next == null ? name : 'El lunes toca ${s.next!.name}');
+  if (s.canClaim) return ('¡Hiciste cumbre!', 'Cobra tu premio de la $name');
+  if (me.summited) return ('Hiciste cumbre', s.next == null ? name : 'El lunes: ${s.next!.expedition}');
   if (me.frac <= 0) return (name, 'Entrena hoy y empieza a subir');
   final rival = s.rival;
-  return (
-    'Vas al ${(me.frac * 100).floor()} % del cerro',
-    rival == null || rival.gapM <= 0 || rival.name.isEmpty ? name : '${rival.name.split(' ').first} va ${rival.gapM} ${rival.gapM == 1 ? 'metro' : 'metros'} más arriba',
-  );
+  final rivalLine = rival == null || rival.gapM <= 0 || rival.name.isEmpty ? '' : ' ${rival.name.split(' ').first} va ${rival.gapM} ${rival.gapM == 1 ? 'metro' : 'metros'} más arriba.';
+  return (name, 'Vas al ${(me.frac * 100).floor()} %.$rivalLine');
 }
 
 class _PeakPainter extends CustomPainter {

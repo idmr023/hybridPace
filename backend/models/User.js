@@ -52,7 +52,7 @@ const userSchema = new mongoose.Schema({
     type: String,
     default: 'runner'
   },
-  // Aspecto del avatar de La Cumbre (índices de paletas, utils/climberLook.js).
+  // Aspecto del avatar de La Expedición (índices de paletas, utils/climberLook.js).
   // Sin valor = el de serie.
   look: {
     type: new mongoose.Schema({
