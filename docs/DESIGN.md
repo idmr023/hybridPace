@@ -44,7 +44,7 @@ El coach es un botón flotante en todas. En escritorio (≥ 900 px) hay menú la
 - `Appear`: lo que llega entra con un fundido corto y 12 px de subida, en orden (`index`).
 - `PressScale`: un botón grande se hunde un poco al tocarlo.
 - Las pestañas entran desde su lado de la barra; el selector de Entrenar se desliza.
-- La cámara de la montaña vuela hasta ti y, si subiste desde la última vez, sube desde donde estabas.
+- La montaña abre siempre **de cerca, mirándote**, y el botón dice «Ver toda». La cámara te sigue (si subes, sube contigo) hasta que la mueves o pides verla toda; entonces dice «Volver a mí». En Hoy, si subiste desde la última vez, sube desde donde estabas.
 - Todo dura entre 200 y 400 ms (la cámara, hasta 1,9 s) y con «reducir movimiento» no se anima nada.
 
 ## Excepción: los paisajes

@@ -506,6 +506,49 @@ void main() {
       }
     });
 
+    testWidgets('abre de cerca desde el primer instante, sin pasar por la montaña entera', (tester) async {
+      tester.view.physicalSize = const Size(390, 760);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(MaterialApp(home: screen(_FakeApi(_state()))));
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+        if (find.byKey(const ValueKey('summit3dView')).evaluate().isEmpty) continue;
+        expect(find.text('Ver toda'), findsOneWidget);
+        expect(tester.getSize(find.byKey(const ValueKey('climber_me'))).height, greaterThan(90));
+      }
+      expect(find.text('Ver toda'), findsOneWidget);
+    });
+
+    testWidgets('tocar mientras vuelve a mí no la deja a medio camino', (tester) async {
+      await _open(tester, screen(_FakeApi(_state())), size: const Size(390, 760));
+      await _tapKey(tester, 'summit3dView');
+      await tester.tap(find.byKey(const ValueKey('summit3dView')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('Ver toda'), findsOneWidget);
+      await tester.tapAt(const Offset(40, 120));
+      await tester.pumpAndSettle();
+      expect(tester.getSize(find.byKey(const ValueKey('climber_me'))).height, greaterThan(90));
+      expect(find.text('Ver toda'), findsOneWidget);
+    });
+
+    testWidgets('si la estoy viendo toda, los datos nuevos no me mueven', (tester) async {
+      Widget at(double frac) {
+        final json = _state(suffering: false);
+        json['climbers'] = [json['me'] = _climber('me', 'Iván', frac, me: true)];
+        final s = SummitState.fromJson(json);
+        return MaterialApp(home: Scaffold(body: SizedBox(width: 390, height: 520, child: SummitMountain3D(mountain: s.mountain, climbers: s.climbers, onTap: (_) {}))));
+      }
+
+      await tester.pumpWidget(at(0.3));
+      await _tapKey(tester, 'summit3dView');
+      await tester.pumpWidget(at(0.35));
+      await tester.pumpAndSettle();
+      expect(find.text('Volver a mí'), findsOneWidget);
+      expect(tester.getSize(find.byKey(const ValueKey('climber_me'))).height, lessThan(70));
+    });
+
     testWidgets('si subo mientras me miran, la cámara sube conmigo', (tester) async {
       Widget at(double frac) {
         final json = _state(suffering: false);

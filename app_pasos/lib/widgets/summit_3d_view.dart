@@ -73,10 +73,10 @@ class _ScenePainter extends CustomPainter {
   bool shouldRepaint(_ScenePainter old) => old.back != back || old.front != front || old.lines != lines;
 }
 
-/// La montaña de la semana en 3D, con el paisaje del lugar. Abre mostrando la
-/// montaña entera y baja hasta ti; desde ahí se recorre con el dedo (arriba,
-/// abajo y alrededor), con dos dedos se aleja y un botón alterna entre verla
-/// toda y volver a ti. En Hoy ([preview]) es solo la foto de dónde vas.
+/// La montaña de la semana en 3D, con el paisaje del lugar. Abre de cerca,
+/// mirándote; desde ahí se recorre con el dedo (arriba, abajo y alrededor), con
+/// dos dedos se aleja y un botón alterna entre verla toda y volver a ti. En Hoy
+/// ([preview]) es solo la foto de dónde vas.
 class SummitMountain3D extends StatefulWidget {
   final SummitMountain mountain;
   final List<SummitClimber> climbers;
@@ -126,7 +126,9 @@ class _SummitMountain3DState extends State<SummitMountain3D> with SingleTickerPr
 
   /// Ya movió la montaña: sobra la ayuda.
   bool _moved = false;
-  late SummitView _was; // dónde estaba yo con los datos anteriores
+
+  /// La cámara va conmigo, hasta que la persona la mueva o pida verla toda.
+  bool _follow = true;
   double _level = 0;
   double _pinch = 1;
 
@@ -135,8 +137,9 @@ class _SummitMountain3DState extends State<SummitMountain3D> with SingleTickerPr
     super.initState();
     _build();
     final from = widget.riseFrom;
-    _view = widget.still ? _stillView : (widget.preview ? (from == null ? _mine : SummitView(yaw: _shape.trailAngle(from) + SummitView.side, level: from)) : _all);
-    if (!widget.still && !(widget.preview && from == null)) {
+    final rise = widget.preview && from != null;
+    _view = widget.still ? _stillView : (rise ? SummitView(yaw: _shape.trailAngle(from) + SummitView.side, level: from) : _mine);
+    if (rise) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _goTo(_mine, const Duration(milliseconds: 1900));
       });
@@ -147,14 +150,15 @@ class _SummitMountain3DState extends State<SummitMountain3D> with SingleTickerPr
   void didUpdateWidget(SummitMountain3D old) {
     super.didUpdateWidget(old);
     if (old.mountain == widget.mountain && old.climbers == widget.climbers) return;
-    final near = _view.distanceTo(_was) < 0.3;
-    final rise = _level;
+    final before = _level;
     _build();
     if (widget.still) {
       _view = _stillView;
-    } else if (old.mountain.key != widget.mountain.key || near) {
-      // Si me estaba mirando y subí, la cámara sube conmigo.
-      _goTo(_mine, Duration(milliseconds: _level - rise > 0.02 ? 1600 : 900));
+    } else if (old.mountain.key != widget.mountain.key || _follow) {
+      _follow = true;
+      // Ya estoy ahí o ya va en camino: no se empieza de nuevo.
+      final heading = _fly.isAnimating ? _to! : _view;
+      if (heading.distanceTo(_mine) > 0.001) _goTo(_mine, Duration(milliseconds: _level - before > 0.02 ? 1600 : 900));
     }
   }
 
@@ -195,7 +199,6 @@ class _SummitMountain3DState extends State<SummitMountain3D> with SingleTickerPr
         lean: c.fatigued ? 0.3 : 0,
       ));
     }
-    _was = _mine;
   }
 
   // ───── Cámara ─────
@@ -237,11 +240,17 @@ class _SummitMountain3DState extends State<SummitMountain3D> with SingleTickerPr
   }
 
   void _dragStart(ScaleStartDetails d) {
-    _fly.stop();
+    // Solo tocar no suelta la cámara si viene hacia mí.
+    if (!_follow) _fly.stop();
     _pinch = 1;
   }
 
+  /// La persona movió la cámara a [to]: ¿sigue mirándome?
+  void _movedTo(SummitView to) => _follow = to.distanceTo(_mine) < 0.12;
+
   void _dragUpdate(ScaleUpdateDetails d) {
+    if (d.focalPointDelta == Offset.zero && d.pointerCount < 2) return;
+    _fly.stop();
     setState(() {
       _moved = true;
       _view = _view.drag(d.focalPointDelta, _size, _shape);
@@ -249,6 +258,7 @@ class _SummitMountain3DState extends State<SummitMountain3D> with SingleTickerPr
         _view = _view.pinch(d.scale / _pinch, _size, _shape);
         _pinch = d.scale;
       }
+      _movedTo(_view);
     });
   }
 
@@ -259,6 +269,7 @@ class _SummitMountain3DState extends State<SummitMountain3D> with SingleTickerPr
     final push = v * math.min(0.16, 260 / v.distance);
     final to = _view.drag(push, _size, _shape);
     if (MediaQuery.disableAnimationsOf(context)) return;
+    setState(() => _movedTo(to));
     _from = _view;
     _to = to;
     _curve = Curves.easeOutCubic;
@@ -271,7 +282,7 @@ class _SummitMountain3DState extends State<SummitMountain3D> with SingleTickerPr
     if (e is! PointerScrollEvent) return;
     GestureBinding.instance.pointerSignalResolver.register(e, (_) {
       _fly.stop();
-      setState(() => _view = _view.pinch(math.exp(-e.scrollDelta.dy / 400), _size, _shape));
+      setState(() => _movedTo(_view = _view.pinch(math.exp(-e.scrollDelta.dy / 400), _size, _shape)));
     });
   }
 
@@ -443,9 +454,8 @@ class _SummitMountain3DState extends State<SummitMountain3D> with SingleTickerPr
   }
 
   Widget _controls(int hidden) {
-    final onMe = _view.distanceTo(_mine) < 0.12;
     final onAll = _view.zoom > 0.96;
-    final hint = !_moved && onMe
+    final hint = !_moved && _follow
         ? const _Tag('Arrastra para recorrer la montaña', key: ValueKey('summit3dHint'))
         : (onAll && hidden > 0 ? _Tag(hidden == 1 ? 'Hay 1 persona al otro lado' : 'Hay $hidden personas al otro lado') : null);
     return Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -453,11 +463,12 @@ class _SummitMountain3DState extends State<SummitMountain3D> with SingleTickerPr
       const SizedBox(width: 8),
       _SceneButton(
         key: const ValueKey('summit3dView'),
-        icon: onMe ? Icons.terrain_outlined : Icons.person_pin_circle_outlined,
-        label: onMe ? 'Ver toda' : 'Volver a mí',
+        icon: _follow ? Icons.terrain_outlined : Icons.person_pin_circle_outlined,
+        label: _follow ? 'Ver toda' : 'Volver a mí',
         onTap: () {
           _moved = true;
-          _goTo(onMe ? _all : _mine);
+          _follow = !_follow;
+          _goTo(_follow ? _mine : _all);
         },
       ),
     ]);
