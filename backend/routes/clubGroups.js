@@ -388,7 +388,7 @@ router.put('/groups/:gid/plan', auth, async (req, res) => {
     // Además del plan, las rutinas de gimnasio y de correr que traiga: se
     // copian a cada atleta que siga el plan.
     const routines = routinesFromBundle(parsed);
-    const plan = parsed.plan ? planFromBundle(parsed.plan, req.body || {}) : { error: 'No encontré días de correr con fecha en el plan' };
+    const plan = parsed.plan ? planFromBundle(parsed.plan, req.body || {}) : { error: parsed.error || 'No encontré días de correr con fecha en el plan' };
     if (plan.error && (!routines || !group.plan)) {
       return res.status(400).json({ error: routines ? `${plan.error}. Sube primero el plan: las rutinas van con él.` : plan.error, skipped: parsed.plan?.skipped || [] });
     }
@@ -397,7 +397,7 @@ router.put('/groups/:gid/plan', auth, async (req, res) => {
       const gym = routines?.gymCsv ? await previewRoutineImport(req.user._id, routines.gymCsv) : null;
       const full = plan.error ? null : keepGroupPast(group.plan, plan.gen, today);
       const summary = full && { ...plan.summary, ...summaryOf(full.gen), past: pastSummary(full.gen, today, full) };
-      return res.json({ preview: true, plan: summary, routines: routinesSummary(routines, gym && !gym.error ? gym : null), followers });
+      return res.json({ preview: true, ...(parsed.warning ? { warning: parsed.warning } : {}), plan: summary, routines: routinesSummary(routines, gym && !gym.error ? gym : null), followers });
     }
 
     // Rutinas nuevas reemplazan a las anteriores del grupo; sin rutinas en lo

@@ -12,8 +12,9 @@
 
 const { parsePlanTable, findDate, typeOf, buildImportedPlan, yearFor } = require('./planImport');
 const routineCsv = require('./routineCsv');
+const { readJson, looksLikeJson } = require('../utils/looseJson');
 const { sanitizeWorkout, estimate } = require('./runWorkouts');
-const { readKm, readMinutes, distanceFromTexts, soundsLikeRun, roundKm, EASY_PACE, STEP_SEC, MIN_KM, MAX_KM } = require('../utils/sessionKm');
+const { readKm, readMinutes, distanceFromTexts, soundsLikeRun, runsWithoutKm, roundKm, EASY_PACE, STEP_SEC, MIN_KM, MAX_KM } = require('../utils/sessionKm');
 const { normalizeNutritionPlan } = require('../utils/nutritionStats');
 
 const PLAN_TYPES = ['easy', 'long', 'tempo', 'intervals', 'quality', 'technique', 'recovery', 'race'];
@@ -131,11 +132,13 @@ function buildPrompt({ only = null, today = new Date().toISOString().slice(0, 10
   // 'group': el plan de un grupo (coach) con sus rutinas, sin comidas.
   const parts = only === 'group' ? ['plan', 'gym', 'runs'] : only && PROMPT_PARTS[only] ? [only] : ['plan', 'gym', 'runs', 'nutrition'];
   const what = { plan: 'plan de carrera', gym: 'rutina de gimnasio', runs: 'rutinas de correr, bici o natación', nutrition: 'plan de comidas' };
-  return `Convierte mi entrenamiento al formato JSON de la app HybridPace. Responde SOLO con el JSON, sin explicaciones ni texto antes o después.
+  return `Convierte mi entrenamiento al formato JSON de la app HybridPace. Responde SOLO con el JSON, completo y en un solo bloque de código, sin explicaciones ni texto antes o después.
 
 Reglas:
 - Hoy es ${today}${parts.includes('plan') ? ' (solo como referencia para las fechas)' : ''}. Incluye TODO lo que te paso de mi ${what[parts[0]]}: no resumas ni recortes nada.
 ${parts.includes('plan') ? PROMPT_PLAN_DATES : ''}${parts.includes('gym') || parts.includes('runs') ? `${PROMPT_CLASSIFY}\n` : ''}${parts.map((p) => PROMPT_PARTS[p]).join('\n')}
+- Dentro de los textos no uses comillas dobles: escribe "90 s" o "1 min 30 s", no 1'30\". Tampoco dejes "..." ni comentarios: escribe todos los días.
+- Si la respuesta es muy larga y se corta, cuando te diga "sigue" continúa exactamente donde te quedaste, sin repetir.
 - Si algo de mi entrenamiento no tiene parte, pon esa parte vacía (null o []). Mantén mis números y los nombres de mis rutinas; no inventes datos.
 
 Formato:
@@ -149,22 +152,16 @@ Mi entrenamiento:
 
 // ───── JSON ─────
 
-/** Saca el JSON de la respuesta de la IA (con ```json, comillas “”, comas finales…). */
-function extractJson(text) {
-  let t = String(text || '').trim();
-  const fence = /```(?:json)?\s*([\s\S]*?)```/i.exec(t);
-  if (fence) t = fence[1].trim();
-  const a = t.indexOf('{');
-  const b = t.lastIndexOf('}');
-  if (a < 0 || b <= a) return null;
-  t = t.slice(a, b + 1);
-  for (const candidate of [t, t.replace(/[“”]/g, '"').replace(/,\s*([}\]])/g, '$1')]) {
-    try {
-      const v = JSON.parse(candidate);
-      if (v && typeof v === 'object' && !Array.isArray(v)) return v;
-    } catch (_) { /* siguiente intento */ }
-  }
-  return null;
+/** El JSON de la respuesta de la IA, aunque venga con errores (ver utils/looseJson.js), o null. */
+const extractJson = (text) => readJson(text).json;
+
+const BROKEN_JSON = 'La respuesta de tu IA llegó incompleta o con un error. Dile: «Envíame otra vez el JSON completo en un solo bloque» y pégala aquí.';
+
+/** Aviso cuando la respuesta se cortó: hasta dónde se leyó y qué hacer. */
+function cutWarning(plan) {
+  const last = plan?.sessions?.length ? plan.sessions[plan.sessions.length - 1].date : null;
+  const upTo = last ? ` Leímos tu plan hasta el ${last.split('-').reverse().join('/')}.` : '';
+  return `La respuesta de tu IA llegó cortada.${upTo} Dile «sigue donde te quedaste» y pega esa parte debajo de lo que ya pegaste.`;
 }
 
 const pick = (o, keys) => { for (const k of keys) if (o?.[k] != null) return o[k]; return undefined; };
@@ -286,7 +283,7 @@ function normalizePlanSessions(list, { defaultYear, today, runs = new Map(), rac
       const runType = runTypeOf(rawType);
       const isRun = !cross && (runName || (gymName
         // Con gym y sin km, un "easy" suelto suele ser solo el gimnasio.
-        ? runType && (minutes || !['easy', 'recovery'].includes(runType))
+        ? runType && (minutes || runsWithoutKm(runType, `${title} ${notes}`))
         : runType || soundsLikeRun(type, `${title} ${notes}`)));
       if (!isRun || (type === 'race' && !km)) {
         if (gymName) gymOnly.push({ date, gym: gymName });
@@ -545,10 +542,13 @@ function looksLikeRoutineTable(text, parsed) {
  * Lee lo pegado y lo separa en sus partes. `today` sirve para poner el año a
  * las fechas que no lo traen (el plan pudo empezar hace meses).
  * → { format: 'json'|'plan-table'|'gym-csv', plan: {meta, sessions, skipped, gymOnlyDays} | null,
- *     gymCsv: string, runs: [...], nutrition: {days, gel, notes} | null, empty: bool }
+ *     gymCsv: string, runs: [...], nutrition: {days, gel, notes} | null, empty: bool,
+ *     error?: qué decir si no se pudo leer, warning?: la respuesta llegó cortada }
  */
 function parseBundle(text, { today, defaultYear = today ? +today.slice(0, 4) : new Date().getUTCFullYear() } = {}) {
-  const json = extractJson(text);
+  const { json: raw, cut } = readJson(text);
+  // Sin la envoltura: la IA a veces manda solo el plan o solo una rutina.
+  const json = raw && !raw.plan && (raw.sessions || raw.sesiones) ? { ...raw, plan: raw } : raw && !raw.gym && raw.exercises ? { gym: [raw] } : raw;
   if (json) {
     const { csv: gymCsv, drills } = splitGym(pick(json, ['gym', 'gimnasio', 'rutinasGym', 'routines']));
     const runs = [
@@ -585,8 +585,12 @@ function parseBundle(text, { today, defaultYear = today ? +today.slice(0, 4) : n
       if (!plan.sessions.length && !plan.gymOnlyDays.length && !plan.skipped.length) plan = null;
     }
     const nutrition = normalizeNutritionPlan(pick(json, ['nutrition', 'nutricion', 'comidas', 'dieta']));
-    return { format: 'json', plan, gymCsv, runs, nutrition, empty: !plan && !gymCsv && !runs.length && !nutrition };
+    const empty = !plan && !gymCsv && !runs.length && !nutrition;
+    return { format: 'json', plan, gymCsv, runs, nutrition, empty, ...(cut && empty ? { error: BROKEN_JSON } : cut ? { warning: cutWarning(plan) } : {}) };
   }
+  // Un JSON que no se pudo leer NUNCA se toma como lista de ejercicios: cada
+  // línea del plan acababa guardada como un «ejercicio».
+  if (looksLikeJson(text)) return { format: 'json', plan: null, gymCsv: '', runs: [], nutrition: null, empty: true, error: BROKEN_JSON };
   const table = parsePlanTable(text, { defaultYear, today });
   if (table.sessions.length >= 2) {
     return { format: 'plan-table', plan: { meta: {}, sessions: table.sessions, skipped: table.skipped, gymOnlyDays: (table.gymDays || []).map((g) => ({ date: g.date, gym: g.routine })) }, gymCsv: '', runs: [], nutrition: null, empty: false };

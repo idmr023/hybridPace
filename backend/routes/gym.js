@@ -1,4 +1,5 @@
 const express = require('express');
+const { looksLikeJson } = require('../utils/looseJson');
 const https = require('https');
 const auth = require('../middleware/auth');
 const Routine = require('../models/Routine');
@@ -467,6 +468,9 @@ router.post('/routines/import', auth, async (req, res) => {
     const text = String(req.body?.text || '');
     if (!text.trim()) return res.status(400).json({ error: 'El archivo está vacío' });
     if (text.length > 200000) return res.status(413).json({ error: 'Archivo demasiado grande (máx. 200 KB)' });
+    // Esta pantalla lee tablas. La respuesta de una IA (JSON) tiene la suya: aquí
+    // cada línea del plan acababa como un «ejercicio».
+    if (looksLikeJson(text)) return res.status(400).json({ error: 'Esto es la respuesta de tu IA y puede traer tu plan completo. Pégala en «Importar con tu IA».', code: 'AI_ANSWER' });
     const pv = await previewRoutineImport(req.user._id, text, {
       defaultName: String(req.body?.defaultName || '').trim().slice(0, 60) || 'Rutina importada',
       defaultUnit: req.body?.defaultUnit === 'lb' ? 'lb' : 'kg',

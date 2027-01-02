@@ -63,7 +63,7 @@ router.post('/', auth, async (req, res) => {
     const today = localDateStr(new Date(), tz);
     const parsed = parseBundle(text, { today });
     if (parsed.empty) {
-      return res.status(400).json({ error: 'No reconocí el formato. Copia el prompt, pégalo en tu IA junto con tu entrenamiento y pega aquí lo que te responda.' });
+      return res.status(400).json({ error: parsed.error || 'No reconocí el formato. Copia el prompt, pégalo en tu IA junto con tu entrenamiento y pega aquí lo que te responda.' });
     }
     const inc = req.body?.include || {};
     const want = (k) => inc[k] !== false;
@@ -86,6 +86,7 @@ router.post('/', auth, async (req, res) => {
       const active = plan && !plan.error ? await TrainingPlan.findOne({ user: req.user._id, active: true }).select('raceName goalKm').lean() : null;
       return res.json({
         format: parsed.format,
+        ...(parsed.warning ? { warning: parsed.warning } : {}),
         currentPlan: active ? { name: active.raceName || 'Plan actual', goalKm: active.goalKm || null } : null,
         plan: plan ? (plan.error ? { error: plan.error, skipped: parsed.plan.skipped } : plan.summary) : null,
         gym: gym ? (gym.error ? { error: gym.error } : {

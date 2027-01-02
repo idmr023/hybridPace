@@ -25,10 +25,17 @@ class GroupPlanTarget {
 /// + gimnasio). También acepta las filas de la hoja o el CSV de antes.
 /// Con [group], solo el plan, y se publica al grupo (panel del coach).
 /// Con [only] ('nutrition'…), el prompt pide solo esa parte.
+/// ¿Es la respuesta de una IA (JSON) y no una tabla de ejercicios?
+bool looksLikeAiAnswer(String text) =>
+    RegExp(r'^\s*(?:```\w*\s*)?[{\[]\s*["“”{\[]').hasMatch(text) || RegExp(r'["“”](?:plan|sessions|gym|exercises|runs|nutrition|date)["“”]\s*:', caseSensitive: false).hasMatch(text);
+
 class SmartImportScreen extends StatefulWidget {
   final GroupPlanTarget? group;
   final String? only;
-  const SmartImportScreen({super.key, this.group, this.only});
+
+  /// Respuesta ya pegada en otra pantalla: la revisa al abrir.
+  final String? initialText;
+  const SmartImportScreen({super.key, this.group, this.only, this.initialText});
 
   @override
   State<SmartImportScreen> createState() => _SmartImportScreenState();
@@ -61,6 +68,11 @@ class _SmartImportScreenState extends State<SmartImportScreen> {
         })
         .then((d) => mounted ? setState(() => _prompt = d['prompt']?.toString()) : null)
         .catchError((_) => null);
+    final t = widget.initialText;
+    if (t != null && t.trim().isNotEmpty) {
+      _text.text = t;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _submit(preview: true));
+    }
   }
 
   @override
@@ -224,13 +236,13 @@ class _SmartImportScreenState extends State<SmartImportScreen> {
                         : 'Pégalo en ChatGPT, Claude o Gemini y añade tu entrenamiento como lo tengas: plan de carrera, rutina de gimnasio, '
                             'series, plan de comidas… todo junto, aunque hagas gym y correr el mismo día. ¿Ya empezaste tu plan? Pásalo completo '
                             'y dile en qué semana vas: también se guarda lo que ya pasó.',
-                Row(children: [
+                // Si no caben al lado, «Ver prompt» baja a la otra línea.
+                Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
                   FilledButton.icon(
                     onPressed: _prompt == null ? null : _copyPrompt,
                     icon: Icon(_copied ? Icons.check : Icons.copy),
                     label: Text(_copied ? 'Copiado' : 'Copiar prompt'),
                   ),
-                  const SizedBox(width: 8),
                   TextButton(onPressed: _prompt == null ? null : _showPrompt, child: const Text('Ver prompt')),
                 ]),
               ),
@@ -272,6 +284,7 @@ class _SmartImportScreenState extends State<SmartImportScreen> {
               ),
               if (pv != null) ...[
                 const SectionLabel('3 · Revisa y guarda'),
+                if (pv['warning'] != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: RfCard(child: _warn('${pv['warning']}'))),
                 if (_isGroup) ...[
                   if (pv['plan'] != null || pv['routines'] == null) _planCard(pv['plan'] as Map?, selectable: false),
                   if (pv['routines'] != null) _groupRoutinesCard(pv['routines'] as Map),

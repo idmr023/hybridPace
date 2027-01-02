@@ -193,6 +193,11 @@ class _RoutineImportScreenState extends State<RoutineImportScreen> {
 
   Future<void> _loadPreview({bool resetChoices = false}) async {
     if (_text.text.trim().isEmpty) return _fail('Elige un archivo o pega tu rutina');
+    // La respuesta de la IA puede traer el plan completo: va a su pantalla.
+    if (looksLikeAiAnswer(_text.text)) {
+      Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => SmartImportScreen(initialText: _text.text)));
+      return;
+    }
     if (resetChoices) _choices.clear();
     setState(() => _busy = true);
     try {

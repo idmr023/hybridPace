@@ -99,6 +99,16 @@ test('importación: gym, otros deportes y lo que no es de correr siguen fuera de
   assert.deepEqual(b.plan.skipped.map((s) => s.reason), ['no es de correr', 'sin km', 'km fuera de rango', 'sin km']);
 });
 
+test('importación: correr y gimnasio el mismo día entran los dos, aunque correr no diga los km', () => {
+  const b = parseBundle(JSON.stringify({ plan: { sessions: [
+    { date: '2027-01-05', type: 'easy', km: null, title: 'Trote suave', gym: 'Pierna' },
+    { date: '2027-01-06', type: 'easy', km: null, title: 'Pierna y core', gym: 'Pierna' },
+    { date: '2027-01-07', type: 'recovery', km: null, notes: 'Salir a correr sin reloj', gym: 'Torso' },
+  ] } }));
+  assert.deepEqual(b.plan.sessions.map((x) => [x.date, x.gymRoutine]), [['2027-01-05', 'Pierna'], ['2027-01-07', 'Torso']]);
+  assert.deepEqual(b.plan.gymOnlyDays, [{ date: '2027-01-06', gym: 'Pierna' }]);
+});
+
 test('importación: un paso contado o sin medida no invalida la rutina', () => {
   const { runs } = parseBundle(JSON.stringify({ runs: [
     { name: 'Técnica', type: 'technique', steps: [{ kind: 'drill', name: 'Skipping', sets: 3, reps: '20 pasos' }, { kind: 'drill', reps: 20, note: 'Pasos al muslo' }, { kind: 'drill', name: 'Braceo', min: 2 }] },

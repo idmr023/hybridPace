@@ -175,6 +175,14 @@ function coversSession(session, km) {
   return session.kmEstimated ? true : km >= (session.distanceKm || 0) * 0.6;
 }
 
+const SAYS_RUN_RE = /\b(?:carrera|rodaje|trot\w*|corr(?:er|o|e|emos)|running|suave|easy|regenerativ\w*|recuperaci[oó]n activa|fondo|z[1-5])(?![\wáéíóúñ])/i;
+/**
+ * ¿Una sesión sin km es de correr aunque ese día también haya gimnasio? Series,
+ * tempo, técnica… siempre; un «suave» solo si el texto lo dice (a veces la IA
+ * pone "easy" a un día que es solo de gimnasio).
+ */
+const runsWithoutKm = (type, text) => (['easy', 'recovery'].includes(type) ? SAYS_RUN_RE.test(String(text || '')) : type !== 'gym' && type !== 'rest');
+
 /** ¿La sesión es de correr? Con km, o sin km cerrados (kmEstimated). */
 const hasRunning = (session) => (session?.distanceKm || 0) > 0 || !!session?.kmEstimated;
 
@@ -187,6 +195,6 @@ function kmLabel(session) {
 
 module.exports = {
   readKm, readMinutes, kmFromText, distanceFromTexts, soundsLikeRun, roundKm,
-  coversSession, hasRunning, kmLabel,
+  coversSession, hasRunning, runsWithoutKm, kmLabel,
   EASY_PACE, STEP_SEC, MIN_KM, MAX_KM,
 };

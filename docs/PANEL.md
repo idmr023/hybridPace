@@ -223,6 +223,16 @@ pegado trae tres partes opcionales que se separan solas
 | `gym` | Rutinas de gimnasio | Rutinas, por el mismo emparejado con el catálogo e imágenes que el CSV (`services/routineImport.js`) |
 | `runs` | Rutinas de correr (series, tempo…) | `RunWorkout` (si el nombre existe, se omite) |
 
+- **Respuestas imperfectas.** Las IA casi nunca devuelven un JSON perfecto:
+  `backend/utils/looseJson.js` lo lee igual (comillas sueltas como `1'30"`,
+  tipográficas, comas, comentarios, varios bloques, sin envoltura), apoyado en
+  `jsonrepair`. Si llegó **cortada**, entra lo completo y sale un aviso
+  (`warning`); se pega la segunda parte debajo y se leen como una.
+  **Un JSON que no se entiende nunca se toma como lista de ejercicios**: da un
+  error claro. Antes, una sola comilla de más convertía todo el plan en una
+  «Rutina importada» con un «ejercicio» por línea. `POST /api/gym/routines/import`
+  rechaza un JSON (`code: 'AI_ANSWER'`) y la app lo lleva sola a la importación
+  con IA. Tests: `backend/tests/looseJson.test.js`.
 - **Clasificación.** El prompt pide poner cada ejercicio en UNA parte:
   correr (con o sin km) → `plan`; fuerza, core, movilidad → `gym`; técnica de carrera
   (skipping, talones, rodillas arriba, pasos al muslo, progresivos…) → `runs`
