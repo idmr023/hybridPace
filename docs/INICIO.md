@@ -30,6 +30,7 @@ Lee `GET /api/coach/today` (el mismo estado del coach, ver `COACH_COMPANION.md`)
 | `recover` | El check-in del domingo mandó parar | Hablar con el coach |
 | `empty` | Sin plan ni semana tipo, o sin internet | Salir a correr, Ir al gimnasio, Armar mi plan |
 
+- **Correr y gimnasio el mismo día**: salen los dos («Hoy te tocan dos»), con un botón para cada uno, y se empieza por cualquiera. Si el gimnasio ya está, queda con su visto y el botón vuelve a ser «Empezar». El servidor manda `kind: 'run'` y `gym: <rutina>` (`plannedFor`, `backend/services/coachCompanion.js`): **nunca se pierde uno de los dos**, aunque la carrera no tenga km exactos, venga de la semana tipo o de una rutina de correr con el día en el nombre.
 - **Empezar**: correr abre En vivo y arranca (`LiveHubScreen.startRequest`); gimnasio abre la rutina de hoy; otro deporte, la pestaña Deportes.
 - **«Hacerlo te sube unos 400 m»** (`climbPromise`) usa los km o el gimnasio de hoy, el tope del día y el equipo. Con una parada pendiente no promete nada.
 - **Ya lo hice** marca la sesión del plan, pero no te sube en la expedición: esa solo cuenta actividad registrada. Por eso ofrece anotar los km y nunca dice que subiste.

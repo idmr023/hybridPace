@@ -44,14 +44,14 @@ Lo pasado se guarda en `SummitStop` (usuario, semana, parada, cómo y día). Las
 
 Rotan en orden, una por semana (`mountainForWeek`), todas del Perú: Huascarán, Gran Duna (Cerro Blanco, en Nazca), Misti, Montaña Machu Picchu, Vinicunca y Alpamayo. La respuesta trae también el de **la próxima semana** con las piezas que pedirá («Lleva: abrigo, cuerda»).
 
-| Tramo | Pieza (artículo de la tienda) | Sin ella el avatar… |
-|---|---|---|
-| Base | — | — |
-| Calor | `gear_gorro` Gorro y cantimplora · 5.000 | suda |
-| Lluvia | `gear_impermeable` Impermeable · 5.000 | se empapa |
-| Frío | `gear_abrigo` Abrigo · 6.000 | tirita |
-| Nieve | `gear_crampones` Crampones · 8.000 | resbala |
-| Pared empinada | `gear_cuerda` Cuerda · 8.000 | resbala |
+| Tramo | Pieza (artículo de la tienda) |
+|---|---|
+| Base | — |
+| Calor | `gear_gorro` Gorro y cantimplora · 5.000 |
+| Lluvia | `gear_impermeable` Impermeable · 5.000 |
+| Frío | `gear_abrigo` Abrigo · 6.000 |
+| Nieve | `gear_crampones` Crampones · 8.000 |
+| Pared empinada | `gear_cuerda` Cuerda · 8.000 |
 
 **El equipo no hace más fuerte: permite pasar.** Con la pieza se sube normal, nunca más rápido (test «nunca más rápido…»). Se compra con pasos en la billetera (`walletService.CATALOG`, tipo `gear`) y vale **desde el día de la compra** (fecha de la operación en `Wallet.ops`). No se vende por dinero real.
 
@@ -62,7 +62,7 @@ Dibujado por código (`lib/widgets/climber_avatar.dart`, formas planas, sin imá
 - **Ropa de la tienda** (`skin_*`): va por encima del color elegido y la ven todos (`look.outfit`). La **estela** (`trail_*`) pinta el camino que ya subiste.
 - **Aspecto** (`User.look`): piel (6), cara (5), peinado (6), color de pelo (6) y color de ropa (6). Se elige al crear la cuenta (primera pantalla) y se cambia en Editar perfil (`ClimberLookPicker`). Catálogo en `backend/utils/climberLook.js` ↔ `lib/models/climber_look.dart` (**mantener sincronizados**). `POST /auth/register` y `PUT /auth/profile` aceptan `look`; el usuario lo trae en `user.look`.
 - **Forma** (`bodyStage`, 0–4): días con actividad de los últimos 28 → 0–3 días = 0, 4–9 = 1, 10–15 = 2, 16–21 = 3, 22+ = 4. Deja de entrenar y pierde forma sola.
-- **Estado**: sufriendo (tramo sin su pieza) o cansado (bajando). Lleva puestas las piezas de la montaña que tiene, y la bandera si hizo cumbre.
+- **Estado**, siempre con buena cara: poniéndole empeño (tramo sin su pieza) o tomando aire (días sin entrenar). Lleva puestas las piezas de la montaña que tiene, y la bandera si hizo cumbre.
 
 El `avatar` de antes (runner/fire/star/crown y los de nivel) sigue existiendo como insignia.
 
@@ -107,7 +107,9 @@ lib/screens/summit/summit_share_screen.dart → SummitPoster (afiche 1080×1920)
 
 **Reparto en el 3D** (`climberAngles`): yo voy en mi sitio del sendero y la montaña abre mirándome; a quienes caerían detrás se los trae a la cara visible. Solo cuando ya no caben quedan «al otro lado».
 
-**Aviso local** (`SummitLive`, solo celular): a las 18:00 de `trainBy`, «Si hoy no entrenas, mañana empieza a bajar». Se reprograma al abrir la app y al entrar a La Expedición; no se avisa si la bajada caería el domingo (el lunes cambia la montaña) ni si no hay altura que perder.
+**Mensajes siempre en positivo.** Todo lo que dice la montaña (`summitLine`, estados, mochila, avisos) cuenta **qué se gana y qué hacer**, nunca qué se pierde: «Con abrigo subes el doble en este tramo», no «Sin abrigo subes a la mitad»; «La montaña te espera. Un entreno hoy y vuelves a subir», no «estás bajando». Las reglas completas (que se baja si se para mucho) solo se explican en «¿Cómo funciona?». Hay una prueba que lo vigila (`summit_test.dart`, «siempre en positivo»).
+
+**Aviso local** (`SummitLive`, solo celular): a las 18:00 de `trainBy`, «La montaña te espera. Muévete un rato hoy y sigues subiendo». Se reprograma al abrir la app y al entrar a La Expedición; no se avisa si la bajada caería el domingo (el lunes cambia la montaña) ni si no hay altura que perder.
 
 Tests: `test/summit_test.dart` (aspecto, reparto, cámara, aviso, portada, puestos y pantalla) y `test/summit_stop_test.dart` (señales de movimiento simuladas y la parada); backend `tests/summit.test.js` (reglas), `tests/summitService.test.js` (servicio con modelos simulados), `tests/summitRace.db.test.js` (paradas, puestos y cierre de semana) y `tests/summitActivity.db.test.js` (consultas contra MongoDB de verdad, con `TEST_MONGODB_URI`).
 

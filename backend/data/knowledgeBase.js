@@ -506,8 +506,8 @@ Consejo: activa "sin restricción de batería" cuando la app lo pida para que el
     answer: `**La Expedición** (en Hoy, arriba) es una montaña del Perú distinta cada semana que subes **entrenando**: pasos, correr, trail, bici, natación, gimnasio, pruebas, duelos y cumplir tu plan. Gana quien llega primero, y si subes por tu cuenta también cobras.
 - Un día sube como mucho el **20 %** de la montaña: la cumbre pide constancia (unos **5 días activos**), no un solo día enorme.
 - En el camino hay **paradas**. Para seguir eliges: un reto corto moviéndote de verdad (saltar, marchar en tu sitio o aguantar en un pie, con el celular en la mano) o una tarea de la app (crear un afiche, anotar lo que comes, una prueba…). Mientras esperas no pierdes nada: lo que entrenes se guarda y lo subes al pasar.
-- Cada tramo (calor, lluvia, frío, nieve, pared) pide una **pieza** que compras con pasos en la billetera. El equipo **no te hace más rápido**: sin la pieza subes **a la mitad** en ese tramo.
-- Puedes descansar **2 días**. Desde el tercero sin entrenar, tu avatar se cansa y **baja un 4 % al día**, nunca por debajo del último campamento.
+- Cada tramo (calor, lluvia, frío, nieve, pared) pide una **pieza** que compras con pasos en la billetera. Con la pieza puesta subes **el doble** que sin ella en ese tramo.
+- Puedes descansar **2 días** seguidos sin bajar. Si paras más, tu avatar baja un 4 % al día, pero tu último campamento **siempre te guarda el sitio**: con un entreno vuelves a subir.
 - Compites **con tus amigos** o **con gente de tu nivel**: puedes animarlos o retarlos. Ganar un duelo da un empujón extra; perder no te baja.
 - Todos pueden hacer cumbre: plantas tu bandera y cobras **3.000 pasos**, y los tres primeros suman 2.000, 1.000 o 500 más.
 - El cuerpo de tu avatar sigue tus últimos 28 días: más días activos, más en forma.`,

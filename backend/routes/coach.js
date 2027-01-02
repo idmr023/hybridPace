@@ -11,6 +11,8 @@ const TrackingSession = require('../models/TrackingSession');
 const TrainingSession = require('../models/TrainingSession');
 const Workout = require('../models/Workout');
 const Routine = require('../models/Routine');
+const RunWorkout = require('../models/RunWorkout');
+const { estimate } = require('../services/runWorkouts');
 const ChatConversation = require('../models/ChatConversation');
 const { localDateStr } = require('../services/planGenerator');
 const { editRange } = require('../services/planEdit');
@@ -152,13 +154,23 @@ async function routineNames(userId) {
   return list.map((r) => r.name).filter(Boolean);
 }
 
+/**
+ * Rutinas de correr con sus km aproximados: las que llevan el día en el nombre
+ * («Series (martes)») también cuentan para saber qué toca.
+ */
+const WORKOUT_TYPE = { fartlek: 'quality', hills: 'quality', other: 'easy' };
+async function runRoutineList(userId) {
+  const list = await RunWorkout.find({ user: userId, sport: { $in: ['run', 'trail'] } }).select('name type steps sport').limit(50).lean();
+  return list.filter((w) => w.name).map((w) => ({ name: w.name, type: WORKOUT_TYPE[w.type] || w.type, km: estimate(w.steps, undefined, w.sport).km }));
+}
+
 async function todayInput(user, tz, now = new Date()) {
   const today = localDateStr(now, tz);
   const from = new Date(Date.parse(`${today}T00:00:00Z`) - tz * 60000);
   const to = new Date(from.getTime() + 86400000);
   const yesterday = addDays(today, -1);
   const weekStart = mondayOf(today);
-  const [profile, plan, appRuns, tSessions, gym, checks, weekly, routines] = await Promise.all([
+  const [profile, plan, appRuns, tSessions, gym, checks, weekly, routines, runRoutines] = await Promise.all([
     RunnerProfile.findOne({ user: user._id }).lean(),
     TrainingPlan.findOne({ user: user._id, active: true }).lean(),
     TrackingSession.find({ runner: user._id, status: 'completed', deletedAt: null, sport: { $ne: 'ride' }, startedAt: { $gte: from, $lt: to } })
@@ -169,6 +181,7 @@ async function todayInput(user, tz, now = new Date()) {
     DailyCheck.find({ user: user._id, date: { $in: [today, yesterday] } }).lean(),
     WeeklyCheckin.findOne({ user: user._id, weekStart }).select('decision').lean(),
     routineNames(user._id),
+    runRoutineList(user._id),
   ]);
   // Si la carrera está en Entrenamiento (Strava/manual) manda ese dato (trae FC).
   const runs = tSessions.length
@@ -187,6 +200,7 @@ async function todayInput(user, tz, now = new Date()) {
     plan,
     profile,
     routines,
+    runRoutines,
     todayRuns: runs,
     todayGym: !!gym,
     todayCheck: checks.find((c) => c.date === today) || null,
@@ -299,17 +313,18 @@ router.get('/upcoming', auth, async (req, res) => {
     const tz = tzOf(req.query.tz);
     const n = Math.min(Math.max(parseInt(req.query.days, 10) || 7, 1), 14);
     const today = localDateStr(new Date(), tz);
-    const [profile, plan, todayCheck, weekly, routines] = await Promise.all([
+    const [profile, plan, todayCheck, weekly, routines, runRoutines] = await Promise.all([
       RunnerProfile.findOne({ user: req.user._id }).lean(),
       TrainingPlan.findOne({ user: req.user._id, active: true }).lean(),
       DailyCheck.exists({ user: req.user._id, date: today }),
       WeeklyCheckin.exists({ user: req.user._id, weekStart: mondayOf(today) }),
       routineNames(req.user._id),
+      runRoutineList(req.user._id),
     ]);
     res.json({
       success: true,
       today,
-      days: upcomingDays({ today, plan, profile, routines, days: n, answeredToday: !!todayCheck, weeklyDone: !!weekly }),
+      days: upcomingDays({ today, plan, profile, routines, runRoutines, days: n, answeredToday: !!todayCheck, weeklyDone: !!weekly }),
     });
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -326,7 +341,7 @@ router.get('/calendar', auth, async (req, res) => {
     const from = new Date(Date.parse(`${weekStart}T00:00:00Z`) - tz * 60000);
     const range = { $gte: from, $lt: new Date(from.getTime() + 7 * 86400000) };
     const user = req.user._id;
-    const [workouts, runs, trainings, plan, profile, routines] = await Promise.all([
+    const [workouts, runs, trainings, plan, profile, routines, runRoutines] = await Promise.all([
       Workout.find({ user, date: range }).select('routineName date duration exercises.exerciseName exercises.setsCompleted exercises.repsCompleted exercises.weightKg').lean(),
       TrackingSession.find({ runner: user, status: 'completed', deletedAt: null, startedAt: range })
         .select('code title sport status startedAt endedAt totalDistance avgSpeed maxSpeed avgPace pointCount').lean(),
@@ -334,9 +349,10 @@ router.get('/calendar', auth, async (req, res) => {
       TrainingPlan.findOne({ user, active: true }).select('sessions gymDays log weeks startDate raceDate group').lean(),
       RunnerProfile.findOne({ user }).select('weekTemplate').lean(),
       routineNames(user),
+      runRoutineList(user),
     ]);
     // planEdit: días entre los que puede mover sus sesiones (null = las lleva su coach).
-    res.json({ success: true, planEdit: editRange(plan), ...buildWeek({ weekStart, today, tz, workouts, runs, trainings, plan, profile, routines }) });
+    res.json({ success: true, planEdit: editRange(plan), ...buildWeek({ weekStart, today, tz, workouts, runs, trainings, plan, profile, routines, runRoutines }) });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }

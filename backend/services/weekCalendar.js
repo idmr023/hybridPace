@@ -1,6 +1,6 @@
 const { localDateStr } = require('./planGenerator');
 const { mondayOf, addDays } = require('./weeklyCoach');
-const { plannedFor } = require('./coachCompanion');
+const { plannedFor, sessionOf } = require('./coachCompanion');
 
 // Calendario de la semana: junta en siete días todo lo que entrenó el usuario
 // (gimnasio, carreras de la app, Strava / .gpx / manual y bitácora del plan) y
@@ -74,7 +74,7 @@ function fromTraining(t) {
  *   reemplaza a lo planeado del mismo tipo ese día. `session` es la sesión del
  *   plan (para abrir su ficha) y `routine`, el nombre de la rutina de gym.
  */
-function buildWeek({ weekStart, today, tz = -300, workouts = [], runs = [], trainings = [], plan = null, profile = null, routines = [] }) {
+function buildWeek({ weekStart, today, tz = -300, workouts = [], runs = [], trainings = [], plan = null, profile = null, routines = [], runRoutines = [] }) {
   const start = mondayOf(weekStart);
   const days = Array.from({ length: 7 }, (_, i) => ({ date: addDays(start, i), rest: false, items: [] }));
   const byDate = new Map(days.map((d) => [d.date, d]));
@@ -105,8 +105,9 @@ function buildWeek({ weekStart, today, tz = -300, workouts = [], runs = [], trai
   const currentWeek = mondayOf(today);
   for (const day of days) {
     day.items.sort((a, b) => (a.at ? new Date(a.at).getTime() : Infinity) - (b.at ? new Date(b.at).getTime() : Infinity));
-    const p = plannedFor(day.date, { plan, profile, routines });
-    const session = (plan?.sessions || []).find((x) => x.date === day.date && x.type !== 'rest');
+    const p = plannedFor(day.date, { plan, profile, routines, runRoutines });
+    const found = sessionOf(plan, day.date);
+    const session = found?.type === 'rest' ? null : found;
     const sessionView = session && {
       _id: session._id ? String(session._id) : undefined, date: session.date, week: session.week, type: session.type, title: session.title,
       description: session.description || '', distanceKm: session.distanceKm || 0, kmEstimated: !!session.kmEstimated, gymRoutine: session.gymRoutine || null,
@@ -132,7 +133,7 @@ function buildWeek({ weekStart, today, tz = -300, workouts = [], runs = [], trai
     if (p.kind === 'run') add('run', p.title, p.km, (x) => FOOT.has(x.kind), p.done, sessionView ? { session: sessionView } : {});
     if (p.kind === 'cross') add('cross', p.title, 0, (x) => x.kind !== 'gym' && !FOOT.has(x.kind), false);
     if (p.kind === 'gym') add('gym', p.title, 0, (x) => x.kind === 'gym', false, p.gym ? { routine: p.gym } : {});
-    else if (p.gym) add('gym', `Gym: ${p.gym}`, 0, (x) => x.kind === 'gym', false, { routine: p.gym });
+    else if (p.gym) add('gym', p.gym === 'Gimnasio' ? p.gym : `Gym: ${p.gym}`, 0, (x) => x.kind === 'gym', false, { routine: p.gym });
     day.rest = p.kind === 'rest' && day.items.length === 0;
   }
 

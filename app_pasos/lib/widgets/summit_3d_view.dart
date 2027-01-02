@@ -14,13 +14,13 @@ import '../utils/summit_text.dart';
 import 'climber_avatar.dart';
 import 'summit_backdrop.dart';
 
-/// Cómo se le ve: cansancio, sin equipo o bien.
+/// Cómo se le ve: tomando aire, poniéndole empeño o con su gesto.
 ClimberMood summitMood(SummitClimber c) =>
-    c.fatigued ? ClimberMood.tired : (c.suffering ? ClimberMood.suffering : ClimberMood.ok);
+    c.fatigued ? ClimberMood.resting : (c.suffering ? ClimberMood.effort : ClimberMood.ok);
 
 Mood3 _mood3(ClimberMood m) => switch (m) {
-      ClimberMood.tired => Mood3.tired,
-      ClimberMood.suffering => Mood3.suffering,
+      ClimberMood.resting => Mood3.resting,
+      ClimberMood.effort => Mood3.effort,
       ClimberMood.ok => Mood3.ok,
     };
 
@@ -196,7 +196,6 @@ class _SummitMountain3DState extends State<SummitMountain3D> with SingleTickerPr
         feet: feet,
         facing: _angles[i],
         height: _person,
-        lean: c.fatigued ? 0.3 : 0,
       ));
     }
   }
@@ -626,7 +625,6 @@ class _ClimberAvatar3DState extends State<ClimberAvatar3D> {
       feet: V3.zero,
       facing: math.pi / 2,
       height: 1,
-      lean: widget.mood == ClimberMood.tired ? 0.26 : 0,
     );
     return GestureDetector(
       behavior: HitTestBehavior.opaque,

@@ -124,7 +124,7 @@ class _SummitScreenState extends State<SummitScreen> {
               c,
               itemId: g.id,
               title: g.name,
-              subtitle: '${g.description}. No te hace subir más rápido: evita que subas a la mitad.',
+              subtitle: '${g.description}. En ese tramo, con esto subes el doble.',
               icon: _gearIcons[g.id] ?? Icons.backpack_outlined,
             );
     final bought = await buy(context, gear);
@@ -285,8 +285,7 @@ class _SummitScreenState extends State<SummitScreen> {
   String _statusOf(SummitState d, SummitClimber c) {
     if (c.summited) return 'En la cima';
     final where = '${summitMeters(c.altitudeM)} m';
-    if (c.fatigued) return '$where · cansancio, bajando';
-    if (c.suffering) return '$where · sin equipo, sube lento';
+    if (c.fatigued) return '$where · tomando aire';
     return '$where · ${_zoneLabel(d, c.zone).toLowerCase()}';
   }
 
@@ -330,7 +329,7 @@ class _SummitScreenState extends State<SummitScreen> {
         child: Text(
           shown == Rivals.friends
               ? 'Gana quien planta primero su bandera: ${formatPasos(bonus[0].toInt())} pasos extra, ${formatPasos(bonus[1].toInt())} para el segundo puesto y ${formatPasos(bonus[2].toInt())} para el tercero.'
-              : 'Gente que entrena parecido a ti. El lunes, ${d.groupUp == 1 ? 'el primer puesto gana' : 'los ${d.groupUp} primeros ganan'} puntos de nivel${d.groupDown > 0 ? ' y ${d.groupDown == 1 ? 'el último pierde' : 'los ${d.groupDown} últimos pierden'} algunos' : ''}.',
+              : 'Gente que entrena parecido a ti. El lunes, ${d.groupUp == 1 ? 'el primer puesto gana' : 'los ${d.groupUp} primeros ganan'} puntos de nivel.',
           style: quiet,
         ),
       ),
@@ -344,7 +343,6 @@ class _SummitScreenState extends State<SummitScreen> {
 
   Widget _climberRow(SummitState d, SummitClimber c, int position, int groupSize) {
     final up = groupSize > 0 && position <= d.groupUp;
-    final down = groupSize > 0 && position > groupSize - d.groupDown;
     return InkWell(
       key: ValueKey('summitRow_${c.id}'),
       onTap: () => _showClimber(d, c),
@@ -364,7 +362,6 @@ class _SummitScreenState extends State<SummitScreen> {
           ),
           if (c.summited) Icon(Icons.flag, size: 20, color: AppTheme.tertiary),
           if (up) Icon(Icons.keyboard_double_arrow_up, size: 20, color: AppTheme.tertiary, semanticLabel: 'gana puntos de nivel'),
-          if (down) Icon(Icons.keyboard_double_arrow_down, size: 20, color: AppTheme.grey, semanticLabel: 'pierde puntos de nivel'),
         ]),
       ),
     );
@@ -379,7 +376,7 @@ class _SummitScreenState extends State<SummitScreen> {
           icon: _gearIcons[g.id] ?? Icons.backpack_outlined,
           iconColor: g.neededNow ? AppTheme.gold : null,
           title: g.name,
-          subtitle: '${g.neededNow && !g.owned ? 'Te hace falta ahora' : g.description}${big && !g.owned ? ' · ${formatPasos(g.price)} pasos' : ''}',
+          subtitle: '${g.neededNow && !g.owned ? 'Te ayuda ahora mismo' : g.description}${big && !g.owned ? ' · ${formatPasos(g.price)} pasos' : ''}',
           onTap: g.owned ? () {} : () => _buy(g),
           trailing: g.owned ? Icon(Icons.check, size: 22, color: AppTheme.tertiary, semanticLabel: 'Lo tienes') : big ? null : Text('${formatPasos(g.price)} pasos', style: AppTheme.bodyMedium.copyWith(color: AppTheme.gold, fontWeight: FontWeight.w600)),
         );
@@ -389,7 +386,7 @@ class _SummitScreenState extends State<SummitScreen> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('Mi mochila', style: AppTheme.headlineLarge),
           const SizedBox(height: 4),
-          Text('Cada tramo pide una pieza. Sin ella igual subes, pero a la mitad.', style: AppTheme.bodyLarge),
+          Text('Cada tramo tiene su pieza. Con ella subes el doble.', style: AppTheme.bodyLarge),
         ]),
       ),
       for (final g in d.gear) row(g),
@@ -465,12 +462,12 @@ class _SummitScreenState extends State<SummitScreen> {
   Future<void> _showResult(SummitResult r) async {
     if (!mounted) return;
     final n = r.pointsDelta;
-    final level = n == 0 ? '' : (n > 0 ? 'Ganaste $n puntos de nivel.' : 'Perdiste ${-n} puntos de nivel.');
+    final level = n == 0 ? '' : (n > 0 ? 'Ganaste $n puntos de nivel.' : 'Cediste ${-n} puntos de nivel: esta semana vas por ellos.');
     await _news(
       id: const ValueKey('summitResult'),
       hero: _myAvatar(),
       title: r.rank == 1 ? 'Ganaste la semana' : 'Quedaste en el puesto ${r.rank}',
-      text: ['Así terminó la semana pasada con la gente de tu nivel.', if (level.isNotEmpty) level, 'Esta semana hay otra montaña.'].join(' '),
+      text: ['Así terminó la semana pasada con la gente de tu nivel.', if (level.isNotEmpty) level, 'Hay una montaña nueva y todos salen de abajo.'].join(' '),
       actions: (c) => [
         FilledButton(key: const ValueKey('summitResultOk'), style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)), onPressed: () => Navigator.pop(c), child: const Text('A subir')),
       ],
@@ -528,9 +525,9 @@ class _SummitScreenState extends State<SummitScreen> {
       (Icons.terrain_outlined, 'Una montaña por semana', 'Empieza el lunes y todos salen de abajo. Gana quien planta primero su bandera arriba.'),
       (Icons.directions_run, 'Se sube entrenando', 'Cuentan tus pasos, correr, bici, nadar, el gimnasio, cumplir tu plan y los duelos. En un día subes como mucho el ${pct('dayCap', 20)} %: se necesitan unos 5 días, no uno enorme.'),
       (Icons.pan_tool_outlined, 'Hay paradas', 'Para seguir te toca moverte (saltar, marchar o aguantar en un pie) o hacer algo en la app. Lo que entrenes mientras tanto se guarda.'),
-      (Icons.backpack_outlined, 'Lleva tu mochila', 'Cada tramo pide una pieza. Sin ella subes a la mitad.'),
-      (Icons.bedtime_outlined, 'Descansar vale', 'Puedes parar $rest días seguidos. Después bajas un poco cada día, nunca más abajo del último campamento.'),
-      (Icons.flag_outlined, 'Siempre hay premio', 'Llegar arriba da ${formatPasos(reward)} pasos, aunque subas por tu cuenta. Los tres primeros ganan más.'),
+      (Icons.backpack_outlined, 'Lleva tu mochila', 'Cada tramo tiene su pieza: con ella subes el doble que sin ella.'),
+      (Icons.bedtime_outlined, 'Descansar vale', 'Puedes parar $rest días seguidos sin bajar. Si paras más, bajas un poco cada día, pero tu último campamento siempre te guarda el sitio.'),
+      (Icons.flag_outlined, 'Siempre hay premio', 'Llegar arriba da ${formatPasos(reward)} pasos, aunque subas por tu cuenta. Los tres primeros ganan más. Con gente de tu nivel, los primeros también suman puntos de nivel y los últimos ceden algunos.'),
     ];
     _sheet((_) => Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24),

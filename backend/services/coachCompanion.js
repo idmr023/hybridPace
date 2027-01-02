@@ -7,7 +7,7 @@
 // necesitan llega en `input`. Ver docs/COACH_COMPANION.md.
 
 const { addDays, fastHrOf } = require('./weeklyCoach');
-const { hasRunning, kmLabel } = require('../utils/sessionKm');
+const { hasRunning, runsWithoutKm, kmLabel } = require('../utils/sessionKm');
 
 const RUN_TYPES = new Set(['easy', 'long', 'tempo', 'intervals', 'quality', 'technique', 'recovery', 'race']);
 const TYPE_ES = {
@@ -30,14 +30,6 @@ const paceToMin = (p) => {
 };
 const weekdayIdx = (dateStr) => (new Date(`${dateStr}T12:00:00Z`).getUTCDay() + 6) % 7; // 0 = lunes
 
-/**
- * Qué toca un día, contando toda la actividad con rutina: carrera del plan
- * (y su gimnasio si es día combinado), días solo de gimnasio del plan
- * (`gymDays`) y, si el plan no dice nada, la semana tipo del perfil.
- * Devuelve {kind, type, title, km, description, gym, source} o null si no hay
- * con qué saberlo. kind: run | gym | rest | cross. `gym` = rutina de gimnasio
- * del día (también en días de correr).
- */
 const WEEKDAYS_ES = ['lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado', 'domingo'];
 const plain = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
@@ -52,31 +44,72 @@ function routineForWeekday(dateStr, routines = []) {
   return (routines || []).find((n) => re.test(plain(n))) || null;
 }
 
-function plannedFor(dateStr, { plan, profile, routines = [] }) {
-  const tplDay = profile?.weekTemplate?.length === 7 ? profile.weekTemplate[weekdayIdx(dateStr)] : null;
-  const weekdayGym = routineForWeekday(dateStr, routines);
-  if (plan) {
-    const s = (plan.sessions || []).find((x) => x.date === dateStr);
-    const gymDay = (plan.gymDays || []).find((g) => g.date === dateStr);
-    if (s && RUN_TYPES.has(s.type) && hasRunning(s)) {
-      const gym = s.gymRoutine || gymDay?.routine || weekdayGym || null;
-      return { kind: 'run', type: s.type, title: s.title || TYPE_ES[s.type], km: s.distanceKm || 0, ...(s.kmEstimated ? { kmEstimated: true } : {}), description: s.description || '', gym, done: !!s.done, source: 'plan' };
-    }
-    // Día solo de gimnasio en el plan: es día de entreno, no de descanso.
-    if (gymDay || s?.gymRoutine) {
-      const name = gymDay?.routine || s.gymRoutine;
-      return { kind: 'gym', type: 'gym', title: `Gym: ${name}`, km: 0, gym: name, source: 'plan' };
-    }
-    // El plan no tiene nada ese día: si una rutina es de este día, o la semana tipo dice gym, es gym.
-    if (weekdayGym) return { kind: 'gym', type: 'gym', title: `Gym: ${weekdayGym}`, km: 0, gym: weekdayGym, source: 'routine' };
-    if (tplDay?.kind === 'gym') return { kind: 'gym', type: 'gym', title: tplDay.label || 'Gym', km: 0, source: 'template' };
-    if (tplDay?.kind === 'cross') return { kind: 'cross', type: 'cross', title: tplDay.label || 'Cruzado', km: 0, source: 'template' };
-    return { kind: 'rest', type: 'rest', title: 'Descanso', km: 0, source: 'plan' };
+/** Nombre de la rutina de gimnasio que dice una etiqueta de la semana tipo ("Gym piernas" → "piernas"), o null. */
+function gymInLabel(day) {
+  const label = String(day?.label || '').trim();
+  if (day?.kind !== 'gym' && !/\b(gym|gimnasio|pesas|fuerza)\b/.test(plain(label))) return null;
+  return (day.kind === 'gym' && label.replace(/^(?:gym|gimnasio)\b\s*:?\s*/i, '')) || 'Gimnasio';
+}
+
+/** La sesión de correr de un día del plan (con km, o sin ellos si lo dice), o null. */
+const isRunSession = (s) => RUN_TYPES.has(s.type) && (hasRunning(s) || runsWithoutKm(s.type, `${s.title || ''} ${s.description || ''}`));
+
+/** El día de la semana tipo del perfil, o null. */
+const templateDay = (dateStr, profile) => (profile?.weekTemplate?.length === 7 ? profile.weekTemplate[weekdayIdx(dateStr)] : null);
+const isTemplateRun = (day) => !!day && !['gym', 'rest', 'cross'].includes(day.kind);
+
+/** La sesión de un día del plan: si hay varias, la de correr. */
+const sessionOf = (plan, date) => {
+  const all = (plan?.sessions || []).filter((x) => x.date === date);
+  return all.find(isRunSession) || all.find((x) => x.type !== 'rest') || all[0] || null;
+};
+
+/** " + gym (Pierna)" si además de correr (u otro deporte) ese día toca gimnasio. */
+const plusGym = (p) => (!p?.gym || p.kind === 'gym' ? '' : p.gym === 'Gimnasio' ? ' + gym' : ` + gym (${p.gym})`);
+
+/** Lo que toca según la semana tipo (`day`) y las rutinas con nombre de día. */
+function fromWeek(dateStr, { day, routines, runRoutines }) {
+  const gym = routineForWeekday(dateStr, routines);
+  const runName = routineForWeekday(dateStr, runRoutines.map((r) => r.name));
+  const run = runName && runRoutines.find((r) => r.name === runName);
+  if (run) return { kind: 'run', type: run.type || 'easy', title: run.name, km: run.km || 0, ...(run.km > 0 ? { kmEstimated: true } : {}), gym: gym || gymInLabel(day), source: 'routine' };
+  if (isTemplateRun(day)) return { kind: 'run', type: day.kind, title: day.label || TYPE_ES[day.kind] || day.kind, km: 0, gym: gym || gymInLabel(day), source: 'template' };
+  if (gym && day?.kind !== 'cross') return { kind: 'gym', type: 'gym', title: `Gym: ${gym}`, km: 0, gym, source: 'routine' };
+  if (!day) return null;
+  if (day.kind === 'gym') return { kind: 'gym', type: 'gym', title: day.label || 'Gym', km: 0, source: 'template' };
+  if (day.kind === 'cross') return { kind: 'cross', type: 'cross', title: day.label || 'Cruzado', km: 0, gym, source: 'template' };
+  return { kind: 'rest', type: 'rest', title: day.label || TYPE_ES.rest, km: 0, source: 'template' };
+}
+
+/**
+ * Qué toca un día, contando toda la actividad con rutina: la carrera del plan y
+ * los días solo de gimnasio (`gymDays`); si el plan no llega a ese día o no hay
+ * plan, la semana tipo del perfil y las rutinas con nombre de día.
+ * Devuelve {kind, type, title, km, description, gym, source} o null si no hay
+ * con qué saberlo. kind: run | gym | rest | cross. **Si tocan las dos cosas,
+ * kind es la carrera y `gym` la rutina de gimnasio**: nunca se pierde una.
+ * `runRoutines` = [{name, type, km}] (rutinas de correr).
+ */
+function plannedFor(dateStr, { plan, profile, routines = [], runRoutines = [] }) {
+  const day = templateDay(dateStr, profile);
+  if (!plan) return fromWeek(dateStr, { day, routines, runRoutines });
+  const sessions = (plan.sessions || []).filter((x) => x.date === dateStr);
+  const s = sessions.find(isRunSession);
+  const gymDay = (plan.gymDays || []).find((g) => g.date === dateStr);
+  const planGym = sessions.find((x) => x.gymRoutine)?.gymRoutine || gymDay?.routine || null;
+  if (s) {
+    // Si el plan ya dice sus días de gimnasio, no se adivinan con la semana tipo.
+    const planHasGym = (plan.gymDays || []).length > 0 || (plan.sessions || []).some((x) => x.gymRoutine);
+    const gym = planGym || routineForWeekday(dateStr, routines) || (planHasGym ? null : gymInLabel(day));
+    return { kind: 'run', type: s.type, title: s.title || TYPE_ES[s.type], km: s.distanceKm || 0, ...(s.kmEstimated ? { kmEstimated: true } : {}), description: s.description || '', gym, done: !!s.done, source: 'plan' };
   }
-  if (!tplDay) return weekdayGym ? { kind: 'gym', type: 'gym', title: `Gym: ${weekdayGym}`, km: 0, gym: weekdayGym, source: 'routine' } : null;
-  if (weekdayGym && (tplDay.kind === 'gym' || tplDay.kind === 'rest')) return { kind: 'gym', type: 'gym', title: `Gym: ${weekdayGym}`, km: 0, gym: weekdayGym, source: 'routine' };
-  const kind = tplDay.kind === 'gym' ? 'gym' : tplDay.kind === 'rest' ? 'rest' : tplDay.kind === 'cross' ? 'cross' : 'run';
-  return { kind, type: tplDay.kind, title: tplDay.label || TYPE_ES[tplDay.kind] || tplDay.kind, km: 0, source: 'template' };
+  // Día solo de gimnasio en el plan: es día de entreno, no de descanso.
+  if (planGym) return { kind: 'gym', type: 'gym', title: `Gym: ${planGym}`, km: 0, gym: planGym, source: 'plan' };
+  // El plan no tiene nada ese día. Mientras dura, la semana tipo no le agrega
+  // carreras; antes de empezar o después de la meta, manda la semana de siempre.
+  const outside = (plan.startDate && dateStr < plan.startDate) || (plan.raceDate && dateStr > plan.raceDate);
+  const own = fromWeek(dateStr, { day: isTemplateRun(day) && !outside ? null : day, routines, runRoutines });
+  return own && own.kind !== 'rest' ? own : { kind: 'rest', type: 'rest', title: 'Descanso', km: 0, source: 'plan' };
 }
 
 /** "suave 7:30–8:00/km, < 155 ppm" según el tipo y el perfil. */
@@ -105,13 +138,13 @@ const injuryLabel = (i) => `${i.zone || 'molestia'}${i.side && i.side !== 'na' ?
  *   ask: 'done' (¿entrenaste?) | 'how' (¿cómo te fue?) | 'rest' (día de descanso) | 'recover' | null
  */
 function companionState(input) {
-  const { today, hour = 12, name, gymOnly = false, plan, profile, routines = [], todayRuns = [], todayGym = false, todayCheck, yesterdayCheck, weekly, weeklyDone } = input;
+  const { today, hour = 12, name, gymOnly = false, plan, profile, routines = [], runRoutines = [], todayRuns = [], todayGym = false, todayCheck, yesterdayCheck, weekly, weeklyDone } = input;
   const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
   const nm = name ? cap(String(name)) : null;
   // "Ana, vi tu carrera…" / "Vi tu carrera…"
   const say = (t) => (nm ? `${nm}, ${t.charAt(0).toLowerCase()}${t.slice(1)}` : cap(t));
-  const planned = plannedFor(today, { plan, profile, routines });
-  const yPlanned = plannedFor(addDays(today, -1), { plan, profile, routines });
+  const planned = plannedFor(today, { plan, profile, routines, runRoutines });
+  const yPlanned = plannedFor(addDays(today, -1), { plan, profile, routines, runRoutines });
   const injuries = activeInjuries(profile);
   const runKm = todayRuns.reduce((a, r) => a + (r.km || 0), 0);
   const actions = [];
@@ -204,8 +237,8 @@ function companionState(input) {
 
   // Toca entrenar y no hay nada registrado aún.
   const what = planned.kind === 'run'
-    ? `${planned.title}${planned.km ? ` ${plannedKmTxt(planned)}` : ''}${planned.gym ? ` + gym (${planned.gym})` : ''}`
-    : planned.title;
+    ? `${planned.title}${planned.km ? ` ${plannedKmTxt(planned)}` : ''}${todayGym ? '' : plusGym(planned)}`
+    : `${planned.title}${plusGym(planned)}`;
   const hint = planned.kind === 'run' ? intensityHint(planned.type, profile) : null;
   const tips = [];
   if (hint) tips.push(`(${hint})`);
@@ -241,8 +274,8 @@ function doneReplies() {
  * → { mood, text }
  */
 function replyToDaily(input, answer) {
-  const { profile, todayRuns = [], plan, today, routines = [] } = input;
-  const planned = plannedFor(today, { plan, profile, routines });
+  const { profile, todayRuns = [], plan, today, routines = [], runRoutines = [] } = input;
+  const planned = plannedFor(today, { plan, profile, routines, runRoutines });
   const lines = [];
   let mood = 'happy';
   const pain = answer.pain && answer.pain.level != null ? answer.pain : null;
@@ -339,16 +372,16 @@ function replyToDaily(input, answer) {
  * answered, weeklyCheckin}]. `weeklyCheckin` marca los domingos en que falta
  * el check-in semanal.
  */
-function upcomingDays({ today, plan, profile, routines = [], days = 7, answeredToday = false, weeklyDone = false }) {
+function upcomingDays({ today, plan, profile, routines = [], runRoutines = [], days = 7, answeredToday = false, weeklyDone = false }) {
   const out = [];
   for (let i = 0; i < days; i++) {
     const date = addDays(today, i);
-    const p = plannedFor(date, { plan, profile, routines });
+    const p = plannedFor(date, { plan, profile, routines, runRoutines });
     out.push({
       date,
       kind: p?.kind || null,
       type: p?.type || null,
-      title: p?.title ? `${p.title}${p.kind === 'run' && p.gym ? ` + gym (${p.gym})` : ''}` : null,
+      title: p?.title ? `${p.title}${plusGym(p)}` : null,
       km: p?.km || 0,
       ...(p?.kmEstimated ? { kmEstimated: true } : {}),
       hint: p?.kind === 'run' ? intensityHint(p.type, profile) : null,
@@ -409,5 +442,5 @@ function dailyContextText(checks = []) {
 }
 
 module.exports = {
-  companionState, replyToDaily, plannedFor, routineForWeekday, intensityHint, upcomingDays, answerSummary, sanitizeAnswer, dailyContextText, FEELING_EMOJI, weekdayIdx,
+  companionState, replyToDaily, plannedFor, sessionOf, routineForWeekday, intensityHint, upcomingDays, answerSummary, sanitizeAnswer, dailyContextText, FEELING_EMOJI, weekdayIdx,
 };

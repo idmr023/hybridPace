@@ -50,6 +50,13 @@ String todayHeadline(Map p) {
   }
 }
 
+/// La rutina de gimnasio de un día en que **además** toca correr (u otro
+/// deporte), lista para mostrar: «Gimnasio: Pierna». null si no hay.
+String? alsoGym(Map p) {
+  final gym = '${p['gym'] ?? ''}'.trim();
+  return p['kind'] == 'gym' || gym.isEmpty ? null : todayHeadline({'kind': 'gym', 'gym': gym});
+}
+
 const _explain = {
   'easy': 'A un paso en el que puedas conversar.',
   'recovery': 'Muy tranquilo, solo para soltar las piernas.',
@@ -100,7 +107,7 @@ String? nextWords(Map? next, DateTime today) {
   final days = DateTime.utc(date.year, date.month, date.day).difference(DateTime.utc(today.year, today.month, today.day)).inDays;
   final when = days == 1 ? 'Mañana' : 'El ${_weekdays[date.weekday - 1]}';
   final what = next!['type'] == 'race' ? '¡tu carrera!' : _lowerFirst(todayHeadline(next));
-  return '$when toca: $what';
+  return '$when toca: $what${alsoGym(next) == null ? '' : ', y gimnasio'}';
 }
 
 String _lowerFirst(String s) => s.isEmpty ? s : '${s[0].toLowerCase()}${s.substring(1)}';

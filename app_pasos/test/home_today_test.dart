@@ -180,6 +180,39 @@ void main() {
     expect(find.text('Anotar mis km para la expedición'), findsNothing);
   });
 
+  testWidgets('correr y gimnasio el mismo día: se ven los dos y se empieza por cualquiera', (t) async {
+    final both = {..._run, 'gym': 'Día 2 - Pierna'};
+    await show(t, _today(planned: both));
+    expect(find.text('Hoy te tocan dos'), findsOneWidget);
+    expect(find.text('Correr 8 km, suave'), findsOneWidget);
+    expect(find.text('Gimnasio: Pierna'), findsOneWidget);
+    expect(find.byKey(const ValueKey('today-go')), findsOneWidget);
+    expect(find.byKey(const ValueKey('today-go-gym')), findsOneWidget);
+    expect(find.text('Ya corrí'), findsOneWidget);
+    // El gimnasio ya está: queda con su visto y solo falta correr.
+    await show(t, _today(planned: both, card: {'gymDone': true}));
+    expect(find.text('Gimnasio: Pierna'), findsOneWidget);
+    expect(find.text('Ya lo hiciste'), findsOneWidget);
+    expect(find.byKey(const ValueKey('today-go-gym')), findsNothing);
+    expect(find.text('Empezar'), findsOneWidget);
+    // Un solo entreno: como siempre.
+    await show(t, _today());
+    expect(find.text('Hoy te toca'), findsOneWidget);
+    expect(find.byKey(const ValueKey('today-gym')), findsNothing);
+    // Otro deporte + gimnasio también.
+    await show(t, _today(planned: {'kind': 'cross', 'title': 'Natación', 'gym': 'Torso'}));
+    expect(find.text('Natación'), findsOneWidget);
+    expect(find.text('Gimnasio: Torso'), findsOneWidget);
+  });
+
+  test('lo que viene también nombra el gimnasio', () {
+    final now = DateTime(2027, 3, 8);
+    expect(nextWords({..._run, 'date': '2027-03-09', 'gym': 'Pierna'}, now), 'Mañana toca: correr 8 km, suave, y gimnasio');
+    expect(nextWords({..._run, 'date': '2027-03-09'}, now), 'Mañana toca: correr 8 km, suave');
+    expect(alsoGym({'kind': 'gym', 'gym': 'Pierna'}), isNull);
+    expect(alsoGym({..._run, 'gym': 'Gimnasio'}), 'Ir al gimnasio');
+  });
+
   testWidgets('«Hoy no puedo»: pasarlo a mañana, con deshacer', (t) async {
     await show(t, _today());
     await t.tap(find.text('Hoy no puedo'));

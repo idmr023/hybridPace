@@ -185,7 +185,7 @@ class _RunnerSafetyControlsState extends State<RunnerSafetyControls> {
               if (contacts.isEmpty)
                 const Padding(
                   padding: EdgeInsets.only(bottom: 8),
-                  child: Text('No tienes contactos de emergencia. Agrégalos en Explorar → Seguridad SOS.', textAlign: TextAlign.center),
+                  child: Text('No tienes contactos de emergencia. Agrégalos en Menú → Entrenar → Seguridad.', textAlign: TextAlign.center),
                 ),
               for (final c in contacts)
                 Padding(

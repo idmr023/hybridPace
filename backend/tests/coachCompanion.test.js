@@ -198,3 +198,52 @@ test('plannedFor: días de gimnasio del plan no son descanso', () => {
   assert.equal(up[0].title, 'Rodaje + gym (Core)');
   assert.equal(up[4].kind, 'gym');
 });
+
+// Correr y gimnasio el mismo día: nunca se pierde ninguno.
+test('plannedFor: con gimnasio ese día, la carrera sin km exactos no desaparece', () => {
+  const day = (x) => plannedFor('2027-03-09', { plan: { sessions: [{ date: '2027-03-09', distanceKm: 0, ...x }] }, routines: ['Día 2 - Martes - Pierna'] });
+  for (const x of [
+    { type: 'intervals', title: 'Series en cuesta' },
+    { type: 'technique', title: 'Técnica', gymRoutine: 'Pierna' },
+    { type: 'easy', title: 'Rodaje suave' },
+    { type: 'easy', title: 'Libre', description: 'Trotar lo que pidan las piernas' },
+  ]) {
+    const p = day(x);
+    assert.equal(p.kind, 'run', JSON.stringify(x));
+    assert.match(p.gym, /Pierna/);
+  }
+  // Un «easy» que solo nombra el gimnasio sigue siendo solo gimnasio.
+  const only = day({ type: 'easy', title: 'Pierna y core', gymRoutine: 'Pierna' });
+  assert.deepEqual([only.kind, only.gym], ['gym', 'Pierna']);
+  // Dos sesiones guardadas el mismo día: manda la de correr.
+  const two = plannedFor('2027-03-09', { plan: { sessions: [{ date: '2027-03-09', type: 'rest', gymRoutine: 'Core' }, { date: '2027-03-09', type: 'long', title: 'Fondo', distanceKm: 18 }] } });
+  assert.deepEqual([two.kind, two.km, two.gym], ['run', 18, 'Core']);
+});
+
+test('plannedFor: la semana tipo y las rutinas con nombre de día también juntan las dos', () => {
+  const routines = ['Día 2 - Martes - Pierna'];
+  const noPlan = plannedFor('2027-03-09', { plan: null, profile, routines });
+  assert.deepEqual([noPlan.kind, noPlan.gym], ['run', routines[0]]);
+  // Rutina de correr con el día en el nombre, sin semana tipo.
+  const runRoutines = [{ name: 'Series (martes y jueves)', type: 'intervals', km: 6.4 }];
+  const named = plannedFor('2027-03-09', { plan: null, routines, runRoutines });
+  assert.deepEqual([named.kind, named.type, named.km, named.kmEstimated, named.gym], ['run', 'intervals', 6.4, true, routines[0]]);
+  // …y también si el plan dejó libre ese día.
+  assert.equal(plannedFor('2027-03-11', { plan, routines: ['Día 4 - Jueves'], runRoutines }).kind, 'run');
+  // El plan corre y la semana tipo dice gimnasio: las dos.
+  const both = plannedFor('2027-03-11', { plan: { sessions: [{ date: '2027-03-11', type: 'easy', distanceKm: 6 }] }, profile });
+  assert.deepEqual([both.kind, both.gym], ['run', 'piernas']);
+  // Mientras dura el plan, la semana tipo no le agrega carreras; cuando termina, sí.
+  const short = { ...plan, startDate: '2027-03-08', raceDate: '2027-03-14' };
+  assert.equal(plannedFor('2027-03-12', { plan: short, profile }).kind, 'rest');
+  assert.equal(plannedFor('2027-03-16', { plan: short, profile }).kind, 'run');
+  assert.equal(plannedFor('2027-03-16', { plan: short }).kind, 'rest');
+});
+
+test('ya hice el gimnasio y falta correr: solo recuerda la carrera', () => {
+  const p = { sessions: [{ date: '2027-03-09', type: 'easy', distanceKm: 8, title: 'Rodaje', gymRoutine: 'Core' }] };
+  const s = companionState({ today: '2027-03-09', hour: 8, plan: p, todayGym: true });
+  assert.equal(s.stage, 'pre');
+  assert.equal(s.planned.gym, 'Core');
+  assert.doesNotMatch(s.bubble, /gym/);
+});

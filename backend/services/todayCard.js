@@ -3,7 +3,7 @@
 // puras. Ver docs/INICIO.md.
 
 const { addDays } = require('./weeklyCoach');
-const { plannedFor } = require('./coachCompanion');
+const { plannedFor, sessionOf } = require('./coachCompanion');
 
 const NEXT_DAYS = 7;
 const SLOW = new Set(['easy', 'long', 'recovery', 'technique']);
@@ -42,19 +42,17 @@ function plannedMinutes(planned, { plan, profile }) {
   return pace ? Math.max(5, Math.round((planned.km * pace) / 5) * 5) : null;
 }
 
-const sessionOf = (plan, date) => (plan?.sessions || []).find((s) => s.date === date) || null;
-
 /**
  * Mañana, si lo de hoy se puede pasar: plan propio (el de un grupo lo mueve el
  * coach), sin hacer, que no sea la carrera, y mañana libre y antes de ella.
  * Con mañana ocupado no se ofrece: lo perdido no se acumula.
  */
-function moveTarget(today, { plan, profile, routines }) {
+function moveTarget(today, { plan, profile, routines, runRoutines }) {
   const s = sessionOf(plan, today);
   if (!s || plan.group || s.done || s.type === 'race') return null;
   const tomorrow = addDays(today, 1);
   if (sessionOf(plan, tomorrow) || tomorrow >= plan.raceDate) return null;
-  return plannedFor(tomorrow, { plan, profile, routines })?.kind === 'rest' ? tomorrow : null;
+  return plannedFor(tomorrow, { plan, profile, routines, runRoutines })?.kind === 'rest' ? tomorrow : null;
 }
 
 /** El siguiente entreno después de hoy (hasta 7 días), o null. */
@@ -69,8 +67,8 @@ function nextTraining(today, ctx) {
 
 /** input: el mismo de companionState. */
 function todayCard(input) {
-  const { today, plan, profile, routines = [], todayGym = false, todayCheck } = input;
-  const ctx = { plan, profile, routines };
+  const { today, plan, profile, routines = [], runRoutines = [], todayGym = false, todayCheck } = input;
+  const ctx = { plan, profile, routines, runRoutines };
   const planned = plannedFor(today, ctx);
   return {
     sessionId: planned?.source === 'plan' && planned.kind === 'run' ? String(sessionOf(plan, today)?._id || '') || null : null,

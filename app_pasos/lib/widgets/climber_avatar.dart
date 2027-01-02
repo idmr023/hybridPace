@@ -6,9 +6,9 @@ import '../config/theme.dart';
 import '../models/climber_look.dart';
 import 'summit_3d_view.dart';
 
-/// Cómo está el avatar: bien, sufriendo un tramo sin su pieza, o cansado por
-/// llevar días sin entrenar.
-enum ClimberMood { ok, suffering, tired }
+/// Siempre con buena cara: con su gesto, poniéndole empeño (tramo sin su pieza)
+/// o tomando aire (días sin entrenar).
+enum ClimberMood { ok, effort, resting }
 
 /// Avatar de La Expedición, dibujado por código con formas planas (sin imágenes,
 /// sombras ni degradados). El cuerpo cambia con [stage] (0 = fuera de forma,
@@ -91,17 +91,10 @@ class _ClimberPainter extends CustomPainter {
       canvas.translate(17 - 31, -2);
     } else {
       canvas.scale(size.height / 100);
-      if (mood == ClimberMood.tired) {
-        // Encorvado hacia delante.
-        canvas.translate(31, 96);
-        canvas.rotate(0.13);
-        canvas.translate(-31, -96);
-      }
     }
     const cx = 31.0;
     if (!headOnly) _body(canvas, cx);
     _head(canvas, cx);
-    if (!headOnly) _marks(canvas, cx);
     canvas.restore();
   }
 
@@ -250,21 +243,22 @@ class _ClimberPainter extends CustomPainter {
 
     void smile(double w) =>
         canvas.drawArc(Rect.fromCenter(center: Offset(cx, my - 1.5), width: w, height: 6), 0.15 * math.pi, 0.7 * math.pi, false, ink);
-    void frown() =>
-        canvas.drawArc(Rect.fromCenter(center: Offset(cx, my + 2.5), width: 7, height: 5), 1.15 * math.pi, 0.7 * math.pi, false, ink);
     void flat(double w) => canvas.drawLine(Offset(cx - w / 2, my), Offset(cx + w / 2, my), ink);
 
-    if (mood == ClimberMood.tired) {
+    void firmBrows() {
+      canvas.drawLine(Offset(cx - ex - 2, ey - 4.4), Offset(cx - ex + 2, ey - 3), ink);
+      canvas.drawLine(Offset(cx + ex + 2, ey - 4.4), Offset(cx + ex - 2, ey - 3), ink);
+    }
+
+    if (mood == ClimberMood.resting) {
       eyeLines();
-      canvas.drawCircle(Offset(cx, my + 0.5), 1.9, _line(_ink, 1.3));
+      smile(7);
       return;
     }
-    if (mood == ClimberMood.suffering) {
+    if (mood == ClimberMood.effort) {
       eyeDots();
-      // Cejas de apuro.
-      canvas.drawLine(Offset(cx - ex - 2, ey - 3.2), Offset(cx - ex + 1.8, ey - 4.6), ink);
-      canvas.drawLine(Offset(cx + ex + 2, ey - 3.2), Offset(cx + ex - 1.8, ey - 4.6), ink);
-      frown();
+      firmBrows();
+      smile(8);
       return;
     }
     switch (look.face) {
@@ -273,8 +267,7 @@ class _ClimberPainter extends CustomPainter {
         smile(9);
       case 2:
         eyeDots();
-        canvas.drawLine(Offset(cx - ex - 2, ey - 4.4), Offset(cx - ex + 2, ey - 3), ink);
-        canvas.drawLine(Offset(cx + ex + 2, ey - 4.4), Offset(cx + ex - 2, ey - 3), ink);
+        firmBrows();
         flat(6);
       case 3:
         canvas.drawCircle(Offset(cx - ex, ey), 1.5, dot);
@@ -286,26 +279,6 @@ class _ClimberPainter extends CustomPainter {
       default:
         eyeDots();
         flat(6);
-    }
-  }
-
-  /// Señales alrededor: tiritona o resbalón si sufre, sudor si está cansado.
-  void _marks(Canvas canvas, double cx) {
-    if (mood == ClimberMood.suffering) {
-      final p = _line(AppPalette.classic.gold, 1.4);
-      for (final side in [-1.0, 1.0]) {
-        final x = cx + side * 27;
-        canvas.drawLine(Offset(x, 40), Offset(x + side * 2.5, 44), p);
-        canvas.drawLine(Offset(x + side * 2.5, 44), Offset(x, 48), p);
-        canvas.drawLine(Offset(x, 48), Offset(x + side * 2.5, 52), p);
-      }
-    } else if (mood == ClimberMood.tired) {
-      final drop = Path()
-        ..moveTo(cx + 16, 8)
-        ..lineTo(cx + 18.4, 13)
-        ..arcToPoint(Offset(cx + 13.6, 13), radius: const Radius.circular(2.4))
-        ..close();
-      canvas.drawPath(drop, _fill(const Color(0xFF6FB6FF)));
     }
   }
 

@@ -322,7 +322,7 @@ Face3 _mark(double x, double y, double z, double w, double h, Color color, {doub
 }
 
 /// Estado del personaje (igual que `ClimberMood` del avatar plano).
-enum Mood3 { ok, suffering, tired }
+enum Mood3 { ok, effort, resting }
 
 /// Personaje de bloques en coordenadas propias: pies en el origen, mira
 /// hacia +z y mide 1 de alto (sin contar la bandera). [stage] 0–4 cambia el
@@ -438,7 +438,7 @@ List<Face3> characterFaces(ClimberLook look, {int stage = 2, Set<String> gear = 
     faces.add(_mark(ex, ey + 0.038, fz, 0.045, 0.011, _ink, tilt: tilt));
   }
 
-  // Boca: tramo central y dos comisuras que suben (sonrisa) o bajan (apuro).
+  // Boca: tramo central y, si sonríe, dos comisuras que suben.
   void mouth(double w, {double curve = 0, double x = 0}) {
     faces.add(_mark(x, my, fz, w, 0.012, _ink));
     if (curve != 0) {
@@ -447,13 +447,13 @@ List<Face3> characterFaces(ClimberLook look, {int stage = 2, Set<String> gear = 
     }
   }
 
-  if (mood == Mood3.tired) {
+  if (mood == Mood3.resting) {
     eyes(thin: true);
-    faces.add(_mark(0, my, fz, 0.03, 0.03, _ink));
-  } else if (mood == Mood3.suffering) {
+    mouth(0.05, curve: 0.014);
+  } else if (mood == Mood3.effort) {
     eyes();
-    brows(-0.45);
-    mouth(0.05, curve: -0.014);
+    brows(0.4);
+    mouth(0.06, curve: 0.014);
   } else {
     switch (look.face) {
       case 1:
@@ -474,28 +474,15 @@ List<Face3> characterFaces(ClimberLook look, {int stage = 2, Set<String> gear = 
         mouth(0.06);
     }
   }
-  if (mood == Mood3.suffering) {
-    // Tiritona: rombos a los lados de la cabeza.
-    for (final side in [-1.0, 1.0]) {
-      final c = V3(side * 0.22, 0.9, 0);
-      faces.add(Face3([c + const V3(0, 0.035, 0), c + const V3(-0.02, 0, 0), c + const V3(0, -0.035, 0), c + const V3(0.02, 0, 0)], _gold, twoSided: true, flat: true));
-    }
-  }
   return faces;
 }
 
 /// Coloca un personaje en el mundo: [height] de alto, pies en [feet] y
-/// mirando hacia el ángulo [facing] (0 = +x). [lean] lo inclina hacia delante.
-List<Face3> placeFaces(List<Face3> faces, {required V3 feet, required double facing, double height = 0.13, double lean = 0}) {
+/// mirando hacia el ángulo [facing] (0 = +x).
+List<Face3> placeFaces(List<Face3> faces, {required V3 feet, required double facing, double height = 0.13}) {
   final front = V3(math.cos(facing), 0, math.sin(facing));
   final side = V3.up.cross(front);
-  final cl = math.cos(lean), sl = math.sin(lean);
-  V3 move(V3 p) {
-    // Inclinación hacia delante con los pies fijos.
-    final y = p.y * cl - p.z * sl;
-    final z = p.y * sl + p.z * cl;
-    return feet + side * (p.x * height) + V3.up * (y * height) + front * (z * height);
-  }
+  V3 move(V3 p) => feet + side * (p.x * height) + V3.up * (p.y * height) + front * (p.z * height);
 
   return [for (final f in faces) Face3([for (final p in f.pts) move(p)], f.color, twoSided: f.twoSided, flat: f.flat)];
 }

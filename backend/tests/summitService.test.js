@@ -181,7 +181,7 @@ test('se avisa hasta qué día entrenar para no bajar', async (t) => {
     assert.equal((await at(iso)).me.trainBy, '2027-01-08', iso);
   }
   const friday = await at('2027-01-08T15:00:00Z');
-  assert.match(friday.me.warnings.find((w) => w.kind === 'rest').text, /si hoy no entrenas, mañana/);
+  assert.match(friday.me.warnings.find((w) => w.kind === 'rest').text, /entrena hoy y tu avatar sigue subiendo/);
   const saturday = await at('2027-01-09T15:00:00Z');
   assert.equal(saturday.me.fatigued, true);
   assert.ok(saturday.me.frac < friday.me.frac, 'bajó de verdad al día siguiente');

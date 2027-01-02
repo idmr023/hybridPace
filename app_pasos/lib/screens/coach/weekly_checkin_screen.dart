@@ -291,7 +291,7 @@ class SnapshotView extends StatelessWidget {
       children: [
         const SectionTitle('1. Entrenamiento', hint: 'Sesiones de Strava o manuales (Entrenamiento).'),
         if (t == null)
-          Text('Sin sesiones de Entrenamiento esta semana. Importa de Strava en Explorar → Entrenamiento.', style: AppTheme.bodySmall.copyWith(color: AppTheme.grey))
+          Text('Sin sesiones de Entrenamiento esta semana. Importa de Strava en Menú → Entrenar → Entrenamiento.', style: AppTheme.bodySmall.copyWith(color: AppTheme.grey))
         else
           Wrap(spacing: 8, runSpacing: 8, children: [
             _Pill('ACWR', n(t['acwr'], 2), _acwrColor(t['acwr'] as num?)),

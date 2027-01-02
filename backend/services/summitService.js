@@ -226,6 +226,7 @@ function pendingLastWeek(week, days, myWallet, firstKey, passedOf) {
   return { key: last.key, mountain: { key: mountain.key, name: mountain.name }, reward: S.SUMMIT_REWARD };
 }
 
+/** Avisos de la montaña (apps sin actualizar). Siempre dicen qué se gana, nunca qué se pierde. */
 function warningsFor(state, zones) {
   const warnings = [];
   if (state.suffering) {
@@ -233,13 +234,13 @@ function warningsFor(state, zones) {
     warnings.push({
       kind: 'gear',
       gear: state.missingGear,
-      text: `Sin ${S.GEAR[state.missingGear].name.toLowerCase()} tu avatar ${zone.suffer} y sube a la mitad en el tramo de ${zone.label.toLowerCase()}.`,
+      text: `Con ${S.GEAR[state.missingGear].name.toLowerCase()} tu avatar sube el doble en este tramo (${zone.label.toLowerCase()}).`,
     });
   }
   if (state.fatigued) {
-    warnings.push({ kind: 'fatigue', text: `Llevas ${state.idleDays} días sin entrenar: tu avatar se cansó y está bajando. Entrena hoy para frenarlo.` });
+    warnings.push({ kind: 'fatigue', text: 'La montaña te espera: entrena hoy y tu avatar vuelve a subir.' });
   } else if (!state.summited && state.stop == null && state.frac > 0 && state.idleDays === S.REST_DAYS) {
-    warnings.push({ kind: 'rest', text: 'Se te acabó el descanso: si hoy no entrenas, mañana tu avatar empieza a bajar.' });
+    warnings.push({ kind: 'rest', text: 'Ya descansaste bien: entrena hoy y tu avatar sigue subiendo.' });
   }
   return warnings;
 }

@@ -98,14 +98,14 @@ class SummitLive {
           android: AndroidNotificationDetails(
             'summit_reminders',
             'La Expedición',
-            channelDescription: 'Aviso el día antes de que tu avatar empiece a bajar de la montaña',
+            channelDescription: 'Un empujón para seguir subiendo la montaña de la semana',
             styleInformation: BigTextStyleInformation(''),
           ),
           iOS: DarwinNotificationDetails(),
         ),
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-        title: 'Tu avatar se está cansando',
-        body: 'Si hoy no entrenas, mañana empieza a bajar de ${s!.mountain.name}. Cuenta todo: caminar, correr, gimnasio…',
+        title: 'La montaña te espera',
+        body: 'Muévete un rato hoy y sigues subiendo ${s!.mountain.name}. Cuenta todo: caminar, correr, gimnasio…',
         payload: payload,
       );
     } catch (e) {

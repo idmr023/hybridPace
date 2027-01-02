@@ -541,7 +541,7 @@ async function resolveIntent(intent, user, models, { noStrava = false } = {}) {
       if (!models.TrainingPlan) return null;
       const found = await models.TrainingPlan.findOne({ user: user._id, active: true }).lean();
       const plan = noStrava ? require('../utils/coachTools').planWithoutStrava(found) : found;
-      if (!plan) return '📅 Aún no tienes un plan. Créalo en **Explorar → Plan de carrera**: eliges tu carrera (5K, 10K, 21K o 42K), la fecha y los días por semana, y te armo el calendario.';
+      if (!plan) return '📅 Aún no tienes un plan. Créalo en **Menú → Entrenar → Plan de carrera**: eliges tu carrera (5K, 10K, 21K o 42K), la fecha y los días por semana, y te armo el calendario.';
       const { localDateStr, sessionForDate, planProgress } = require('./planGenerator');
       const { kmLabel } = require('../utils/sessionKm');
       const today = localDateStr(new Date(), plan.tzOffsetMin);
@@ -574,16 +574,16 @@ async function resolveIntent(intent, user, models, { noStrava = false } = {}) {
       const r = assessInjuryRisk(runs);
       const icon = { high: '🔴', moderate: '🟠', low: '🟢', unknown: '⚪' }[r.level];
       const detail = r.level === 'unknown' ? '' : `\nÚltimos 7 días: **${fmtKm(r.acuteKm)} km** vs media **${fmtKm(r.baseWeeklyKm)} km/sem**${r.acwr != null ? ` (ACWR ${r.acwr})` : ''}.`;
-      return `${icon} ${r.message}${detail}${r.tips.length ? `\n${r.tips.map((t) => `- ${t}`).join('\n')}` : ''}\nMás detalle en **Explorar → Mi progreso**.`;
+      return `${icon} ${r.message}${detail}${r.tips.length ? `\n${r.tips.map((t) => `- ${t}`).join('\n')}` : ''}\nMás detalle en **Menú → Entrenar → Entrenamiento**.`;
     }
 
     case 'weeklyVerdict': {
       if (!models.WeeklyCheckin) return null;
       const last = await models.WeeklyCheckin.findOne({ user: user._id }).sort({ weekStart: -1 }).lean();
       if (!last || !last.reply) {
-        return '🗓️ Aún no haces tu check-in semanal. Ve a **Explorar → Coach de maratón**: llena tu perfil (lesiones, FC suave, semana tipo) y cada domingo anota dolor, sueño y carreras. Te doy el veredicto (seguir / mantener / bajar) y qué cambia día por día.';
+        return '🗓️ Aún no haces tu check-in semanal. Ve a **Coach → Coach de maratón**: llena tu perfil (lesiones, FC suave, semana tipo) y cada domingo anota dolor, sueño y carreras. Te doy el veredicto (seguir / mantener / bajar) y qué cambia día por día.';
       }
-      return `🗓️ Tu último check-in (semana del ${last.weekStart}):\n\n${last.reply}\n\nPara actualizarlo: **Explorar → Coach de maratón → Check-in**.`;
+      return `🗓️ Tu último check-in (semana del ${last.weekStart}):\n\n${last.reply}\n\nPara actualizarlo: **Coach → Coach de maratón → Check-in**.`;
     }
 
     case 'myDiary': {

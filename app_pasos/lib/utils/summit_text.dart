@@ -52,8 +52,16 @@ String placeWords(List<SummitClimber> crew) {
 
 String daysLeftWords(int days) => days <= 1 ? 'Último día' : 'Quedan $days días';
 
+/// Para volver a moverse después de unos días. Cambia cada día.
+const _comeback = [
+  'La montaña te espera. Un entreno hoy y vuelves a subir.',
+  'Hoy es un buen día para volver. Cada paso te sube.',
+  'Lo que ya subiste lo hiciste tú. ¿Vamos por un poco más?',
+];
+
 /// Lo más importante ahora mismo, en una o dos frases. [gained] son los metros
-/// que subí desde la última vez que miré.
+/// que subí desde la última vez que miré. **Siempre anima**: dice qué se gana y
+/// qué hacer, nunca qué se pierde (eso se explica en «¿Cómo funciona?»).
 String summitLine(SummitState? s, List<SummitClimber> crew, {int gained = 0}) {
   final me = s?.me;
   if (s == null || me == null) return 'Entrena y sube la montaña de la semana.';
@@ -68,40 +76,40 @@ String summitLine(SummitState? s, List<SummitClimber> crew, {int gained = 0}) {
   if (me.summited) return s.next == null ? 'Tu bandera está en la cima.' : 'Tu bandera está en la cima. El lunes: ${s.next!.expedition}.';
   final place = placeWords(crew);
   if (gained >= 10) return 'Subiste ${summitMeters(gained)} m.${place.isEmpty ? '' : ' Vas $place.'}';
-  if (me.frac <= 0) return 'Entrena hoy y empieza a subir.';
+  if (me.frac <= 0) return 'Tu aventura empieza hoy: con un entreno ya estás subiendo.';
   if (me.fatigued) {
-    // En el campamento (donde empieza su tramo) ya no se baja más.
-    final resting = s.mountain.zones.any((z) => (z.from - me.frac).abs() < 0.001);
-    return resting ? 'Llevas días sin entrenar y te quedaste en el campamento. Muévete hoy y sigues.' : 'Llevas días sin entrenar y estás bajando. Muévete hoy y paras.';
+    final camp = s.mountain.zones.any((z) => (z.from - me.frac).abs() < 0.001);
+    return camp ? 'Tu campamento te guarda el sitio. Un entreno hoy y sigues subiendo.' : _comeback[s.daysLeft % _comeback.length];
   }
   if (me.suffering) {
     final gear = s.gear.where((g) => g.neededNow).firstOrNull;
-    return 'Sin ${gear?.name.toLowerCase() ?? 'equipo'} subes a la mitad. Búscalo en tu mochila.';
+    return 'Con ${gear?.name.toLowerCase() ?? 'tu equipo'} subes el doble en este tramo. Mira tu mochila.';
   }
-  if (s.todayFilled >= 1) return 'Hoy ya subiste todo lo de un día. Mañana, otro tramo.';
+  if (s.todayFilled >= 1) return '¡Gran día! Ya subiste todo lo de hoy. Mañana, otro tramo.';
   final i = crew.indexWhere((c) => c.isMe);
   if (i > 0) {
     final next = crew[i - 1];
+    final name = next.name.split(' ').first;
     final gap = next.altitudeM - me.altitudeM;
-    return 'Vas $place. ${next.name.split(' ').first} ${gap > 0 ? 'va ${summitMeters(gap)} ${gap == 1 ? 'metro' : 'metros'} más arriba' : 'va a tu lado'}.';
+    return gap > 0 ? 'Vas $place. Sube ${summitMeters(gap)} m y alcanzas a $name.' : 'Vas $place, al lado de $name. Un entreno y pasas al frente.';
   }
-  final left = 'Te faltan ${summitMeters(s.mountain.summitM - me.altitudeM)} m para la cima.';
-  return crew.length > 1 ? 'Vas primero. $left' : 'Vas al ${(me.frac * 100).floor()} %. $left';
+  final left = 'La cima está a ${summitMeters(s.mountain.summitM - me.altitudeM)} m.';
+  return crew.length > 1 ? 'Vas primero. $left' : 'Ya subiste el ${(me.frac * 100).floor()} %. $left';
 }
 
 /// Cuánto sube lo que toca hoy, en puntos de la montaña (ver DAY_POINTS en
 /// backend/utils/summit.js): los km, el gimnasio y cumplir el plan.
-int plannedPoints(Map planned) {
+int plannedPoints(Map planned, {bool gymDone = false}) {
   final km = (planned['km'] as num?)?.toDouble() ?? 0;
-  final gym = planned['kind'] == 'gym' || '${planned['gym'] ?? ''}'.trim().isNotEmpty;
+  final gym = !gymDone && (planned['kind'] == 'gym' || '${planned['gym'] ?? ''}'.trim().isNotEmpty);
   final points = (planned['kind'] == 'run' ? km * 20 : 0) + (gym ? 50 : 0);
   return points <= 0 ? 0 : (points + 20).round();
 }
 
 /// «Hacerlo te sube unos 850 m», o null si hoy no mueve la montaña.
-String? climbPromise(SummitState? s, Map planned) {
+String? climbPromise(SummitState? s, Map planned, {bool gymDone = false}) {
   if (s == null || s.gate != null) return null;
-  final m = s.gainFor(plannedPoints(planned));
+  final m = s.gainFor(plannedPoints(planned, gymDone: gymDone));
   final round = m >= 100 ? (m / 50).round() * 50 : (m / 10).round() * 10;
-  return round < 10 ? null : 'Hacerlo te sube unos ${summitMeters(round)} m.';
+  return round < 10 ? null : '${planned['kind'] != 'gym' && !gymDone && '${planned['gym'] ?? ''}'.trim().isNotEmpty ? 'Hacer los dos' : 'Hacerlo'} te sube unos ${summitMeters(round)} m.';
 }

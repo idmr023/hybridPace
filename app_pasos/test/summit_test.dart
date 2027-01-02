@@ -324,7 +324,7 @@ void main() {
       SummitLive.instance.update(SummitState.fromJson(_state(suffering: false)));
       await tester.pumpAndSettle();
       expect(find.text('Expedición Huascarán'), findsOneWidget);
-      expect(line(), 'Vas 2.º de 3. Ana va 1.152 metros más arriba.');
+      expect(line(), 'Vas 2.º de 3. Sube 1.152 m y alcanzas a Ana.');
       expect(find.text('TÚ'), findsOneWidget);
       SummitLive.instance.update(SummitState.fromJson(_state(canClaim: true)));
       await tester.pumpAndSettle();
@@ -390,28 +390,44 @@ void main() {
     }
 
     test('dice lo más importante primero', () {
-      expect(line(_state()), 'Sin abrigo subes a la mitad. Búscalo en tu mochila.');
+      expect(line(_state()), 'Con abrigo subes el doble en este tramo. Mira tu mochila.');
       expect(line(_state(gate: {'index': 1, 'title': 'La grieta', 'waitingM': 320, 'game': 'jump', 'goal': 8})), 'Parada: La grieta. Pásala y subes 320 m de golpe.');
       expect(line({..._state(canClaim: true), 'lastWeek': {'key': 'x', 'mountain': {'name': 'Alpamayo'}, 'reward': 3000}}), contains('semana pasada'));
       expect(line(_state(canClaim: true, claimed: true)), 'Tu bandera está en la cima. El lunes: Expedición Gran Duna.');
     });
 
-    test('«estás bajando» solo si de verdad baja', () {
+    test('después de unos días sin entrenar, invita a volver', () {
       String tired(double frac) {
         final s = _state(suffering: false);
         s['me'] = _climber('me', 'Iván', frac, me: true, extra: {'fatigued': true, 'idleDays': 4});
         return line(s);
       }
 
-      expect(tired(0), 'Entrena hoy y empieza a subir.');
+      expect(tired(0), 'Tu aventura empieza hoy: con un entreno ya estás subiendo.');
       expect(tired(0.25), contains('campamento'));
-      expect(tired(0.31), contains('estás bajando'));
+      expect(tired(0.31), anyOf(contains('vuelves a subir'), contains('Cada paso te sube'), contains('lo hiciste tú')));
+    });
+
+    test('siempre en positivo: nunca dice qué se pierde', () {
+      final bad = RegExp(r'sin (abrigo|equipo|entrenar)|baja|mitad|perd|pierd|falta|cansa|lent|quedaste|si no\b', caseSensitive: false);
+      for (final fatigued in [true, false]) {
+        for (final suffering in [true, false]) {
+          for (final frac in [0.0, 0.25, 0.31, 0.9]) {
+            for (var day = 0; day < 7; day++) {
+              final s = _state(suffering: suffering);
+              s['me'] = _climber('me', 'Iván', frac, me: true, extra: {'fatigued': fatigued, 'suffering': suffering, 'idleDays': 4});
+              (s['week'] as Map)['daysLeft'] = day;
+              expect(line(s), isNot(matches(bad)));
+            }
+          }
+        }
+      }
     });
 
     test('a solas dice cuánto falta, sin inventar puestos', () {
       final alone = _state(suffering: false);
       alone['climbers'] = [alone['me']];
-      expect(line(alone), 'Vas al 31 %. Te faltan 2.565 m para la cima.');
+      expect(line(alone), 'Ya subiste el 31 %. La cima está a 2.565 m.');
     });
 
     test('lo de hoy dice cuánto me sube, con el tope del día', () {
@@ -452,7 +468,7 @@ void main() {
       await _open(tester, screen(_FakeApi(_state())), size: const Size(390, 760));
       expect(find.text('Expedición Huascarán'), findsOneWidget);
       expect(find.text('Quedan 4 días'), findsOneWidget);
-      expect(find.text('Sin abrigo subes a la mitad. Búscalo en tu mochila.'), findsOneWidget);
+      expect(find.text('Con abrigo subes el doble en este tramo. Mira tu mochila.'), findsOneWidget);
       expect(find.byType(FilledButton), findsOneWidget);
       expect(find.byKey(const ValueKey('summitTrain')), findsOneWidget);
       // La montaña se lleva más de media pantalla.
@@ -619,11 +635,11 @@ void main() {
         size: const Size(390, 760),
       );
       await _tapKey(tester, 'summitBag');
-      expect(find.text('Te hace falta ahora'), findsOneWidget);
+      expect(find.text('Te ayuda ahora mismo'), findsOneWidget);
       expect(find.text('PARA LA PRÓXIMA: GRAN DUNA'), findsOneWidget);
       await _tapKey(tester, 'summitGear_gear_abrigo');
       expect(bought, ['gear_abrigo']);
-      expect(find.text('Te hace falta ahora'), findsNothing);
+      expect(find.text('Te ayuda ahora mismo'), findsNothing);
       expect(find.textContaining('Vas 2.º de 3'), findsOneWidget);
     });
 
