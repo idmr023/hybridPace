@@ -239,6 +239,25 @@ pegado trae tres partes opcionales que se separan solas
   con pasos `drill` (`name`, `sets`, `m` o `seconds`). Si la IA igual mete
   técnica en `gym`, `splitGym` la saca (por nombre, `kind` o por venir en
   metros) a una rutina de correr «Técnica · <rutina>».
+- **Día de técnica: ningún ejercicio se pierde y todos se ven ese día.**
+  - *Al leer* (`expandSteps` + `services/drillList.js`): un paso por ejercicio
+    aunque la IA los mande como `exercises`, como lista dentro de un paso, de
+    corrido en el nombre o la nota ("Skipping A 3x30 m, talones 3x20 m…"), como
+    texto, sin `kind` o con uno que no existe. Un paso raro ya no invalida la
+    rutina. Si solo están en las notas (o en una lista) del propio día, se arma
+    su rutina con el título del día (`routineOfDay`).
+  - Una rutina de `gym` que es **toda de técnica** («Jueves - Técnica», con
+    saltos y plancha) pasa entera a correr (`techniqueRoutines`). Antes se
+    partía: unos quedaban en Gimnasio y el resto en otra rutina, sin decirlo.
+    Con pesos, o si la técnica es lo de menos, se sigue separando; con 3 o más
+    ejercicios de técnica el día queda como técnica + gimnasio.
+  - *Al mostrar* (`services/dayRoutines.js`): la sesión guarda `runRoutine` y
+    la app recibe `runRoutines` `[{id, name, drills, items}]`: «Ver los 8
+    ejercicios» en la tarjeta de hoy y la lista completa en la ficha del día
+    (Plan y Semana). En planes importados antes se busca por «Rutina: X», por
+    «Técnica · <gimnasio del día>» o por el título.
+  - Hasta 60 pasos por rutina. Tests: `backend/tests/techniqueDay.test.js` y
+    `app_pasos/test/day_exercises_test.dart`.
 - **Sin km exactos.** Series, cuestas, fartlek, escaleras, técnica, por tiempo
   o contando pasos no traen una distancia cerrada: el día entra igual al plan
   con `kmEstimated: true` (`backend/utils/sessionKm.js`). Los km se aproximan,
@@ -280,7 +299,7 @@ pegado trae tres partes opcionales que se separan solas
   o "30''". Todo se guarda como reps "30s", que en la app activa la cuenta
   atrás de la serie (`RoutineExercise.isTimed`).
 - Cada día del plan lleva `gym` (nombre exacto de la rutina) y `run` (rutina
-  de técnica o series, se anota en la descripción de la sesión).
+  de técnica o series: queda en `runRoutine` y en la descripción de la sesión).
 - El coach (avatar, recordatorios y "¿qué me toca hoy?") suma el gimnasio
   del día: el del plan o, si no lo dice, la rutina cuyo nombre trae el día
   de la semana ("Día 3 - Viernes"), con sus ejercicios en el chat

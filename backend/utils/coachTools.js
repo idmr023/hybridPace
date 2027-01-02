@@ -111,7 +111,7 @@ function paceForSession(type, p) {
 
 // ───────────── Plantillas ─────────────
 
-const TEMPLATE_FIELDS = ['type', 'distanceKm', 'kmEstimated', 'title', 'description', 'gymRoutine'];
+const TEMPLATE_FIELDS = ['type', 'distanceKm', 'kmEstimated', 'title', 'description', 'gymRoutine', 'runRoutine'];
 
 /** Plan del grupo → plantilla: cada sesión con su día relativo al inicio. */
 function templateFromPlan(plan, name) {

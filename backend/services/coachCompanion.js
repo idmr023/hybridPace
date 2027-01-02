@@ -38,11 +38,18 @@ const plain = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g
  * Viernes", "Pierna (lunes y jueves)"), o null. Así el coach sabe qué gym toca
  * aunque el plan no lo diga.
  */
-function routineForWeekday(dateStr, routines = []) {
+function routineForWeekday(dateStr, routines = [], except = []) {
   const day = WEEKDAYS_ES[weekdayIdx(dateStr)];
   const re = new RegExp(`\\b${day}\\b`);
-  return (routines || []).find((n) => re.test(plain(n))) || null;
+  const skip = new Set(except.map(plain));
+  return (routines || []).find((n) => re.test(plain(n)) && !skip.has(plain(n))) || null;
 }
+
+/**
+ * La de gimnasio. Si hay una de correr con el mismo nombre («Jueves - Técnica»
+ * importada antes como gimnasio), manda la de correr: no se cuenta dos veces.
+ */
+const gymForWeekday = (dateStr, routines, runRoutines = []) => routineForWeekday(dateStr, routines, runRoutines.map((r) => r.name));
 
 /** Nombre de la rutina de gimnasio que dice una etiqueta de la semana tipo ("Gym piernas" → "piernas"), o null. */
 function gymInLabel(day) {
@@ -69,7 +76,7 @@ const plusGym = (p) => (!p?.gym || p.kind === 'gym' ? '' : p.gym === 'Gimnasio' 
 
 /** Lo que toca según la semana tipo (`day`) y las rutinas con nombre de día. */
 function fromWeek(dateStr, { day, routines, runRoutines }) {
-  const gym = routineForWeekday(dateStr, routines);
+  const gym = gymForWeekday(dateStr, routines, runRoutines);
   const runName = routineForWeekday(dateStr, runRoutines.map((r) => r.name));
   const run = runName && runRoutines.find((r) => r.name === runName);
   if (run) return { kind: 'run', type: run.type || 'easy', title: run.name, km: run.km || 0, ...(run.km > 0 ? { kmEstimated: true } : {}), gym: gym || gymInLabel(day), source: 'routine' };
@@ -100,7 +107,7 @@ function plannedFor(dateStr, { plan, profile, routines = [], runRoutines = [] })
   if (s) {
     // Si el plan ya dice sus días de gimnasio, no se adivinan con la semana tipo.
     const planHasGym = (plan.gymDays || []).length > 0 || (plan.sessions || []).some((x) => x.gymRoutine);
-    const gym = planGym || routineForWeekday(dateStr, routines) || (planHasGym ? null : gymInLabel(day));
+    const gym = planGym || gymForWeekday(dateStr, routines, runRoutines) || (planHasGym ? null : gymInLabel(day));
     return { kind: 'run', type: s.type, title: s.title || TYPE_ES[s.type], km: s.distanceKm || 0, ...(s.kmEstimated ? { kmEstimated: true } : {}), description: s.description || '', gym, done: !!s.done, source: 'plan' };
   }
   // Día solo de gimnasio en el plan: es día de entreno, no de descanso.

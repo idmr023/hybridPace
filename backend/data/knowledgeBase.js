@@ -578,6 +578,7 @@ Consejo: activa "sin restricción de batería" cuando la app lo pida para que el
 - **Check-in del domingo**: la app junta sola tu Entrenamiento (ACWR, CTL/ATL/TSB, VDOT), tus sesiones, el riesgo de Mi progreso, km vs plan y zapatillas. Tú pones el **dolor 0–10** de cada lesión, sueño, si estás enfermo y las carreras de la semana siguiente.
 - **Veredicto**: seguir / mantener / bajar (o parar / no entrenar), **solo lo que cambia día por día** y **una cosa a vigilar**.
 - **Reglas**: ACWR 0,8–1,3 y TSB ≥ −20 → sigues; ACWR 1,3–1,5 o TSB < −20 → mantienes; ACWR > 1,5, TSB < −30 o riesgo alto → bajas ~25 %; dolor ≥ 4, que cambia la pisada o > 3 días → paras y fisio; fiebre o síntomas bajo el cuello → no entrenas. Zapatilla a 800 km → cambio antes del fondo.
+- **Ejercicios de técnica del día**: en Hoy, el botón «Ver los ejercicios»; en Plan de carrera, toca el día. También están en Menú → Entrenamiento → «Mis rutinas: correr, bici, nado».
 - **Tu propia hoja**: en Plan de carrera → "Importar mi hoja" pegas tus filas (fecha, sesión, km) y ese plan manda.
 - La **bitácora del running** guarda cada semana: veredicto, km, dolor y sueño.`,
   },

@@ -99,6 +99,8 @@ function editSession(plan, sid, body = {}) {
   const wasApprox = !!s.kmEstimated;
   const cleared = 'distanceKm' in body && edit.distanceKm == null;
   if (cleared && s.type === 'race') throw new PlanEditError('La carrera necesita sus km');
+  // Cambió de tipo (de técnica a fondo, p. ej.): la rutina de antes ya no toca.
+  if (edit.type && edit.type !== s.type) delete s.runRoutine;
   applySessionEdit(draft, s, edit, { byCoach: false });
   if (edit.distanceKm != null) s.kmEstimated = false; // puso los km: ya son exactos
 

@@ -149,7 +149,7 @@ async function applyGroupPlan(group, gen, tz) {
     goalLabel: g.goalLabel,
     raceDate: g.raceDate,
     startDate: g.startDate,
-    sessions: g.sessions.map(({ date, type, distanceKm, kmEstimated, title, description, gymRoutine }) => ({ date, type, distanceKm, kmEstimated, title, description, gymRoutine })),
+    sessions: g.sessions.map(({ date, type, distanceKm, kmEstimated, title, description, gymRoutine, runRoutine }) => ({ date, type, distanceKm, kmEstimated, title, description, gymRoutine, runRoutine })),
     updatedAt: new Date(),
   };
   await group.save();

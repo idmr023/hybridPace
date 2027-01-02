@@ -15,6 +15,7 @@ const groupSessionSchema = new mongoose.Schema({
   title: String,
   description: String,
   gymRoutine: String,
+  runRoutine: String, // rutina de correr del día (técnica, series)
 }, { _id: false });
 
 const trainingGroupSchema = new mongoose.Schema({

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../config/theme.dart';
 import '../../services/run_features_api.dart';
+import '../../utils/day_exercises.dart';
 import '../import/smart_import_screen.dart';
 import '../panel/session_comments.dart';
 import 'plan_journal_screen.dart';
@@ -37,6 +38,12 @@ String withGym(Map s, String text) {
   final gym = s['gymRoutine']?.toString() ?? '';
   if (gym.isEmpty) return text;
   return text.isEmpty ? '+ Gym: $gym' : '$text · + Gym: $gym';
+}
+
+/// «8 ejercicios de técnica · 10 min suave»: cuántos son y el detalle.
+String _what(Map s) {
+  final routines = routinesIn(s['runRoutines']);
+  return [drillsWords(routines), dayNotes(s['description']?.toString(), routines)].where((x) => x.isNotEmpty).join(' · ');
 }
 
 String _todayIso() {
@@ -401,10 +408,10 @@ class _PlanView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final sessions = (plan['sessions'] as List).cast<Map>();
+    final sessions = (plan['sessions'] as List).cast<Map>().map((s) => withExercises(s, plan)).toList();
     final weeks = (plan['weeks'] as List).cast<Map>();
     final progress = Map<String, dynamic>.from(plan['progress'] as Map);
-    final todaySession = plan['today'] as Map?;
+    final todaySession = plan['today'] == null ? null : withExercises(plan['today'] as Map, plan);
     final currentWeek = weeks.lastWhere((w) => (w['weekStart'] as String).compareTo(today) <= 0, orElse: () => weeks.first);
 
     return ListView(
@@ -533,7 +540,7 @@ class TodaySessionTile extends StatelessWidget {
                 Text(
                   s == null
                       ? (next != null ? 'Próxima: ${next!['title']}${planKm(next!).isEmpty ? '' : ' (${planKm(next!)})'} el ${fmtDay(next!['date'])}' : 'Recupera y estira.')
-                      : [if (s['pace'] != null) '🎯 ${s['pace']}', withGym(s, s['description']?.toString() ?? '')].where((x) => x.isNotEmpty).join(' · '),
+                      : [if (s['pace'] != null) '🎯 ${s['pace']}', withGym(s, _what(s))].where((x) => x.isNotEmpty).join(' · '),
                   style: AppTheme.bodySmall.copyWith(color: AppTheme.grey),
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis,
@@ -600,7 +607,7 @@ class _WeekTile extends StatelessWidget {
     final unread = (info?['unread'] as num? ?? 0).toInt();
     final text = s['done'] == true && s['doneKm'] != null
         ? 'Hecho: ${s['doneKm']} km ✔${withGym(s, '')}'
-        : [if (s['custom'] == true) '✏️ Ajustada por tu coach', if (s['pace'] != null) '🎯 ${s['pace']}', withGym(s, s['description']?.toString() ?? '')].where((x) => x.isNotEmpty).join(' · ');
+        : [if (s['custom'] == true) '✏️ Ajustada por tu coach', if (s['pace'] != null) '🎯 ${s['pace']}', withGym(s, _what(s))].where((x) => x.isNotEmpty).join(' · ');
     final pending = (changeDays[date] as Map?)?['status'] == 'pending';
     final canChange = onRequestChange != null && s['done'] != true && date.compareTo(today) >= 0;
     final title = '${weekdayShort[DateTime.parse(date).weekday - 1]} ${fmtDay(date)} · ${s['title']}${planKm(s, prefix: ' ')}';

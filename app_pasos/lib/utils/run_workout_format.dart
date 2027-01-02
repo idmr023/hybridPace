@@ -56,7 +56,15 @@ const runStepKinds = <String, String>{
 
 /// Tipos de paso que ofrece el editor para cada deporte.
 List<String> stepKindsFor(String sport) =>
-    sport == 'swim' ? const ['warmup', 'run', 'interval', 'drill', 'cooldown'] : const ['warmup', 'run', 'interval', 'cooldown'];
+    sport == 'swim' || sport == 'run' || sport == 'trail' ? const ['warmup', 'run', 'interval', 'drill', 'cooldown'] : const ['warmup', 'run', 'interval', 'cooldown'];
+
+/// Un ejercicio de técnica al correr lleva todo en la nota («Skipping A · 3 ×
+/// 30 m (rec 30 s)») → (nombre, cuánto). null si no es uno.
+(String, String)? drillParts(RunStep s, {String sport = 'run'}) {
+  if (s.kind != 'drill' || sport == 'swim' || s.note.trim().isEmpty) return null;
+  final i = s.note.indexOf(' · ');
+  return i < 0 ? (s.note.trim(), '') : (s.note.substring(0, i).trim(), s.note.substring(i + 3).trim());
+}
 
 /// Paso editable de una rutina de resistencia.
 class RunStep {
@@ -170,6 +178,8 @@ String summarizeRunSteps(List<RunStep> steps, {String sport = 'run'}) {
       final sendOff = swim && s.sendOffSec != null ? ' (cada ${fmtClockSec(s.sendOffSec!)})' : '';
       return '${s.repeat} × ${_amount(s.distanceKm, s.durationMin, meters: swim)}${extras(s)}$target$gain${sendOff.isNotEmpty ? sendOff : rest}';
     }
+    final drill = drillParts(s, sport: sport);
+    if (drill != null) return drill.$1;
     final l = label[s.kind] ?? '';
     return '${_amount(s.distanceKm, s.durationMin, meters: swim)}${l.isEmpty ? '' : ' $l'}${extras(s)}$target$gain';
   }).join(' · ');

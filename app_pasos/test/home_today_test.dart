@@ -180,6 +180,28 @@ void main() {
     expect(find.text('Anotar mis km para la expedición'), findsNothing);
   });
 
+  testWidgets('día de técnica: un botón abre todos los ejercicios', (t) async {
+    final names = ['Skipping A', 'Talones', 'Carioca', 'Multisaltos'];
+    final routines = [{'id': 'r1', 'name': 'Técnica jueves', 'drills': 4, 'items': [for (final n in names) {'title': n, 'detail': '3 × 30 m', 'kind': 'drill'}]}];
+    final tech = {'kind': 'run', 'type': 'technique', 'title': 'Técnica', 'km': 2, 'kmEstimated': true, 'description': 'Rutina: Técnica jueves', 'source': 'plan', 'gym': 'Día 2 - Pierna'};
+    for (final scale in [1.0, 2.0]) {
+      await show(t, _today(planned: tech, card: {'runRoutines': routines}), scale: scale);
+      expect(find.textContaining('Rutina:'), findsNothing);
+      expect(find.text('Ver los 4 ejercicios'), findsOneWidget);
+      expect(find.byKey(const ValueKey('today-go-gym')), findsOneWidget, reason: 'el gimnasio sigue ahí');
+      await t.ensureVisible(find.byKey(const ValueKey('today-exercises')));
+      await t.tap(find.byKey(const ValueKey('today-exercises')));
+      await t.pumpAndSettle();
+      for (final n in names) {
+        expect(find.text(n), findsOneWidget, reason: n);
+      }
+      await t.tapAt(const Offset(10, 10));
+      await t.pumpAndSettle();
+    }
+    await show(t, _today());
+    expect(find.byKey(const ValueKey('today-exercises')), findsNothing);
+  });
+
   testWidgets('correr y gimnasio el mismo día: se ven los dos y se empieza por cualquiera', (t) async {
     final both = {..._run, 'gym': 'Día 2 - Pierna'};
     await show(t, _today(planned: both));

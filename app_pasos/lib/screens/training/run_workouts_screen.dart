@@ -347,6 +347,7 @@ class _RunWorkoutDetailScreenState extends State<RunWorkoutDetailScreen> {
   }
 
   Widget _stepLine(RunStep s, String sport) {
+    final drill = drillParts(s, sport: sport);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -357,9 +358,12 @@ class _RunWorkoutDetailScreenState extends State<RunWorkoutDetailScreen> {
           decoration: BoxDecoration(color: _kindColor(s.kind), shape: BoxShape.circle),
         ),
         Expanded(
-          child: Text(
-            '${runStepKinds[s.kind]}: ${summarizeRunSteps([s], sport: sport)}${s.note.isNotEmpty ? ' — ${s.note}' : ''}',
-          ),
+          child: drill != null
+              ? Text.rich(TextSpan(children: [
+                  TextSpan(text: drill.$1, style: const TextStyle(fontWeight: FontWeight.w600)),
+                  if (drill.$2.isNotEmpty) TextSpan(text: ' · ${drill.$2}'),
+                ]))
+              : Text('${runStepKinds[s.kind]}: ${summarizeRunSteps([s], sport: sport)}${s.note.isNotEmpty ? ' — ${s.note}' : ''}'),
         ),
       ]),
     );
@@ -768,8 +772,8 @@ class _RunWorkoutEditorScreenState extends State<RunWorkoutEditorScreen> {
                 margin: const EdgeInsets.only(bottom: 8),
                 child: ListTile(
                   leading: ReorderableDragStartListener(index: i, child: Icon(Icons.drag_indicator, color: _kindColor(_steps[i].kind))),
-                  title: Text(runStepKinds[_steps[i].kind] ?? _steps[i].kind),
-                  subtitle: Text(summarizeRunSteps([_steps[i]], sport: _sport)),
+                  title: Text(drillParts(_steps[i], sport: _sport)?.$1 ?? runStepKinds[_steps[i].kind] ?? _steps[i].kind),
+                  subtitle: Text(drillParts(_steps[i], sport: _sport)?.$2 ?? summarizeRunSteps([_steps[i]], sport: _sport)),
                   onTap: () => _editStep(i),
                   trailing: IconButton(
                     tooltip: 'Quitar paso',
@@ -828,12 +832,12 @@ class _StepSheetState extends State<_StepSheet> {
   );
 
   /// En series y al nadar la distancia va en metros (800); si no, en km (8).
-  bool get _meters => _swim || _kind == 'interval';
+  bool get _meters => _swim || _kind == 'interval' || _kind == 'drill';
 
   String _initialAmount() {
     final s = widget.initial;
     if (s == null) return '';
-    if (s.distanceKm != null) return _num((_swim || s.isInterval) ? s.distanceKm! * 1000 : s.distanceKm);
+    if (s.distanceKm != null) return _num((_swim || s.isInterval || s.kind == 'drill') ? s.distanceKm! * 1000 : s.distanceKm);
     return _num(s.durationMin);
   }
 
@@ -1026,7 +1030,7 @@ class _StepSheetState extends State<_StepSheet> {
               ),
             ),
           ],
-          TextField(controller: _note, maxLength: 120, decoration: const InputDecoration(labelText: 'Nota (opcional)')),
+          TextField(controller: _note, maxLength: 120, decoration: InputDecoration(labelText: !_swim && _kind == 'drill' ? 'Ejercicio' : 'Nota (opcional)', hintText: !_swim && _kind == 'drill' ? 'Skipping A · 3 × 30 m (rec 30 s)' : null)),
           const SizedBox(height: 8),
           FilledButton(onPressed: _done, child: const Text('Listo')),
         ]),

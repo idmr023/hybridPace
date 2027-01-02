@@ -4,6 +4,7 @@
 
 const { addDays } = require('./weeklyCoach');
 const { plannedFor, sessionOf } = require('./coachCompanion');
+const { routinesFor } = require('./dayRoutines');
 
 const NEXT_DAYS = 7;
 const SLOW = new Set(['easy', 'long', 'recovery', 'technique']);
@@ -77,6 +78,8 @@ function todayCard(input) {
     gymDone: !!todayGym,
     status: todayCheck?.status || null,
     next: nextTraining(today, ctx),
+    // Los ejercicios de técnica (o las series) de hoy, para verlos desde la tarjeta.
+    runRoutines: routinesFor(planned, sessionOf(plan, today), runRoutines),
   };
 }
 

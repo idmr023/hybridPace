@@ -7,6 +7,7 @@ const { buildPrompt, parseBundle, planFromBundle, summaryOf } = require('../serv
 const { withProgress, pastSummary, saveImportedPlan } = require('../services/importedPlan');
 const { previewRoutineImport, saveRoutineImport } = require('../services/routineImport');
 const { summarize } = require('../services/runWorkouts');
+const { routineView } = require('../services/dayRoutines');
 const { localDateStr } = require('../services/planGenerator');
 const { KIND_LABEL } = require('../utils/nutritionStats');
 
@@ -75,7 +76,7 @@ router.post('/', auth, async (req, res) => {
     const existingRuns = new Set(myRuns.map((w) => w.name.toLowerCase()));
     const runIdByName = new Map(myRuns.map((w) => [w.name.toLowerCase(), w._id]));
     const runs = parsed.runs.map((r) => (r.value
-      ? { name: r.name, type: r.value.type, summary: summarize(r.value.steps), exists: existingRuns.has(r.name.toLowerCase()), ...(r.estimated ? { estimated: true } : {}) }
+      ? { name: r.name, type: r.value.type, summary: summarize(r.value.steps), drills: routineView(r.value).drills, exists: existingRuns.has(r.name.toLowerCase()), ...(r.estimated ? { estimated: true } : {}) }
       : { name: r.name, error: r.error }));
 
     if (req.body?.preview) {

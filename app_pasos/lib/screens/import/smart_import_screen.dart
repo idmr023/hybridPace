@@ -581,13 +581,14 @@ class _SmartImportScreenState extends State<SmartImportScreen> {
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(r['name'].toString(), style: AppTheme.bodyMedium.copyWith(fontWeight: FontWeight.w600)),
+                Text('${r['name']}${((r['drills'] as num?) ?? 0) > 0 ? ' · ${r['drills']} ${r['drills'] == 1 ? 'ejercicio' : 'ejercicios'}' : ''}', style: AppTheme.bodyMedium.copyWith(fontWeight: FontWeight.w600)),
                 if (r['error'] != null)
                   Text('No se puede guardar: ${r['error']}', style: AppTheme.bodySmall.copyWith(color: AppTheme.error))
                 else if (r['exists'] == true)
                   Text(_replace ? 'Ya tienes una con ese nombre: se reemplaza' : 'Ya tienes una con ese nombre: se mantiene la tuya',
-                      style: AppTheme.bodySmall.copyWith(color: _replace ? AppTheme.gold : AppTheme.grey))
-                else
+                      style: AppTheme.bodySmall.copyWith(color: _replace ? AppTheme.gold : AppTheme.grey)),
+                // Siempre, también si reemplaza una tuya: así se ve si falta algún ejercicio.
+                if (r['error'] == null)
                   Text((r['summary'] ?? '').toString(), style: AppTheme.bodySmall.copyWith(color: AppTheme.grey)),
                 if (r['estimated'] == true)
                   Text('≈ Algún paso no decía cuánto dura: lleva un tiempo aproximado que puedes ajustar en la rutina.',

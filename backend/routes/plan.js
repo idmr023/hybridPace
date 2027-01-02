@@ -14,6 +14,8 @@ const TrainingGroup = require('../models/TrainingGroup');
 const SessionComment = require('../models/SessionComment');
 const { pacesView, paceForSession, commentView, normalizeComment } = require('../utils/coachTools');
 const ChangeRequest = require('../models/ChangeRequest');
+const RunWorkout = require('../models/RunWorkout');
+const { routinesOfDay } = require('../services/dayRoutines');
 const { COUNTED, quota, normalizeRequest, requestView } = require('../utils/changeRequests');
 
 // Plan de entrenamiento con calendario. Las sesiones se marcan solas al
@@ -83,12 +85,32 @@ function view(plan, today, coach = null) {
   };
 }
 
+/**
+ * Añade los ejercicios de cada día: `runRoutines` (una vez cada rutina que usa
+ * el plan) y, en la sesión, `runRoutineIds`.
+ */
+async function withRunRoutines(plan, userId) {
+  const workouts = await RunWorkout.find({ user: userId, sport: { $in: ['run', 'trail', null] } }).select('name type steps sport').limit(200).lean();
+  if (!workouts.length) return plan;
+  const used = new Map();
+  const sessions = (plan.sessions || []).map((s) => {
+    const plainS = s.toObject ? s.toObject() : s;
+    const list = routinesOfDay({ runRoutine: s.runRoutine, description: s.description, title: s.title, gym: s.gymRoutine }, workouts);
+    if (!list.length) return plainS;
+    for (const r of list) used.set(r.id, r);
+    return { ...plainS, runRoutineIds: list.map((r) => r.id) };
+  });
+  const today = plan.today && sessions.find((s) => String(s._id) === String(plan.today._id));
+  return { ...plan, sessions, today: today || plan.today, runRoutines: [...used.values()] };
+}
+
 // GET /api/plan?tz=-300 → plan activo con "hoy toca"
 router.get('/', auth, async (req, res) => {
   try {
     const plan = await TrainingPlan.findOne({ user: req.user._id, active: true });
     const today = localDateStr(new Date(), tzOf(req.query.tz, plan?.tzOffsetMin));
-    res.json({ success: true, today, plan: view(plan, today, await coachExtras(plan, req.user._id, today)) });
+    const out = view(plan, today, await coachExtras(plan, req.user._id, today));
+    res.json({ success: true, today, plan: out && await withRunRoutines(out, req.user._id) });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }

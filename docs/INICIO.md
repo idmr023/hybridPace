@@ -38,7 +38,7 @@ Lee `GET /api/coach/today` (el mismo estado del coach, ver `COACH_COMPANION.md`)
 - **Sin internet**: `TodayLive` guarda la última respuesta y la muestra si es de hoy. Si no hay, se puede empezar a entrenar igual.
 - Se pone al día al abrir la app, al volver a ella, al volver a la pestaña Hoy, al cerrar el coach y al deslizar hacia abajo.
 
-Del servidor viene `card` (`backend/services/todayCard.js`, puro): `{sessionId, minutes, moveTo, gymDone, status, next}`. `minutes` sale de los ritmos del perfil o de la mediana de las últimas 5 carreras de la bitácora; sin datos es `null` y no se muestra.
+Del servidor viene `card` (`backend/services/todayCard.js`, puro): `{sessionId, minutes, moveTo, gymDone, status, next, runRoutines}`. `runRoutines` son los ejercicios de técnica (o las series) de hoy: el botón «Ver los 8 ejercicios» abre la lista (ver `PANEL.md`). `minutes` sale de los ritmos del perfil o de la mediana de las últimas 5 carreras de la bitácora; sin datos es `null` y no se muestra.
 
 ### Palabras
 

@@ -160,8 +160,8 @@ async function routineNames(userId) {
  */
 const WORKOUT_TYPE = { fartlek: 'quality', hills: 'quality', other: 'easy' };
 async function runRoutineList(userId) {
-  const list = await RunWorkout.find({ user: userId, sport: { $in: ['run', 'trail'] } }).select('name type steps sport').limit(50).lean();
-  return list.filter((w) => w.name).map((w) => ({ name: w.name, type: WORKOUT_TYPE[w.type] || w.type, km: estimate(w.steps, undefined, w.sport).km }));
+  const list = await RunWorkout.find({ user: userId, sport: { $in: ['run', 'trail'] } }).select('name type steps sport').limit(100).lean();
+  return list.filter((w) => w.name).map((w) => ({ _id: w._id, steps: w.steps, sport: w.sport, name: w.name, type: WORKOUT_TYPE[w.type] || w.type, km: estimate(w.steps, undefined, w.sport).km }));
 }
 
 async function todayInput(user, tz, now = new Date()) {

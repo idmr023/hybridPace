@@ -1,6 +1,7 @@
 const { localDateStr } = require('./planGenerator');
 const { mondayOf, addDays } = require('./weeklyCoach');
 const { plannedFor, sessionOf } = require('./coachCompanion');
+const { routinesFor } = require('./dayRoutines');
 
 // Calendario de la semana: junta en siete días todo lo que entrenó el usuario
 // (gimnasio, carreras de la app, Strava / .gpx / manual y bitácora del plan) y
@@ -112,6 +113,7 @@ function buildWeek({ weekStart, today, tz = -300, workouts = [], runs = [], trai
       _id: session._id ? String(session._id) : undefined, date: session.date, week: session.week, type: session.type, title: session.title,
       description: session.description || '', distanceKm: session.distanceKm || 0, kmEstimated: !!session.kmEstimated, gymRoutine: session.gymRoutine || null,
       done: !!session.done, doneKm: session.doneKm, custom: !!session.custom,
+      runRoutines: routinesFor(p, session, runRoutines),
     };
     // La semana tipo describe el presente: no sirve para juzgar semanas pasadas.
     if (!p || (p.source === 'template' && day.date < currentWeek)) continue;

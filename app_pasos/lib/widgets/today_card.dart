@@ -17,9 +17,11 @@ import '../services/coach_reminders.dart';
 import '../services/sport_choice.dart';
 import '../services/summit_live.dart';
 import '../services/today_live.dart';
+import '../utils/day_exercises.dart';
 import '../utils/summit_text.dart';
 import '../utils/today_text.dart';
 import 'coach_avatar.dart';
+import 'day_exercises.dart';
 import 'motion.dart';
 import 'ui_kit.dart';
 
@@ -228,7 +230,8 @@ class _TodayCardState extends State<TodayCard> {
   /// Lo de hoy, tranquilo: la tarjeta es un panel y solo el botón lleva color.
   /// **Si tocan correr y gimnasio, salen los dos** y se empieza por cualquiera.
   Widget _startCard(Map planned, Map card) {
-    final detail = todayDetail(planned, minutes: (card['minutes'] as num?)?.toInt());
+    final routines = routinesIn(card['runRoutines']);
+    final detail = todayDetail({...planned, 'description': dayNotes(planned['description']?.toString(), routines)}, minutes: (card['minutes'] as num?)?.toInt());
     final gym = alsoGym(planned);
     final gymDone = card['gymDone'] == true;
     final both = gym != null && !gymDone;
@@ -294,6 +297,17 @@ class _TodayCardState extends State<TodayCard> {
           Expanded(child: gym != null ? headline : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [label, const SizedBox(height: 2), headline])),
         ]),
         if (detail.isNotEmpty) ...[const SizedBox(height: 10), Text(detail, maxLines: 4, overflow: TextOverflow.ellipsis, style: body)],
+        if (routines.isNotEmpty)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              key: const ValueKey('today-exercises'),
+              style: TextButton.styleFrom(minimumSize: const Size(48, 48), padding: const EdgeInsets.symmetric(horizontal: 4), textStyle: _buttonText(16)),
+              onPressed: () => showDayExercises(context, routines),
+              icon: const Icon(Icons.format_list_numbered, size: 22),
+              label: Text(exercisesButton(routines)),
+            ),
+          ),
         if (gym != null) ...[
           const SizedBox(height: 14),
           Row(key: const ValueKey('today-gym'), children: [

@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../config/theme.dart';
 import '../../data/warmups.dart';
+import '../../utils/day_exercises.dart';
+import '../../widgets/day_exercises.dart';
 import '../gym/warmup_player_screen.dart';
+import '../training/run_workouts_screen.dart';
 import 'rf_common.dart';
 
 const planTypeLabel = {
@@ -80,7 +83,8 @@ Future<void> showPlanSessionSheet(
   final canChange = onRequestChange != null && !done && date.compareTo(today) >= 0;
   final when = date == today ? 'Hoy' : '${_weekdayLong[day.weekday - 1]} ${fmtDay(date)}';
   final title = '${s['title'] ?? planTypeLabel[s['type']] ?? 'Sesión'}';
-  final description = s['description']?.toString() ?? '';
+  final routines = routinesIn(s['runRoutines']);
+  final description = dayNotes(s['description']?.toString(), routines);
   final gym = s['gymRoutine']?.toString() ?? '';
 
   Widget fact(IconData i, String label, String value, {VoidCallback? onTap}) => Expanded(
@@ -151,6 +155,15 @@ Future<void> showPlanSessionSheet(
                 onOpen: () => run(() => Navigator.push(context, MaterialPageRoute(builder: (_) => WarmupPlayerScreen(warmup: warmupForSport('run'))))),
               ),
               if (description.isNotEmpty) Text(description, style: AppTheme.bodyLarge),
+              // Los ejercicios del día, todos y aquí mismo.
+              if (routines.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                if (drillsWords(routines).isNotEmpty) Text(drillsWords(routines).toUpperCase(), style: AppTheme.labelLarge),
+                DayExercises(
+                  routines: routines,
+                  onOpen: (id) => run(() => Navigator.push(context, MaterialPageRoute(builder: (_) => RunWorkoutDetailScreen(workoutId: id)))),
+                ),
+              ],
             ],
             if (gym.isNotEmpty) ...[
               const SizedBox(height: 12),

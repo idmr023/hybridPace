@@ -3,6 +3,7 @@
 // "8 × 100 m libre @ 1:45 (cada 2:00)"), estimar km/tiempo y medir el progreso
 // de la misma rutina hecha varias veces. Funciones puras. Ver docs/TRAINING.md.
 
+const MAX_STEPS = 60; // una sesión de técnica larga pasa de 30
 const TYPES = ['easy', 'long', 'tempo', 'intervals', 'fartlek', 'hills', 'recovery', 'race', 'technique', 'other'];
 const KINDS = ['warmup', 'run', 'interval', 'cooldown', 'drill'];
 const SPORTS = ['run', 'trail', 'ride', 'swim'];
@@ -38,7 +39,7 @@ function sanitizeWorkout(b = {}) {
   const swim = sport === 'swim';
   const poolLengthM = swim && [25, 50].includes(Number(b.poolLengthM)) ? Number(b.poolLengthM) : null;
   if (!Array.isArray(b.steps) || !b.steps.length) return { error: 'Agrega al menos un paso' };
-  if (b.steps.length > 30) return { error: 'Máximo 30 pasos' };
+  if (b.steps.length > MAX_STEPS) return { error: `Máximo ${MAX_STEPS} pasos` };
   const steps = [];
   for (const s of b.steps) {
     const kind = KINDS.includes(s?.kind) ? s.kind : null;
@@ -91,6 +92,8 @@ function summarize(steps = [], sport = 'run') {
       const sendOff = swim && s.sendOffSec ? ` (cada ${fmtClock(s.sendOffSec)})` : '';
       return `${s.repeat} × ${amount(s.distanceKm, s.durationMin)}${extras(s)}${s.target ? ` @ ${s.target}` : ''}${gain(s)}${sendOff || rest}`;
     }
+    // Técnica: el nombre del ejercicio dice más que "30 m técnica".
+    if (s.kind === 'drill' && !swim && s.note) return s.note.split(' · ')[0];
     const label = KIND_ES[s.kind];
     return `${amount(s.distanceKm, s.durationMin)}${label ? ` ${label}` : ''}${extras(s)}${s.target ? ` @ ${s.target}` : ''}${gain(s)}`;
   }).join(' · ');
